@@ -18,11 +18,6 @@
 <meta property="og:type" content="website">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:video" content="https://grounded.inchipala.com/grounded-loop.mp4">
-<meta property="og:video:secure_url" content="https://grounded.inchipala.com/grounded-loop.mp4">
-<meta property="og:video:type" content="video/mp4">
-<meta property="og:video:width" content="1280">
-<meta property="og:video:height" content="720">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Grounded">
 <meta name="twitter:description" content="Every departure in America is stopped. Watch the sky empty and fill again, live with everyone on the page.">
@@ -121,7 +116,7 @@
   #right button { padding: 5px 8px; border-radius: 12px; transition: background .15s, color .15s; } #right button:hover, #right button.on { background: var(--faint); color: var(--ink); }
   #speed { font-variant-numeric: tabular-nums; min-width: 52px; text-align: center; }
   body.live #liveBtn { color: var(--ink); background: var(--faint); }
-  body.live #play, body.live #toast { visibility: hidden; } body.live #speed { display: none; }
+  body.live #play, body.live #toast { visibility: hidden; } body.live #speed { display: none; } body.live.lhist #play { visibility: visible; }
   #liveInfo { display: none; font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #liveInfo a { color: inherit; } #liveInfo b { color: var(--ink); font-weight: 600; }
   body.live #liveInfo { display: block; position: absolute; left: 0; right: 0; bottom: calc(100% + 4px); text-align: center; pointer-events: auto; }
   #toast { position: fixed; left: 50%; bottom: 86px; transform: translateX(-50%); z-index: 6; font-size: 11px; color: var(--muted); opacity: 0; transition: opacity .4s ease; pointer-events: none; white-space: nowrap; }
@@ -621,7 +616,7 @@ function stepFling(dt, T, nowS) {
   for (const [k, f] of FL) {
     if (LIVE.on ? !LIVE.byHex.has(k) : typeof k !== 'number' || !isActive(k, T)) { FL.delete(k); continue; }
     if (f.held) {
-      if (f.by === 'me' && grab && grab.k === k && grab.wx != null) { const tp = LIVE.on ? _b.copy(liveAt(LIVE.byHex.get(k), Date.now())) : posAt(k, T, _b); f.tx = clamp(grab.wx - tp.x, -30, 30); f.tz = clamp(grab.wz - tp.z, -30, 30); }
+      if (f.by === 'me' && grab && grab.k === k && grab.wx != null) { const tp = LIVE.on ? _b.copy(liveAt(LIVE.byHex.get(k), lnow())) : posAt(k, T, _b); f.tx = clamp(grab.wx - tp.x, -30, 30); f.tz = clamp(grab.wz - tp.z, -30, 30); }
       if (f.by !== 'me' && nowS - f.seen > 1.5) { f.held = false; f.h0 = f.heldS; f.d0 = Math.max(0.02, Math.hypot(f.ox, f.oz)); continue; } // their hand went quiet: let it go
       // the beam is a spring that stiffens as it locks on; the plane has mass, so it lags, swings and overshoots. It fights back:
       // a yank to either side as the beam takes it, then, as it gets angrier, jolts back toward where it should be on its route
@@ -722,7 +717,7 @@ function updateSteal(T, dt, nowS) {
     if (g >= GH_N || !(f.held || Math.hypot(f.ox, f.oz) > 0.05)) continue;
     let px, py, pz;
     for (let q = 0; q <= GH_Q; q++) {
-      let x, y, z; if (LIVE.on) { const A = LIVE.byHex.get(k); if (!A) break; const p = liveAt(A, Date.now()); x = p.x + A.vx * q * 90; y = p.y; z = p.z + A.vz * q * 90; } else { const p = posAt(k, T + q * 90, _tg); x = p.x; y = p.y; z = p.z; }
+      let x, y, z; if (LIVE.on) { const A = LIVE.byHex.get(k); if (!A) break; const p = liveAt(A, lnow()); x = p.x + A.vx * q * 90; y = p.y; z = p.z + A.vz * q * 90; } else { const p = posAt(k, T + q * 90, _tg); x = p.x; y = p.y; z = p.z; }
       if (q && q % 2) { const o = (g * GH_Q + q - 1) * 6; ghostPos[o] = px; ghostPos[o + 1] = py; ghostPos[o + 2] = pz; ghostPos[o + 3] = x; ghostPos[o + 4] = y; ghostPos[o + 5] = z; }
       else if (q) { const o = (g * GH_Q + q - 1) * 6; ghostPos.fill(0, o, o + 6); }
       px = x; py = y; pz = z;
@@ -829,16 +824,19 @@ function updatePlanes(T, dt = 0) {
   gatherThreats(); const shyR = size * 9;
   let n = 0; pn.fill(0); const mp = minPlane() / size; for (let c = 0; c < NCLS; c++) rs[c] = Math.max(mp, relSize(c, vz()));
   for (let k = 0; k < F && n < CAP; k++) {
-    const s0 = FS[k]; if (s0 > sf + RAMP_S) break;
-    let rel = sf - s0, ramp = 0, rampT = null; const nn = FN[k], an = anchors();
-    if (rel < 0) { if (an.a0[k] < 0) continue; ramp = -rel / RAMP_S; rel = 0; rampT = anchorAt(an.a0[k]); } // its recording starts in the air: it takes off first
-    else if (rel > nn - 1) { if (an.a1[k] < 0 || rel > nn - 1 + RAMP_S) continue; ramp = (rel - nn + 1) / RAMP_S; rel = nn - 1; rampT = anchorAt(an.a1[k]); } // and lands after it ends
+    const s0 = FS[k]; if (s0 > sf + RAMP_MAX) break;
+    let rel = sf - s0, ramp = 0, rk = 0, tau = 0; const nn = FN[k], an = anchors();
+    if (rel < 0) { if (an.a0[k] < 0 || -rel > an.r0[k]) continue; rk = 1; tau = -rel; rel = 0; } // its recording starts in the air: it takes off first, at its own speed
+    else if (rel > nn - 1) { if (an.a1[k] < 0 || rel - nn + 1 > an.r1[k]) continue; rk = 2; tau = rel - nn + 1; rel = nn - 1; } // and lands after it ends
     const i = Math.min(nn - 2, Math.floor(rel)), f = rel - i, o = FO[k] + i;
     let x = lerp(PX[o], PX[o + 1], f), y = lerp(PY[o], PY[o + 1], f), z = lerp(PZ[o], PZ[o + 1], f);
     const tdx = PX[o + 1] - PX[o], tdz = PZ[o + 1] - PZ[o];
-    let dx = tdx, dz = tdz; const L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L;
+    // its heading turns smoothly through each recorded minute (the track is straight lines between samples, so the segment's own
+    // direction would snap at every sample, five times a second at the usual speed)
+    const oa = Math.max(FO[k], o - 1), ob = Math.min(FO[k] + nn - 1, o + 2), ax = PX[o + 1] - PX[oa], az = PZ[o + 1] - PZ[oa], bx2 = PX[ob] - PX[o], bz2 = PZ[ob] - PZ[o], al = Math.hypot(ax, az), bl = Math.hypot(bx2, bz2);
+    let dx = tdx, dz = tdz; if (al > 1e-5 && bl > 1e-5) { dx = lerp(ax / al, bx2 / bl, f); dz = lerp(az / al, bz2 / bl, f); } const L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L;
     let roll = 0, grow = 1; const fl = FL.size ? FL.get(k) : null;
-    const cut = FFL[k]; if (cut) { if (cut & 1) grow *= smooth(0, 2.5, rel); if (cut & 2) grow *= smooth(0, 2.5, nn - 1 - rel); } // entering or leaving the edge of the recorded region: fade
+    const cut = FFL[k] | an.fade[k]; if (cut) { if (cut & 1) grow *= smooth(0, 2.5, rel); if (cut & 2) grow *= smooth(0, 2.5, nn - 1 - rel); } // entering or leaving the edge of the recorded region (or the radio coverage, too far from an airport to fly there): fade
     if (fl) {
       x += fl.ox; z += fl.oz; y += fl.lift * 0.12; grow = 1 + fl.lift * 1.1;
       const vx = tdx * tv + fl.vx, vz = tdz * tv + fl.vz, want = Math.hypot(vx, vz) > 0.05 ? Math.atan2(vz, vx) : Math.atan2(dz, dx);
@@ -850,8 +848,8 @@ function updatePlanes(T, dt = 0) {
     let react = 0; if (THR.n && !fl) { react = shy(k, x, z, shyR, _sh); if (react > 0) { x += _sh.x; z += _sh.z; roll += _sh.roll; if (react > 0.02) THR.reacting++; } }
     { const ph = k * 1.618, w = turbT; y += (Math.sin(w * 1.9 + ph) + 0.35 * Math.sin(w * 5.1 + ph * 2.3)) * size * 0.07; roll += Math.sin(w * 2.7 + ph) * 0.07 + Math.sin(w * 21 + ph * 3.1) * 0.02; }
     if (FV.on && k === JR.rec) continue; // your flight itself is drawn by the journey
-    if (ramp > 0 && !(fl && fl.held)) { const up = rel === 0; fvPose(ramp, x, y, z, dx, dz, rampT); if (up) { _fv.dx = dx; _fv.dz = dz; } x = _fv.x; y = _fv.y; z = _fv.z; dx = _fv.dx; dz = _fv.dz; roll *= 1 - ramp; grow *= _fv.s; }
-    let lu = 0; if (FV.land > 0 && !(fl && fl.held)) { lu = fvLandU(fvSeed(k)); if (lu >= 1) continue; if (lu > 0) { fvTargetRec(k, x, z); fvPose(lu, x, y, z, dx, dz, _fvT); x = _fv.x; y = _fv.y; z = _fv.z; dx = _fv.dx; dz = _fv.dz; roll *= 1 - lu; grow *= _fv.s; } }
+    if (rk && !(fl && fl.held)) { const t = rampPose(k, rk, tau, x, y, z, dx, dz); x = _fv.x; y = _fv.y; z = _fv.z; dx = _fv.dx; dz = _fv.dz; roll *= smooth(0, 2, t); grow *= _fv.s; ramp = rk === 1 ? 1 - smooth(an.r0[k] - 2, an.r0[k], t) : smooth(0, 2, tau); } // (its trail of recorded points shows only once it is on them)
+    let lu = 0; if (FV.land > 0 && !(fl && fl.held)) { lu = fvLandU(fvSeed(k)); if (lu >= 1) continue; if (lu > 0) grow *= 1 - smooth(0, 1, lu); } // the flight view: the others fade where they are
     const cl = FCL[k], sel = k === selFlight, dim = anySel && !sel, sz = size * rs[cl] * grow, s = sz * (sel ? Math.max(1.7, 1.2 / rs[cl]) : 1);
     writePlane(n, cl, x, y, z, dx, dz, roll, s, react > 0.02 ? flashCol(planeColor(sel, dim, fl), react, k) : planeColor(sel, dim, fl));
     // trail: where it was over the last few minutes (a thrown plane's trail bends back to its route)
@@ -871,15 +869,33 @@ function updatePlanes(T, dt = 0) {
 let LINEUP = null; // a row of one plane per class, for a close-up picture
 // recordings that start or end in the air (coverage gaps): the plane takes off from its origin (or the nearest airport) over the
 // minutes before its first sample, and lands after its last, so no plane appears or vanishes in mid-air when time moves
-const RAMP_S = 6; let ANC = null;
+// It flies there as a plane would: from the runway it speeds up for ACC_S minutes to the speed it is first recorded at, then holds that
+// speed (and lands the same way in reverse). A ramp that would last more than RAMP_MAX minutes is not drawn; the plane fades in or out
+// where its recording starts or ends instead. (Before, every ramp took 6 minutes, so a plane first heard 1,800 km from its airport
+// crossed that in 6 minutes, at about 17,000 km/h.)
+const RAMP_MAX = 45, ACC_S = 6; let ANC = null, UKM = 0;
 const anchorAt = (ci) => { const A = D.airports[apList[ci]]; return { x: A[4], z: -A[5], ci }; };
+const kmPerUnit = () => { if (!UKM) { const a = placeLL(40.64, -73.78), b = placeLL(33.94, -118.41); UKM = 3983 / Math.hypot(a[0] - b[0], a[1] - b[1]); } return UKM; }; // JFK to LAX
+const rampDist = (t, R, d, v) => d <= v * ACC_S / 2 ? d * (t / R) ** 2 : t < ACC_S ? v * t * t / (2 * ACC_S) : v * ACC_S / 2 + v * (t - ACC_S); // from the airport, t minutes after takeoff
+const rampLen = (d, v) => d <= v * ACC_S / 2 ? 2 * d / v : ACC_S + (d - v * ACC_S / 2) / v;
 function anchors() {
-  if (ANC && ANC.n === F) return ANC; const a0 = new Int16Array(F).fill(-1), a1 = new Int16Array(F).fill(-1), N = Math.min(apList.length, 260), UP = 0.02 + 8000 / 40000;
+  if (ANC && ANC.n === F) return ANC; const a0 = new Int16Array(F).fill(-1), a1 = new Int16Array(F).fill(-1), r0 = new Float32Array(F), r1 = new Float32Array(F), v0 = new Float32Array(F), v1 = new Float32Array(F), fade = new Uint8Array(F), N = Math.min(apList.length, 260), UP = 0.02 + 8000 / 40000, U = kmPerUnit();
   const pick = (ap, x, z) => { if (ap >= 0 && apIndex.has(ap)) { const A = D.airports[ap]; if (Math.hypot(A[4] - x, -A[5] - z) < 8) return apIndex.get(ap); } let bd = 64, bi = -1; for (let i = 0; i < N; i++) { const A = D.airports[apList[i]], d = (A[4] - x) ** 2 + (-A[5] - z) ** 2; if (d < bd) { bd = d; bi = i; } } return bi; };
+  const speed = (o) => clamp(Math.hypot(PX[o + 1] - PX[o], PZ[o + 1] - PZ[o]), 5 / U, 15 / U); // units a minute, held between 300 and 900 km/h
+  const len = (ci, x, z, v) => { const A = D.airports[apList[ci]]; return rampLen(Math.hypot(A[4] - x, -A[5] - z), v); };
   for (let k = 0; k < F; k++) { const o0 = FO[k], o1 = FO[k] + FN[k] - 1, cut = FFL[k];
-    if (!(cut & 1) && PY[o0] > UP) a0[k] = pick(FOR[k], PX[o0], PZ[o0]);
-    if (!(cut & 2) && PY[o1] > UP) a1[k] = pick(FDE[k], PX[o1], PZ[o1]); }
-  return (ANC = { a0, a1, n: F });
+    if (!(cut & 1) && PY[o0] > UP) { const ci = pick(FOR[k], PX[o0], PZ[o0]); v0[k] = FN[k] > 1 ? speed(o0) : 13 / U; const R = ci >= 0 ? len(ci, PX[o0], PZ[o0], v0[k]) : 1e9; if (R <= RAMP_MAX) { a0[k] = ci; r0[k] = Math.max(1, R); } else fade[k] |= 1; }
+    if (!(cut & 2) && PY[o1] > UP) { const ci = pick(FDE[k], PX[o1], PZ[o1]); v1[k] = FN[k] > 1 ? speed(o1 - 1) : 13 / U; const R = ci >= 0 ? len(ci, PX[o1], PZ[o1], v1[k]) : 1e9; if (R <= RAMP_MAX) { a1[k] = ci; r1[k] = Math.max(1, R); } else fade[k] |= 2; } }
+  return (ANC = { a0, a1, r0, r1, v0, v1, fade, n: F });
+}
+// where a plane is on its ramp: tau minutes before its first recorded sample (rk 1) or after its last (rk 2); x, y, z and dx, dz are
+// that sample and its heading. Returns t, its minutes from the runway.
+function rampPose(k, rk, tau, x, y, z, dx, dz) {
+  const an = ANC, A = D.airports[apList[rk === 1 ? an.a0[k] : an.a1[k]]], ax = A[4], az = -A[5], R = rk === 1 ? an.r0[k] : an.r1[k], v = rk === 1 ? an.v0[k] : an.v1[k];
+  const t = clamp(R - tau, 0, R), ex = x - ax, ez = z - az, d = Math.hypot(ex, ez), s = d > 1e-6 ? rampDist(t, R, d, v) / d : 1;
+  _fv.x = ax + ex * s; _fv.z = az + ez * s; _fv.y = lerp(0.004, y, smooth(0, Math.min(R, 20), t));
+  const w = smooth(R - 3, R, t), sg = rk === 1 ? 1 : -1, ux = d > 1e-6 ? sg * ex / d : dx, uz = d > 1e-6 ? sg * ez / d : dz; let hx = lerp(ux, dx, w), hz = lerp(uz, dz, w); const hl = Math.hypot(hx, hz) || 1;
+  _fv.dx = hx / hl; _fv.dz = hz / hl; _fv.s = 1 - 0.94 * (1 - smooth(0, 1.2, t)); return t;
 }
 
 // ---------- airports: candles. The column's height is the airport's traffic over the last hour (takeoffs plus landings) ----------
@@ -1273,7 +1289,7 @@ function letGo(e) {
 }
 gl.addEventListener('pointerup', letGo); gl.addEventListener('pointercancel', letGo);
 
-gl.addEventListener('pointerdown', (e) => { downAt = { x: e.clientX, y: e.clientY, t: performance.now() }; follow && e.isPrimary && (follow = false); userMoved(); closePops(); });
+gl.addEventListener('pointerdown', (e) => { downAt = { x: e.clientX, y: e.clientY, t: performance.now() }; follow && e.isPrimary && (follow = false); if (e.isPrimary) FV.follow = false; userMoved(); closePops(); });
 gl.addEventListener('pointerup', (e) => {
   if (!downAt || !D) return; const moved = Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y), dt = performance.now() - downAt.t; downAt = null;
   if (moved > 6 || dt > 500) return;
@@ -1335,7 +1351,7 @@ const time = { T: 0, prev: 0, playing: true, speed: 300 };
 // the flight view (your flight, found): everything else lands, time glides to the flight, the bar becomes its timeline. Local to this
 // page only: nothing in it moves the shared clock or is sent to the room. land: 0 all flying .. 1 all landed (each plane on its own delay)
 const FV = { on: false, phase: '', ps: 0, land: 0, landGoal: 0, landFrom: 0, landT0: 0, landDur: 1, others: false, gen: 0, from: 0, to: 0, goalNow: false, shown: 0,
-  reveal: 1, playing: false, worldT: null, slow: 1, dur: { land: 2.2, glide: 1.7, reveal: 1.4 }, log: [] };
+  reveal: 1, playing: false, worldT: null, slow: 1, dur: { land: 0, glide: 1.3, reveal: 1.0 }, log: [], follow: false, autoplay: false };
 const SPEEDS = [[300, '5 min/s'], [900, '15 min/s'], [60, '1 min/s'], [120, '2 min/s']];
 const speedName = (v) => (SPEEDS.find((s) => s[0] === v) || [0, Math.round(v / 60) + ' min/s'])[1];
 let capShown = -1, capUntil = 0, scrub = null;
@@ -1351,10 +1367,10 @@ function setClock(playing, T, speed, what) {
   net.send({ t: 'clock', playing, T: net.clock.T, speed, what });
   syncButtons();
 }
-function syncButtons() { $('play').innerHTML = (FV.on ? FV.playing : net.clock.playing) ? ICON_PAUSE : ICON_PLAY; $('speed').textContent = speedName(net.clock.speed); }
+function syncButtons() { $('play').innerHTML = (FV.on ? FV.playing : LIVE.on ? LIVE.hplay : net.clock.playing) ? ICON_PAUSE : ICON_PLAY; $('speed').textContent = speedName(net.clock.speed); }
 function seek(T) { setClock(net.clock.playing, wrapT(T), net.clock.speed, 'moved'); time.T = clockT(); }
 function setPlaying(p) { setClock(p, clockT(), net.clock.speed, p ? 'played' : 'paused'); }
-$('play').onclick = () => { if (FV.on) { fvPlay(!FV.playing); fx('press'); return; } setPlaying(!net.clock.playing); fx('press'); tourEvent('scrub'); };
+$('play').onclick = () => { if (FV.on) { fvPlay(!FV.playing); fx('press'); return; } if (LIVE.on) { if (LIVE.at != null) { LIVE.hplay = !LIVE.hplay; syncButtons(); fx('press'); } return; } setPlaying(!net.clock.playing); fx('press'); tourEvent('scrub'); };
 $('speed').onclick = () => { fx('loop'); const i = (SPEEDS.findIndex((s) => s[0] === net.clock.speed) + 1) % SPEEDS.length; setClock(net.clock.playing, clockT(), SPEEDS[i][0], 'speed'); };
 // home is the lower 48; asked for again while already there, it pulls back until Alaska and Hawaii are in the picture too
 const allZoom = () => Math.min(1, camera.right / ALL.w, camera.top / ALL.h);
@@ -1391,8 +1407,11 @@ addEventListener('keydown', (e) => {
   if (TOUR.on && e.key === 'Escape') { endTour(); return; }
   if (e.target.tagName === 'INPUT') { if (e.key === 'Escape') { const p = e.target.closest('.panel'); if (p) closePop(p.id, true); else e.target.blur(); } return; }
   if (FV.on && FV.phase === 'view' && (e.key === ' ' || e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { e.preventDefault(); if (e.key === ' ') fvPlay(!FV.playing); else fvNudge(e.key === 'ArrowRight' ? 1 : -1, e.shiftKey); return; } // your flight's own time
+  if (LIVE.on && !FV.on && (e.key === ' ' || e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { e.preventDefault(); // live: the last day's recording, not the replay's clock
+    if (LIVE.at == null) { if (e.key === 'ArrowLeft') { const g = histSegs().pop(); if (g) histSeek(Math.max(g[0], Date.now() / 1000 - 300) * 1000); } return; }
+    if (e.key === ' ') { LIVE.hplay = !LIVE.hplay; syncButtons(); } else histSeek(LIVE.at + (e.key === 'ArrowRight' ? 300000 : -300000)); return; }
   if (e.key === ' ') { e.preventDefault(); setPlaying(!net.clock.playing); fx('press'); } else if (e.key === 'ArrowRight') seek(clockT() + 300); else if (e.key === 'ArrowLeft') seek(clockT() - 300);
-  else if (e.key === 'Escape') { if (POPS.some(isOpen)) closePops(); else if (FV.on) flClose(); else if (selFlight >= 0 || selAirport >= 0) { fx('close', 'card'); clearSel(); } else wide(); }
+  else if (e.key === 'Escape') { if (POPS.some(isOpen)) closePops(); else if (FV.on) flClose(); else if (LIVE.at != null) histExit(); else if (selFlight >= 0 || selAirport >= 0) { fx('close', 'card'); clearSel(); } else wide(); }
   else if (e.key === '/') { e.preventDefault(); openPop('find'); }
 });
 
@@ -1741,39 +1760,58 @@ function tlReadout(T, x) {
 { const at = (e) => { const r = tl.getBoundingClientRect(); return clamp((e.clientX - r.left) / r.width * TMAX, 0, TMAX - 1); };
   tl.addEventListener('pointerdown', (e) => { if (!ready) return; closePops(); fx('press');
     if (FV.on) { if (fvTl() && FV.phase !== 'glide') { fvDrag = true; tl.setPointerCapture(e.pointerId); fvPlay(false); const t = fvTAt(e); fvScrubTo(t); fvHover = t; fvReadout(t, e.clientX - tl.getBoundingClientRect().left); } return; }
-    if (LIVE.on) { const L = liveAt0(e); if (L && Math.abs(L.T - L.now) > 600) openAt(L.t0 + L.T); return; } // back (or ahead) from live: the modeled or recorded sky at that time
+    if (LIVE.on) { const L = liveAt0(e); if (L.now - L.t <= 120 || L.t > L.now) { histExit(); fx('press'); return; } // the live line (or later): back to now
+      if (histIn(L.t)) { liveDrag = true; tl.setPointerCapture(e.pointerId); LIVE.hplay = false; histSeek(L.t * 1000); syncButtons(); tourEvent('scrub'); return; } // recorded: watch it
+      openAt(L.t); return; } // not recorded: the modeled sky at that time
     if (MODEL && recAt(at(e))) { openAt(D.t0 + at(e)); return; }
     scrub = { T: at(e), sent: 0 }; tl.setPointerCapture(e.pointerId); setClock(net.clock.playing, scrub.T, net.clock.speed, 'scrub'); tlHover = { T: scrub.T }; tlReadout(scrub.T, e.clientX - tl.getBoundingClientRect().left); });
   tl.addEventListener('pointermove', (e) => { if (!ready) return;
     if (FV.on) { if (fvTl()) { const t = fvTAt(e); fvHover = t; fvReadout(t, e.clientX - tl.getBoundingClientRect().left); if (fvDrag) fvScrubTo(t); } return; }
-    if (LIVE.on) { const L = liveAt0(e); if (L) { liveHover = L.T; liveReadout(L, e.clientX - tl.getBoundingClientRect().left); } return; } const T = at(e); tlHover = { T }; tlReadout(T, e.clientX - tl.getBoundingClientRect().left);
+    if (LIVE.on) { const L = liveAt0(e); liveHover = L.t; liveReadout(L, e.clientX - tl.getBoundingClientRect().left); if (liveDrag) { if (L.now - L.t <= 20) histExit(); else if (histIn(L.t)) histSeek(L.t * 1000); } return; } const T = at(e); tlHover = { T }; tlReadout(T, e.clientX - tl.getBoundingClientRect().left);
     if (!scrub) return; scrub.T = T; const now = performance.now(); if (now - scrub.sent > 60) { scrub.sent = now; setClock(net.clock.playing, scrub.T, net.clock.speed, 'scrub'); } });
-  const end = () => { if (fvDrag) { fvDrag = false; if (coarse) { fvHover = null; $('tlRead').classList.remove('on'); } return; } if (!scrub) return; tourEvent('scrub'); setClock(net.clock.playing, scrub.T, net.clock.speed, 'scrub'); if (MODEL && recAt(scrub.T)) openAt(D.t0 + scrub.T); scrub = null; if (coarse) { tlHover = null; $('tlRead').classList.remove('on'); } };
+  const end = () => { if (liveDrag) { liveDrag = false; if (coarse) { liveHover = null; $('tlRead').classList.remove('on'); } return; } if (fvDrag) { fvDrag = false; if (coarse) { fvHover = null; $('tlRead').classList.remove('on'); } return; } if (!scrub) return; tourEvent('scrub'); setClock(net.clock.playing, scrub.T, net.clock.speed, 'scrub'); if (MODEL && recAt(scrub.T)) openAt(D.t0 + scrub.T); scrub = null; if (coarse) { tlHover = null; $('tlRead').classList.remove('on'); } };
   tl.addEventListener('pointerup', end); tl.addEventListener('pointercancel', end);
   tl.addEventListener('pointerleave', () => { if (scrub || fvDrag) return; fvHover = null; tlHover = null; liveHover = null; $('tlRead').classList.remove('on'); }); }
-// live: today's typical traffic as a dashed curve with the live moment on it; anywhere else on it opens the modeled (or recorded) sky
-let liveHover = null, liveTlKey = '';
-function liveDayNow() { const now = Date.now() / 1000, t0 = etMidnight(now); return { t0, now: now - t0, off: tzOff(now) }; }
-function liveAt0(e) { const r = tl.getBoundingClientRect(), L = liveDayNow(); return { ...L, T: clamp((e.clientX - r.left) / r.width, 0, 1) * 86400 }; }
-function liveReadout(L, x) { const r = $('tlRead'), near = Math.abs(L.T - L.now) <= 600, v = SCHED ? SCHED.curve[Math.floor(((((L.t0 + L.T) % 86400) + 86400) % 86400) / 600)] : 0;
-  r.innerHTML = near ? `<b>${fmtET.format(new Date((L.t0 + L.now) * 1000))}</b>live now` : `<b>${fmtET.format(new Date((L.t0 + L.T) * 1000))}</b>about ${(Math.round(v / 10) * 10).toLocaleString()} in the air<em>modeled · click to open</em>`;
+// live: the bar is the last 24 hours, ending just after now. Solid where the sky was recorded (drag or play to watch it again),
+// dashed where it is modeled from typical schedules (click to open the modeled sky then); the green line is now.
+let liveHover = null, liveTlKey = '', liveDrag = false;
+const LIVE_SPAN = 86400, LIVE_AHEAD = 1200;
+function liveWin() { const now = Date.now() / 1000; return { now, w0: now - LIVE_SPAN, w1: now + LIVE_AHEAD }; }
+function liveAt0(e) { const r = tl.getBoundingClientRect(), L = liveWin(); return { ...L, t: L.w0 + clamp((e.clientX - r.left) / r.width, 0, 1) * (L.w1 - L.w0) }; }
+const modeledAt = (t) => (SCHED ? SCHED.curve[Math.floor((((t % 86400) + 86400) % 86400) / 600)] : 0);
+function recordedAt(t) { const I = LIVE.hidx; let best = null, bd = 1e9; for (const [ts, n] of I) { const d = Math.abs(ts - t); if (d < bd) { bd = d; best = n; } } return bd <= histGap() ? best : null; }
+function liveReadout(L, x) { const r = $('tlRead'), t = L.t, near = L.now - t <= 120 && t <= L.now + 60, ahead = t > L.now + 60, rec = !near && !ahead && histIn(t), v = rec ? recordedAt(t) : modeledAt(t), d = new Date(t * 1000), day = fmtDay.format(d) !== fmtDay.format(new Date()) ? ' yesterday' : '';
+  r.innerHTML = near ? `<b>${fmtET.format(new Date())}</b>live now` : ahead ? `<b>${fmtET.format(d)}</b>later today<em>not yet</em>` : rec ? `<b>${fmtET.format(d)}${day}</b>${(v || 0).toLocaleString()} in the air<em>recorded · drag to watch</em>` : `<b>${fmtET.format(d)}${day}</b>about ${(Math.round(v / 10) * 10).toLocaleString()} in the air<em>modeled · click to open</em>`;
   r.style.left = clamp(x, 60, tl.clientWidth - 60) + 'px'; r.classList.add('on'); }
 function drawLiveTimeline() {
-  if (!SCHED) return; const W = tl.clientWidth, H = tl.clientHeight, dpr = Math.min(devicePixelRatio, 2); if (!W || !H) return;
-  const L = liveDayNow(), key = W + ':' + H + ':' + Math.floor(L.now / 30) + ':' + (liveHover == null ? '' : Math.round(liveHover)); if (key === liveTlKey) return; liveTlKey = key;
+  const W = tl.clientWidth, H = tl.clientHeight, dpr = Math.min(devicePixelRatio, 2); if (!W || !H) return;
+  const L = liveWin(), key = [W, H, Math.floor(L.now / 20), liveHover == null ? '' : Math.round(liveHover / 30), LIVE.at == null ? '' : Math.round(LIVE.at / 10000), LIVE.hidx.length, !!SCHED, LIVE.list.length > 0].join(':'); if (key === liveTlKey) return; liveTlKey = key;
   tlc.width = Math.round(W * dpr); tlc.height = Math.round(H * dpr); tlDirty = true;
-  const g = tlc.getContext('2d'), top = TLG.top, base = H - TLG.bot, cv = SCHED.curve, mx = Math.max(...cv), X = (T) => T / 86400 * W, val = (T) => cv[Math.floor(((((L.t0 + T) % 86400) + 86400) % 86400) / 600)], Y = (v) => base - v / mx * (base - top);
+  const g = tlc.getContext('2d'), top = TLG.top, base = H - TLG.bot, X = (t) => (t - L.w0) / (L.w1 - L.w0) * W, segs = histSegs();
+  const nowN = LIVE.real ? LIVE.real.list.length : LIVE.list.length, recVals = LIVE.hidx.map(([t, n]) => n).concat(nowN ? [nowN] : []);
+  let mx = 1; for (let t = L.w0; t <= L.w1; t += 600) mx = Math.max(mx, modeledAt(t)); for (const v of recVals) mx = Math.max(mx, v); mx *= 1.08;
+  const Y = (v) => base - v / mx * (base - top);
   g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
-  const path = (T1) => { g.beginPath(); g.moveTo(0, base); for (let T = 0; T <= T1; T += 600) g.lineTo(X(T), Y(val(T))); g.lineTo(X(T1), Y(val(T1))); g.lineTo(X(T1), base); g.closePath(); };
-  path(86400); g.fillStyle = `rgba(${INKRGB},.035)`; g.fill(); path(L.now); g.fillStyle = `rgba(${INKRGB},.1)`; g.fill();
-  g.setLineDash([3, 3]); g.beginPath(); for (let T = 0; T <= 86400; T += 600) T ? g.lineTo(X(T), Y(val(T))) : g.moveTo(0, Y(val(0))); g.strokeStyle = `rgba(${INKRGB},.45)`; g.lineWidth = 1; g.stroke(); g.setLineDash([]);
+  // modeled: the whole span, dashed, faintly filled
+  if (SCHED) { g.beginPath(); g.moveTo(0, base); for (let t = L.w0; t <= L.w1; t += 600) g.lineTo(X(t), Y(modeledAt(t))); g.lineTo(W, base); g.closePath(); g.fillStyle = `rgba(${INKRGB},.035)`; g.fill();
+    g.setLineDash([3, 3]); g.beginPath(); for (let t = L.w0, f = 1; t <= L.w1; t += 600, f = 0) f ? g.moveTo(X(t), Y(modeledAt(t))) : g.lineTo(X(t), Y(modeledAt(t))); g.strokeStyle = `rgba(${INKRGB},.38)`; g.lineWidth = 1; g.stroke(); g.setLineDash([]); }
+  // recorded: solid, filled, one stretch per run of snapshots (the last one runs on to the live count now)
+  for (const [a, b] of segs) { const pts = LIVE.hidx.filter(([t]) => t >= a - 1 && t <= b + 1).map(([t, n]) => [t, n]); if (b >= L.now - 1 && nowN) pts.push([L.now, nowN]); if (pts.length < 2) continue;
+    g.beginPath(); g.moveTo(X(pts[0][0]), base); for (const [t, n] of pts) g.lineTo(X(t), Y(n)); g.lineTo(X(pts[pts.length - 1][0]), base); g.closePath(); g.fillStyle = `rgba(${INKRGB},.13)`; g.fill();
+    g.beginPath(); pts.forEach(([t, n], i) => (i ? g.lineTo(X(t), Y(n)) : g.moveTo(X(t), Y(n)))); g.strokeStyle = `rgba(${INKRGB},.72)`; g.lineWidth = 1.3; g.stroke(); }
   g.fillStyle = `rgba(${INKRGB},.14)`; g.fillRect(0, base, W, 1); g.font = '500 9.5px ui-sans-serif, system-ui, sans-serif'; g.textAlign = 'center';
-  const hw = g.measureText('12 PM').width + 10, step = [3, 6, 12].find((k) => W * k / 24 >= hw) || 12; // as many hour labels as fit (a phone's bar is narrow)
-  for (let h = step; h < 24; h += step) { const x = X(h * 3600); g.fillStyle = `rgba(${INKRGB},.3)`; g.fillRect(x - 0.5, base + 1, 1, 4); g.fillStyle = `rgba(${INKRGB},.45)`; g.fillText(`${((h + 11) % 12) + 1} ${h < 12 ? 'AM' : 'PM'}`, x, H - 1); }
+  // hour labels in Eastern time, as many as fit
+  const off = tzOff(L.now), hw = g.measureText('12 PM').width + 10, step = [3, 6, 12].find((k) => W * k / 24.3 >= hw) || 12;
+  for (let h = Math.ceil((L.w0 + off) / 3600); h * 3600 - off <= L.w1; h++) { const hr = ((h % 24) + 24) % 24; if (hr % step) continue; const x = X(h * 3600 - off); if (x < 14 || x > W - 14) continue;
+    g.fillStyle = `rgba(${INKRGB},.3)`; g.fillRect(x - 0.5, base + 1, 1, 4); g.fillStyle = `rgba(${INKRGB},.45)`; g.fillText(hr === 0 ? 'midnight' : `${((hr + 11) % 12) + 1} ${hr < 12 ? 'AM' : 'PM'}`, x, H - 1); }
   if (liveHover != null) { const hx = X(liveHover); g.fillStyle = `rgba(${INKRGB},.35)`; g.fillRect(hx - 0.5, top - 6, 1, base - top + 6); }
-  const nx = X(L.now); g.fillStyle = '#1f9d6b'; g.fillRect(nx - 0.75, top - 6, 1.5, base - top + 7); g.beginPath(); g.arc(nx, Y(val(L.now)), 3, 0, 7); g.fill();
-  g.font = '600 10px ui-sans-serif, system-ui, sans-serif'; const lab = 'live ' + fmtET.format(new Date((L.t0 + L.now) * 1000)), lw = g.measureText(lab).width, lx = clamp(nx, lw / 2 + 1, W - lw / 2 - 1); g.fillText(lab, lx, 9);
-  g.font = '500 9.5px ui-sans-serif, system-ui, sans-serif'; g.fillStyle = `rgba(${INKRGB},.5)`; const ml = 'earlier and later today: modeled', mw = g.measureText(ml).width, mxl = nx > W / 2 ? mw / 2 + 2 : W - mw / 2 - 2; if (Math.abs(mxl - lx) > (mw + lw) / 2 + 8) g.fillText(ml, mxl, 9);
+  const nx = X(L.now); g.fillStyle = '#1f9d6b'; g.fillRect(nx - 0.75, top - 6, 1.5, base - top + 7); g.beginPath(); g.arc(nx, Y(nowN || modeledAt(L.now)), 3, 0, 7); g.fill();
+  g.font = '600 10px ui-sans-serif, system-ui, sans-serif'; const lab = LIVE.at != null ? 'back to live' : 'live ' + fmtET.format(new Date()), lw = g.measureText(lab).width, lx = clamp(nx, lw / 2 + 1, W - lw / 2 - 1); g.fillText(lab, lx, 9);
+  let px = -1e9, plw = 0;
+  if (LIVE.at != null) { px = X(LIVE.at / 1000); g.fillStyle = `rgb(${INKRGB})`; g.fillRect(px - 1, top - 6, 2, base - top + 7); const v = recordedAt(LIVE.at / 1000); g.beginPath(); g.arc(px, Y(v || modeledAt(LIVE.at / 1000)), 3.2, 0, 7); g.fill();
+    const pl = fmtET.format(new Date(LIVE.at)); plw = g.measureText(pl).width; if (Math.abs(px - lx) > (plw + lw) / 2 + 6) g.fillText(pl, clamp(px, plw / 2 + 1, W - plw / 2 - 1), 9); }
+  g.font = '500 9.5px ui-sans-serif, system-ui, sans-serif'; g.fillStyle = `rgba(${INKRGB},.5)`; const ml = segs.length ? 'solid: recorded, drag to watch · dashed: modeled' : 'the last 24 hours · dashed: modeled from typical schedules', mw = g.measureText(ml).width, mxl = mw / 2 + 2;
+  if (Math.abs(mxl - lx) > (mw + lw) / 2 + 8 && Math.abs(mxl - px) > (mw + plw) / 2 + 8) g.fillText(ml, mxl, 9);
 }
 
 // ---------- search: flights by callsign, airports by code or city, as you type ----------
@@ -1795,6 +1833,8 @@ function searchFor(raw) {
       const on = isActive(k, T), dist = on ? 0 : Math.min(Math.abs(FS[k] * STEP - T), Math.abs(flightEnd(k) - T)), s = (exact(cs) ? 0 : 2) + (on ? 0 : 0.2) + Math.min(0.19, dist / 4e5) + cs.length / 1e4;
       const b = best.get(cs); if (!b || s < b.s) best.set(cs, { kind: 'f', id: k, s }); }
     out.push(...best.values());
+    // and the flight itself, today: a number like a ticket's opens it as your flight (live, or where its schedule puts it)
+    if ((m && /[A-Z]/.test(m[1]) && m[2]) || (byName && nm[2]) || /^[A-Z]{3}\d{1,4}[A-Z]?$/.test(qs)) out.push({ kind: 'j', code: raw.trim(), s: 0.45 }); // (after the same number on the replay, which jumps the clock to when it flies)
   }
   return out.sort((a, b) => a.s - b.s).slice(0, 7);
 }
@@ -1803,6 +1843,7 @@ function runSearch() {
   const T = time.T;
   $('res').innerHTML = results.map((r, i) => {
     if (r.kind === 'a') { const A = D.airports[r.id]; return `<li><button type="button" id="r${i}" data-i="${i}"><b>${A[0]}</b><span>${esc(A[2] || A[1])}${A[3] ? ', ' + A[3] : ''}</span><em>airport</em></button></li>`; }
+    if (r.kind === 'j') return `<li><button type="button" id="r${i}" data-i="${i}"><b>${esc(r.code.toUpperCase())}</b><span>today, where it is now</span><em class="air">your flight</em></button></li>`;
     if (r.kind === 'l') { const a = LIVE.list[r.id]; return `<li><button type="button" id="r${i}" data-i="${i}"><b>${esc(a.cs)}</b><span>${TYPES[a.type] || esc(a.type || 'aircraft')}</span><em class="air">live</em></button></li>`; }
     const k = r.id, o = ap(FOR[k]), d = ap(FDE[k]), on = isActive(k, T);
     return `<li><button type="button" id="r${i}" data-i="${i}"><b>${esc(D.flights[k][0])}</b><span>${o ? o[0] : '···'} → ${d ? d[0] : '···'}</span><em class="${on ? 'air' : ''}">${on ? 'in the air' : ET(FS[k] * STEP)}</em></button></li>`;
@@ -1815,8 +1856,9 @@ const hiResult = () => $('res').querySelectorAll('button').forEach((b, i) => b.c
 function goResult(r) {
   if (!r) return false;
   if (r.kind === 'a') { const A = D.airports[r.id]; selectAirport(r.id); flyTo(A[4], -A[5], Math.max(camera.zoom, 6)); }
-  else if (r.kind === 'l') { const a = LIVE.byHex.get(r.hex) || LIVE.list[r.id]; if (a) { const p = liveAt(a, Date.now()); flyTo(p.x, p.z, Math.max(camera.zoom, 5)); } }
-  else { selectFlight(r.id, true); const p = posAt(r.id, time.T, _a); flyTo(p.x, p.z, Math.max(camera.zoom, 4)); }
+  else if (r.kind === 'j') { closePop('find'); fx('press'); flToggle(true, true); flEl('flCode').value = r.code; flEl('flDate').value = todayISO(); flOpen(r.code, todayISO()); return true; }
+  else if (r.kind === 'l') { const a = LIVE.byHex.get(r.hex) || LIVE.list[r.id]; if (a) { selectLive(a.hex); follow = true; const p = liveAt(a, lnow()); flyTo(p.x, p.z, Math.max(camera.zoom, 5)); } } // and the camera stays with it
+  else { selectFlight(r.id, true); follow = true; const p = posAt(r.id, time.T, _a); flyTo(p.x, p.z, Math.max(camera.zoom, 4)); }
   closePop('find'); fx('press'); return true;
 }
 $('q').addEventListener('input', runSearch);
@@ -1836,16 +1878,17 @@ const say = (html, secs = 6.5) => { const c = $('caption'); c.innerHTML = html; 
 let BEATS = [];
 
 // ---------- live: airline flights over the lower 48 right now (adsb.fi open data, through /api/live) ----------
-const LIVE = { on: false, list: [], byHex: new Map(), got: 0, srcNow: 0, timer: 0, status: 'connecting to the live feed', cells: 0 };
+const LIVE = { on: false, list: [], byHex: new Map(), got: 0, srcNow: 0, timer: 0, status: 'connecting to the live feed', cells: 0,
+  at: null, hidx: [], every: 300, hidxAt: 0, hcache: new Map(), hpair: '', real: null, pending: null, hplay: false, hspeed: 120 }; // at: the moment shown (ms) when dragged back into the recorded last day, else null (now)
+const lnow = () => (LIVE.at != null ? LIVE.at : Date.now());
 const NMDEG = 1 / 60;
-function liveAt(a, now) { const dt = clamp((now - a.t) / 1000, 0, 900); /* keep flying them on speed and heading even if the cached snapshot is a few minutes old */ return _a.set(a.x + a.vx * dt + a.cx, a.y, a.z + a.vz * dt + a.cz); }
-// no plane pops into being or vanishes in mid-air: one that turns up inside the map takes off from the airport nearest behind it,
-// one that is gone from the feed lands at the airport nearest ahead of it (or flies on off the edge of the map)
+function liveAt(a, now) { const dt = clamp((now - a.t) / 1000, a.hist ? -900 : 0, 900); /* keep flying them on speed and heading even if the cached snapshot is a few minutes old */ return _a.set(a.x + a.vx * dt + a.cx, a.y + (a.vy || 0) * dt, a.z + a.vz * dt + a.cz); }
+// no plane pops into being or vanishes in mid-air: one that turns up inside the map fades in where it is, and one that is gone from
+// the feed flies on along its heading as it fades (or flies on off the edge of the map). The live sky runs in real time, so flying
+// one from an airport would cross a hundred kilometres or more in a few seconds.
 const LIVE_RAMP = 4500, nearEdge = (x, z, m = 1.2) => x < D.box.x0 + m || x > D.box.x1 - m || -z < D.box.y0 + m || -z > D.box.y1 - m;
-function apToward(x, z, dx, dz, ahead, out) { let bd = 1e9, bi = -1; const n = Math.min(apList.length, 260), s = ahead ? 1 : -1;
-  for (let i = 0; i < n; i++) { const A = D.airports[apList[i]], ax = A[4] - x, az = -A[5] - z, d = Math.hypot(ax, az), dot = (ax * dx + az * dz) * s / (d || 1), c = d * (dot > 0.35 ? 1 : 3); if (c < bd) { bd = c; bi = i; } }
-  const A = D.airports[apList[Math.max(0, bi)]]; out.x = A[4]; out.z = -A[5]; out.ci = bi; return out; }
 function ingest(d) {
+  if (LIVE.at != null) { LIVE.pending = d; return; } // watching the last day: the newest sky waits until it comes back to now
   const now = Date.now(), keep = new Map(), p = new THREE.Vector3(), first = !LIVE.byHex.size; LIVE.byCs = new Map();
   for (const [hex, cs, lat, lon, alt, gs, trk, type, t, reg, br, sq] of d.ac) {
     const [x, yN] = placeLL(lat, lon), rad = trk * Math.PI / 180, dn = gs / 60; // nautical miles flown in a minute
@@ -1854,32 +1897,92 @@ function ingest(d) {
     const a = { hex, cs, type, cl: typeClass(type), alt, gs, t, lat, lon, trk, r: reg || '', br: br ?? null, sq: sq || '', x, y: 0.02 + clamp(alt, 0, 45000) / 40000, z: -yN, vx: (x2 - x) / 60, vz: -(y2 - yN) / 60, cx: 0, cz: 0, born: 0, enterT: 0, goneT: 0 };
     const old = LIVE.byHex.get(hex);
     if (old && !old.goneT) { p.copy(liveAt(old, now)); const q = liveAt(a, now); a.cx = p.x - q.x; a.cz = p.z - q.z; if (Math.hypot(a.cx, a.cz) > 1.2) a.cx = a.cz = 0; a.enterT = old.enterT; a.ent = old.ent; a.fvd = old.fvd; } // glide into the new fix
-    else if (!first && alt > 4000) { const q = liveAt(a, now); if (!nearEdge(q.x, q.z)) { a.enterT = now; a.ent = apToward(q.x, q.z, a.vx, a.vz, false, {}); } } // new up there: it takes off
+    else if (!first) { const q = liveAt(a, now); if (!nearEdge(q.x, q.z)) a.enterT = now; } // new up there: it fades in
     keep.set(hex, a); if (cs) LIVE.byCs.set(cs, a);
   }
   if (!first) for (const [hex, o] of LIVE.byHex) { if (keep.has(hex)) continue; if (o.goneT && now - o.goneT > (o.out ? 40000 : LIVE_RAMP)) continue; // gone from the feed
-    if (!o.goneT) { const q = liveAt(o, now); o.goneT = now; o.out = nearEdge(q.x, q.z, 2.5); if (!o.out) o.dest = apToward(q.x, q.z, o.vx, o.vz, true, {}); } keep.set(hex, o); }
+    if (!o.goneT) { const q = liveAt(o, now); o.goneT = now; o.out = nearEdge(q.x, q.z, 2.5); } keep.set(hex, o); }
   LIVE.byHex = keep; LIVE.list = [...keep.values()]; LIVE.got = now; LIVE.srcNow = d.now; LIVE.cells = d.cells; liveTraffic();
 }
+// ---------- the last day, recorded: snapshots of the whole sky (api/history, at most every 5 minutes while anyone watches live).
+// Dragged back on the bar, the planes shown are those of the two snapshots either side of that moment, each flown in a straight
+// line from one to the next (fading in or out when it is in only one of them); between the newest snapshot and now, the second one
+// is the live sky. Anywhere not recorded opens the modeled sky at that time instead.
+async function histIndex(force) {
+  if (!force && Date.now() - LIVE.hidxAt < 120000) return; LIVE.hidxAt = Date.now();
+  try { const r = await fetch('/api/history'), d = await r.json(); if (d && Array.isArray(d.idx)) { LIVE.hidx = d.idx; LIVE.every = d.every || 300; liveTlKey = ''; } } catch { /* the bar stays modeled */ }
+}
+const histGap = () => LIVE.every * 2.4; // snapshots further apart than this are not joined: the gap is modeled
+function histSegs() { // recorded stretches [t0, t1] (unix s); the last one runs on to now when the newest snapshot is recent
+  const out = [], I = LIVE.hidx, nowS = Date.now() / 1000; let a = null, b = null;
+  for (const [t] of I) { if (a != null && t - b <= histGap()) b = t; else { if (a != null) out.push([a, b]); a = b = t; } }
+  if (a != null) { if (nowS - b <= histGap()) b = nowS; out.push([a, b]); }
+  return out.filter(([x, y]) => y > x);
+}
+const histIn = (tS) => histSegs().some(([a, b]) => tS >= a && tS <= b);
+async function histSnap(t) { // one snapshot, parsed into rows; cached
+  if (LIVE.hcache.has(t)) return LIVE.hcache.get(t);
+  const p = fetch('/api/history?t=' + t).then((r) => (r.ok ? r.json() : null)).catch(() => null); LIVE.hcache.set(t, p);
+  const v = await p; if (!v) LIVE.hcache.delete(t); return v;
+}
+function histRow(r, t) { // a snapshot row as a live plane at time t (ms)
+  const [hex, cs, lat, lon, alt, gs, trk, type] = r, [x, yN] = placeLL(lat, lon), rad = trk * Math.PI / 180, dn = gs / 60;
+  const [x2, y2] = placeLL(lat + Math.cos(rad) * dn * NMDEG, lon + Math.sin(rad) * dn * NMDEG / Math.cos(lat * Math.PI / 180));
+  return { hex, cs, type, cl: typeClass(type), alt, gs, t, lat, lon, trk, r: '', br: null, sq: '', x, y: 0.02 + clamp(alt, 0, 45000) / 40000, z: -yN, vx: (x2 - x) / 60, vz: -(y2 - yN) / 60, vy: 0, cx: 0, cz: 0, born: 0, enterT: 0, goneT: 0, hist: true };
+}
+function histBuild(A, B) { // the planes between snapshot A and B (B may be the live sky)
+  const tA = A.t * 1000, tB = B.t * 1000, dt = Math.max(1, (tB - tA) / 1000), bm = new Map(B.ac.map((r) => [r[0], r])), list = [], byHex = new Map(), byCs = new Map();
+  const inBox = (a) => a.x >= D.box.x0 && a.x <= D.box.x1 && -a.z >= D.box.y0 && -a.z <= D.box.y1; // the same region the live sky keeps
+  for (const r of A.ac) { const a = histRow(r, tA), q = bm.get(r[0]); if (!inBox(a)) { bm.delete(r[0]); continue; }
+    if (q) { const [x2, y2] = placeLL(q[2], q[3]), d = Math.hypot(x2 - a.x, -y2 - a.z); if (d < dt * 0.0015) { a.vx = (x2 - a.x) / dt; a.vz = (-y2 - a.z) / dt; a.vy = (0.02 + clamp(q[4], 0, 45000) / 40000 - a.y) / dt; } else a.hout = tB; bm.delete(r[0]); } // (more than ~1,250 km/h apart: not the same flight; let it go)
+    else a.hout = tB;
+    list.push(a); }
+  for (const r of bm.values()) { const a = histRow(r, tB); if (!inBox(a)) continue; a.hin = tA; list.push(a); }
+  for (const a of list) { byHex.set(a.hex, a); if (a.cs) byCs.set(a.cs, a); }
+  return { list, byHex, byCs };
+}
+function liveRows() { const L = LIVE.real || LIVE; return { t: Math.floor((LIVE.real ? LIVE.real.got : LIVE.got) / 1000), ac: L.list.filter((a) => !a.goneT).map((a) => [a.hex, a.cs, a.lat, a.lon, a.alt, a.gs, a.trk, a.type]) }; }
+async function histSeek(ms) {
+  const nowMs = Date.now(); if (ms >= nowMs - 20000) { histExit(); return; }
+  const tS = ms / 1000; if (!histIn(tS)) return;
+  if (!LIVE.real) { LIVE.real = { list: LIVE.list, byHex: LIVE.byHex, byCs: LIVE.byCs, got: LIVE.got, srcNow: LIVE.srcNow }; document.body.classList.add('lhist'); FL.clear(); grab = null; }
+  LIVE.at = ms; liveTlKey = '';
+  const I = LIVE.hidx; let ia = -1; for (let i = 0; i < I.length; i++) if (I[i][0] <= tS) ia = i;
+  if (ia < 0) return; const ta = I[ia][0], tb = ia + 1 < I.length ? I[ia + 1][0] : null, key = ta + ':' + (tb || 'live');
+  if (key === LIVE.hpair) return; LIVE.hpair = key;
+  const [A, B] = await Promise.all([histSnap(ta), tb ? histSnap(tb) : Promise.resolve(liveRows())]);
+  if (LIVE.hpair !== key || LIVE.at == null || !A || !B) return;
+  const h = histBuild(A, B); LIVE.list = h.list; LIVE.byHex = h.byHex; LIVE.byCs = h.byCs; lastCount = -1;
+  if (tb) histSnap(I[Math.min(I.length - 1, ia + 2)][0]); // the next one, ahead of play
+}
+function histExit() {
+  if (LIVE.at == null) return; LIVE.at = null; LIVE.hpair = ''; LIVE.hplay = false; document.body.classList.remove('lhist'); FL.clear(); grab = null;
+  if (LIVE.real) { Object.assign(LIVE, LIVE.real); LIVE.real = null; } lastCount = -1; liveTlKey = ''; syncButtons();
+  if (selLive && !LIVE.byHex.has(selLive)) { selLive = null; $('card').classList.remove('on'); }
+  if (LIVE.pending) { const d = LIVE.pending; LIVE.pending = null; if (d.now !== LIVE.srcNow) ingest(d); }
+}
+function histStep(dt) { if (LIVE.at == null || !LIVE.hplay) return; const t = LIVE.at + dt * 1000 * LIVE.hspeed; if (t >= Date.now() - 20000) { histExit(); toast('back to <b>live</b>'); return; } if (!histIn(t / 1000)) { const nx = histSegs().find(([a]) => a > t / 1000); if (nx) { histSeek(nx[0] * 1000); return; } histExit(); return; } histSeek(t); }
 async function pollLive() {
   clearTimeout(LIVE.timer); if (!LIVE.on) return;
   try { const r = await fetch('/api/live'); const d = await r.json(); if (r.ok && d.ac) { if (d.now !== LIVE.srcNow) ingest(d); LIVE.status = ''; } else LIVE.status = 'the live feed is busy, retrying'; }
   catch { LIVE.status = 'the live feed is unreachable, retrying'; }
+  histIndex();
   if (LIVE.on) LIVE.timer = setTimeout(pollLive, 6000);
 }
 let livePreAt = 0;
 async function livePrefetch() { if (LIVE.on || cine || Q.has('og') || Q.has('shot') || Date.now() - livePreAt < 30000) return; livePreAt = Date.now();
   try { const r = await fetch('/api/live'), d = await r.json(); if (r.ok && d.ac && !LIVE.on && d.now !== LIVE.srcNow) ingest(d); } catch { /* it loads when live is opened */ } }
 function setLive(on) {
-  if (on === LIVE.on) return; if (on) tourEvent('open');
+  if (on === LIVE.on) return; if (on) tourEvent('open'); else histExit();
   LIVE.on = on; FL.clear(); grab = null; clearSel(); document.body.classList.toggle('live', on);
   $('liveBtn').textContent = on ? 'Nov 13 replay' : 'live now'; $('caption').classList.remove('on');
   lastCount = -1; lastDown = ''; lastClock = ''; lastPhase = ''; tlDirty = true;
   const q = new URLSearchParams(location.search); on ? q.set('live', '') : q.delete('live'); const qs = q.toString().replace(/live=(&|$)/, 'live$1'); history.replaceState(null, '', location.pathname + (qs ? '?' + qs : ''));
   liveTlKey = ''; tlDirty = true; tlLast = '';
-  if (on) { LIVE.status = LIVE.list.length ? '' : 'connecting to the live feed'; pollLive(); loadSchedule().then(() => { liveTlKey = ''; }).catch(() => {}); } else clearTimeout(LIVE.timer);
+  if (on) { LIVE.status = LIVE.list.length ? '' : 'connecting to the live feed'; pollLive(); histIndex(true); loadSchedule().then(() => { liveTlKey = ''; }).catch(() => {}); } else clearTimeout(LIVE.timer);
 }
 $('liveBtn').onclick = () => { setLive(!LIVE.on); fx('press'); };
+for (const id of ['down', 'liveInfo']) $(id).addEventListener('click', (e) => { if (e.target.closest('[data-live]')) { e.preventDefault(); histExit(); fx('press'); } }); // "back to live"
 $('liveBtn').addEventListener('pointerenter', () => livePrefetch());
 $('goto').addEventListener('submit', (e) => {
   e.preventDefault(); const v = $('goWhen').value; if (!v) return; fx('press');
@@ -1891,13 +1994,13 @@ $('goto').addEventListener('submit', (e) => {
 const fmtET = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' });
 const fmtDay = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
 function updateLive(dt) {
-  const now = Date.now(), size = planeSize(), dk = Math.exp(-dt * 1.3), rs = REL;
+  const now = lnow(), size = planeSize(), dk = Math.exp(-dt * 1.3), rs = REL;
   let n = 0; pn.fill(0); const mp = minPlane() / size; for (let c = 0; c < NCLS; c++) rs[c] = Math.max(mp, relSize(c, vz()));
   for (let i = 0; i < LIVE.list.length && n < CAP; i++) {
     const A = LIVE.list[i]; A.cx *= dk; A.cz *= dk;
     const p = liveAt(A, now); let x = p.x, y = p.y, z = p.z, dx = A.vx, dz = A.vz; const L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L;
     let roll = 0, grow = 1; const fl = FL.size ? FL.get(A.hex) : null;
-    let ramp = 0, rampT = null; if (A.goneT) { if (A.out) { if (now - A.goneT > 40000) continue; } else { ramp = smooth(0, 1, (now - A.goneT) / LIVE_RAMP); rampT = A.dest; if (ramp >= 1) continue; } } else if (A.enterT) { const q = (now - A.enterT) / LIVE_RAMP; if (q >= 1) A.enterT = 0; else { ramp = 1 - smooth(0, 1, q); rampT = A.ent; } }
+    let ramp = 0; if (A.goneT) { if (A.out) { if (now - A.goneT > 40000) continue; } else { ramp = smooth(0, 1, (now - A.goneT) / LIVE_RAMP); if (ramp >= 1) continue; } } else if (A.enterT) { const q = (now - A.enterT) / LIVE_RAMP; if (q >= 1) A.enterT = 0; else ramp = 1 - smooth(0, 1, q); }
     if (fl) {
       x += fl.ox; z += fl.oz; y += fl.lift * 0.12; grow *= 1 + fl.lift * 1.1;
       const vx = A.vx + fl.vx, vz = A.vz + fl.vz, want = Math.hypot(vx, vz) > 0.05 ? Math.atan2(vz, vx) : Math.atan2(dz, dx);
@@ -1907,8 +2010,9 @@ function updateLive(dt) {
       if (fl.mood > 0.003 || fl.struggle > 0.01) { moodPose(fl, A.hex, size, dx, dz, _mp); x += _mp.x; y += _mp.y; z += _mp.z; roll += _mp.roll; }
     }
     { const ph = i * 1.618 + A.hex.charCodeAt(0), w = turbT; y += (Math.sin(w * 1.9 + ph) + 0.35 * Math.sin(w * 5.1 + ph * 2.3)) * size * 0.07; roll += Math.sin(w * 2.7 + ph) * 0.08 + Math.sin(w * 21 + ph * 3.1) * 0.025; }
-    if (ramp > 0 && rampT && !(fl && fl.held)) { fvPose(ramp, x, y, z, dx, dz, rampT); if (A.enterT) { _fv.dx = dx; _fv.dz = dz; } x = _fv.x; y = _fv.y; z = _fv.z; dx = _fv.dx; dz = _fv.dz; roll *= 1 - ramp; grow *= _fv.s; }
-    let lu = 0; if (FV.land > 0 && !(fl && fl.held)) { if (A.fvd == null) A.fvd = Math.random(); lu = fvLandU(A.fvd); if (lu >= 1) continue; if (lu > 0) { fvTargetLive(A, x, z); fvPose(lu, x, y, z, dx, dz, _fvT); x = _fv.x; y = _fv.y; z = _fv.z; dx = _fv.dx; dz = _fv.dz; roll *= 1 - lu; grow *= _fv.s; } }
+    if (ramp > 0 && !(fl && fl.held)) grow *= 1 - ramp;
+    if (A.hin) grow *= smooth(A.hin, A.hin + 120000, now); if (A.hout) grow *= 1 - smooth(A.hout - 120000, A.hout, now); // in history: in only one of the two snapshots
+    let lu = 0; if (FV.land > 0 && !(fl && fl.held)) { if (A.fvd == null) A.fvd = Math.random(); lu = fvLandU(A.fvd); if (lu >= 1) continue; if (lu > 0) grow *= 1 - smooth(0, 1, lu); } // the flight view: the others fade where they are
     lu = Math.max(lu, ramp);
     if (FV.on && JR.live && A.cs === JR.f.cs) continue; // your flight, live: drawn by the journey
     if (!FV.on && MARKCS.has(A.cs)) continue; // one of your flights: drawn as its mark
@@ -1928,9 +2032,11 @@ function updateLive(dt) {
 }
 function liveHud(n) {
   const now = new Date();
-  if (n !== lastCount) { lastCount = n; $('count').innerHTML = LIVE.list.length ? `<b>${n.toLocaleString()}</b> in the air now` : '–'; }
+  const at = LIVE.at != null ? new Date(LIVE.at) : null;
+  if (n !== lastCount) { lastCount = n; $('count').innerHTML = LIVE.list.length ? `<b>${n.toLocaleString()}</b> in the air ${at ? 'then' : 'now'}` : '–'; }
   const age = LIVE.got ? Math.round((Date.now() - LIVE.srcNow) / 1000) : 0;
-  const dl = (LIVE.status || `<b>${n.toLocaleString()}</b> airline flights over the US right now · ${fmtET.format(now)} ET · positions ${age < 10 ? 'a few' : age} seconds old`) + ` · <a href="https://adsb.fi" target="_blank" rel="noopener">adsb.fi</a>`;
+  const dl = (at ? `<b>${n.toLocaleString()}</b> airline flights over the US at ${fmtET.format(at)} ET${fmtDay.format(at) !== fmtDay.format(now) ? ' yesterday' : ''} · recorded · <a href="#" data-live="1">back to live</a>`
+    : LIVE.status || `<b>${n.toLocaleString()}</b> airline flights over the US right now · ${fmtET.format(now)} ET · positions ${age < 10 ? 'a few' : age} seconds old`) + ` · <a href="https://adsb.fi" target="_blank" rel="noopener">adsb.fi</a>`;
   if (dl !== lastDown) { lastDown = dl; $('down').innerHTML = dl; $('liveInfo').innerHTML = dl; }
   const ck = fmtET.format(now); if (ck !== lastClock) { lastClock = ck; const [t, ap_] = ck.split(' '); $('clock').innerHTML = `${t}<small>${ap_} ET</small>`; $('date').textContent = fmtDay.format(now); }
   if (lastPhase !== 'live') { lastPhase = 'live'; const e = $('phase'); e.className = 'on go'; e.textContent = 'Live'; }
@@ -2213,7 +2319,7 @@ const tourBeats = () => [
   { id: 'intro', text: MODEL ? '<b>A modeled day.</b> Typical flights, each placed where it would be at this moment.' : DS ? '<b>November 14, 2026.</b> Every plane here is a real flight, recorded.' : '<b>November 13, 2026.</b> The FAA stops every departure in America. Every plane here is a real flight.', pt: () => [innerWidth / 2, innerHeight * 0.42], wait: '' },
   { id: 'you', text: 'Your cursor is a little <b>cargo plane</b>. Everyone here sees it, and you see theirs. <b>Move it around.</b>', el: 'here', wait: 'move' },
   { id: 'grab', text: '<b>Grab a flight</b> and drop it somewhere else. It flies back to its route.', pt: tourPlane, wait: 'drop' },
-  { id: 'time', text: LIVE.on ? 'The timeline is today. <b>Click earlier</b> to see the sky then.' : STORY ? '<b>Drag the timeline.</b> The hatched band is the ground stop. Play and speed sit beside it.' : '<b>Drag the timeline</b> to move through the day.', el: 'tl', wait: 'scrub' },
+  { id: 'time', text: LIVE.on ? 'The timeline is the last 24 hours. <b>Drag back</b> along the solid line to watch them again.' : STORY ? '<b>Drag the timeline.</b> The hatched band is the ground stop. Play and speed sit beside it.' : '<b>Drag the timeline</b> to move through the day.', el: 'tl', wait: 'scrub' },
   { id: 'candles', text: 'Every airport is a <b>candle</b>: its height is the last hour of takeoffs and landings. <b>Point at one.</b>', pt: tourCandle, wait: 'airport' },
   { id: 'find', text: '<b>Find</b> any flight or airport, <b>go to</b> any date (modeled when not recorded), or watch <b>live now</b>.', el: 'findBtn', wait: 'open' },
   { id: 'name', text: 'Click your name to pick <b>your name and plane colour</b>.', el: 'me', wait: 'you' },
@@ -2268,10 +2374,11 @@ function aimCine(u) {
 }
 function step(dt, nowS) {
   const T = time.T, pf0 = performance.now();
-  stepFV(dt);
+  stepFV(dt); histStep(dt);
   if (T < time.prev - 60) capShown = -1; // came round the loop
   stepFly(dt); stepZoom(dt);
   if (!cine && !XR.on) {
+    if (FV.on && FV.follow && !fly && jrPlane && jrPlane.visible) { const m = jrPlane.matrix.elements, d = _b.set(m[12], 0, m[14]).sub(controls.target).multiplyScalar(Math.min(1, dt * 3)); controls.target.add(d); camera.position.add(d); }
     if (follow && selFlight >= 0 && isActive(selFlight, T)) { const p = posAt(selFlight, T, _a), d = _b.set(p.x, 0, p.z).sub(controls.target).multiplyScalar(Math.min(1, dt * 4)); controls.target.add(d); camera.position.add(d); }
     controls.update();
     controls.target.x = clamp(controls.target.x, -30, 24); controls.target.z = clamp(controls.target.z, -21, 16);
@@ -2282,7 +2389,7 @@ function step(dt, nowS) {
   const n = LIVE.on ? updateLive(dt) : updatePlanes(T, dt), down = updateAirports(LIVE.on ? -1 : T, dt);
   if (!LIVE.on) updateRipples(T, time.prev, nowS);
   updateCursors(dt); drawStreaks(); updateSteal(T, dt, nowS); updateJourney(); updateMarks(); updateFilm(); updateArc(T);
-  if (selLive && LIVE.on) { const a = LIVE.byHex.get(selLive); if (a) { const p = liveAt(a, Date.now()), s = 0.3 / Math.pow(vz(), 0.72); ring.visible = true; ring.position.copy(p); ring.quaternion.copy(camera.quaternion); ring.scale.setScalar(s);
+  if (selLive && LIVE.on) { const a = LIVE.byHex.get(selLive); if (a) { const p = liveAt(a, lnow()), s = 0.3 / Math.pow(vz(), 0.72); ring.visible = true; ring.position.copy(p); ring.quaternion.copy(camera.quaternion); ring.scale.setScalar(s);
       if (follow) { const d = _b.set(p.x, 0, p.z).sub(controls.target).multiplyScalar(Math.min(1, dt * 4)); controls.target.add(d); camera.position.add(d); } } renderCard(); }
   else if (selFlight >= 0) { const on = isActive(selFlight, T), p = posAt(selFlight, T, _a), f = FL.get(selFlight); if (f) { p.x += f.ox; p.z += f.oz; p.y += f.lift * 0.12; } const s = 0.3 / Math.pow(vz(), 0.72); ring.visible = dropLine.visible = on; ring.position.copy(p); ring.quaternion.copy(camera.quaternion); ring.scale.setScalar(s); dropLine.position.set(p.x, 0, p.z); dropLine.scale.set(1, p.y, 1); renderCard(); }
   else if (selAirport >= 0) { const A = D.airports[selAirport], s = 0.2 / Math.pow(vz(), 0.7); apRing.visible = true; apRing.position.set(A[4], 0.004, -A[5]); apRing.scale.setScalar(s); renderCard(); }
@@ -2460,7 +2567,7 @@ function flRender() {
   const r = JR.route; flEl('flNum').textContent = spacedCode(JR.f.code);
   flEl('flRoute').innerHTML = r ? `${esc(r.o.code)} <span>→</span> ${esc(r.d.code)}` : '';
   flEl('flCities').textContent = r ? `${r.o.city || r.o.name} to ${r.d.city || r.d.name}${JR.pts ? ` · ${Math.round(JR.D).toLocaleString()} km · ${fmtSpan(JR.t1 - JR.t0)}` : ''}` : '';
-  flEl('flSrc').textContent = { schedule: 'route and times as recorded on Nov 13–14, 2026 (adsb.lol, ODbL)', partner: `route as ${JR.f.op || 'its regional partner'} flew ${spacedCode(JR.f.as || '')} on Nov 13–14, 2026; you chose it`, given: 'route from the link; times estimated', pass: 'route from your boarding pass; times from recorded schedules where known', ticket: 'route from your ticket; times from recorded schedules where known', saved: 'route saved on this device; times from recorded schedules where known', shared: 'route from the shared link; times from recorded schedules where known', you: 'route you entered', live: 'position live from adsb.fi', recorded: 'the recorded track (adsb.lol, ODbL)' }[JR.src] || '';
+  flEl('flSrc').textContent = { schedule: 'route and times as recorded on Nov 13–14, 2026 (adsb.lol, ODbL)', partner: `route as ${JR.f.op || 'its regional partner'} flew ${spacedCode(JR.f.as || '')} on Nov 13–14, 2026; you chose it`, given: 'route from the link; times estimated', pass: 'route from your boarding pass; times from recorded schedules where known', ticket: 'route from your ticket; times from recorded schedules where known', saved: 'route saved on this device; times from recorded schedules where known', shared: 'route from the shared link; times from recorded schedules where known', you: 'route you entered', guess: `${JR.route && JR.e && JR.e.legs.some((l) => !l.o && l.d) ? 'where it left from' : 'where it went'} is a guess: the airport that lines up with where receivers ${JR.e && JR.e.legs.some((l) => !l.o && l.d) ? 'first' : 'last'} heard it. "other airports?" to change`, live: 'position live from adsb.fi', recorded: 'the recorded track (adsb.lol, ODbL)' }[JR.src] || '';
   if (!r || JR.src === 'you') flEl('flManual').hidden = false; else if (!JR.editing) flEl('flManual').hidden = true;
   flChoices();
   flEl('flScrubRow').hidden = !JR.pts; flEl('flAct').hidden = !JR.pts && !JR.live;
@@ -2491,6 +2598,10 @@ async function entryResolve(q) {
       route = { o: apObj(a), d: apObj(b), dur: seen ? seen.dur : 0, tods: seen ? seen.tods : half && half.o ? half.tods : null, arrs: !seen && half && half.d ? half.arrs : null };
       if (by) { as = by.cs; op = by.op || ''; }
       src = seen && op && q.src === 'leg' ? 'partner' : seen && /^(saved|shared|leg)$/.test(q.src || '') ? (op ? 'partner' : 'schedule') : q.src === 'leg' ? 'schedule' : q.src || 'pass'; } }
+  // only part of it was recorded (one end beyond the receivers): go with the airport that lines up best with where it was seen,
+  // say so, and leave "other airports?" to change it, rather than stopping to ask
+  if (!route && !(q.o || q.d)) { const half = legs.find((l) => (!l.o || !l.d) && l.near && l.near.length);
+    if (half) { const g = half.near[0]; route = { o: half.o || g, d: half.d || g, dur: 0, tods: half.o ? half.tods : null, arrs: half.d ? half.arrs : null }; src = 'guess'; } }
   const e = { code: j.code, date: q.date || todayISO(), t: q.t | 0, f: { code: j.code, cs: j.cs, iata: j.iata, icao: j.icao, as: as && as !== j.cs ? as : '', op }, route, src, o: route ? route.o.code : '', d: route ? route.d.code : '', plan: null,
     legs, partners, def: j.route ? j.route.o.code + '-' + j.route.d.code : '', known: j.known !== false };
   if (route) e.plan = planFor(e.date, route);
@@ -2621,7 +2732,7 @@ function ownMarks() {
 function updateMarks() {
   if (!mkPlanes) { mkPlanes = new THREE.InstancedMesh(PM[5].geometry, new THREE.MeshBasicMaterial({ color: 0xffffff }), 64); mkPlanes.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(64 * 3), 3); mkPlanes.frustumCulled = false; mkPlanes.renderOrder = 7; scene.add(mkPlanes);
     mkRings = new THREE.InstancedMesh(new THREE.RingGeometry(0.8, 1, 40), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, depthTest: false, side: THREE.DoubleSide }), 64); mkRings.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(64 * 3), 3); mkRings.frustumCulled = false; mkRings.renderOrder = 8; scene.add(mkRings); }
-  const on = LIVE.on && !FV.on && !REC.on; let n = 0; if (!on) MARKCS.clear();
+  const on = LIVE.on && LIVE.at == null && !FV.on && !REC.on; let n = 0; if (!on) MARKCS.clear(); // (your flights are marked on the live sky, not on the last day's)
   if (on) {
     const size = planeSize() * 1.9, rs = 0.22 / Math.pow(vz(), 0.72), pm = mkPlanes.instanceMatrix.array, pc = mkPlanes.instanceColor.array, rc = mkRings.instanceColor.array, c3 = new THREE.Color(), now = Date.now();
     const put = (lat, lon, trk, alt, hex, A) => { if (n >= 64) return; let x, y, z; if (A) { const p = liveAt(A, now); x = p.x; y = p.y; z = p.z; } else { const [px, py] = placeLL(lat, lon); x = px; z = -py; y = 0.02 + clamp(alt, 0, 45000) / 40000; }
@@ -2954,49 +3065,47 @@ async function shareFlight() {
 const calmMotion = matchMedia('(prefers-reduced-motion: reduce)').matches || Q.has('calm');
 const fvTl = () => FV.on && !!JR.pts && FV.phase !== 'land';
 const fvShownT = () => (FV.phase === 'glide' || FV.phase === 'land' ? FV.shown : jrNow());
-// landing, per plane: a delay of its own, so they come down in a wave; it glides toward the candle, sinks and shrinks into it
+// the others fade where they are, each at a moment of its own, so they go in a wave
 const fvSeed = (k) => (((k + 1) * 2654435761) >>> 0) / 4294967296;
 const fvLandU = (seed) => clamp((FV.land - seed * 0.5) / 0.5, 0, 1);
-const _fv = { x: 0, y: 0, z: 0, dx: 1, dz: 0, s: 1 }, _fvT = { x: 0, z: 0, ci: -1 };
-let fvTX = null, fvTZ = null, fvTC = null, fvTG = null; const fvRip = new Int32Array(1024).fill(-1);
-function fvNearest(x, z, out) { let bd = 1e9, bi = -1; const n = Math.min(apList.length, 260); for (let i = 0; i < n; i++) { const A = D.airports[apList[i]], d = (A[4] - x) ** 2 + (-A[5] - z) ** 2; if (d < bd) { bd = d; bi = i; } } if (bi >= 0) { const A = D.airports[apList[bi]]; out.x = A[4]; out.z = -A[5]; out.ci = bi; } else { out.x = x; out.z = z; out.ci = -1; } }
-function fvTargetRec(k, x, z) {
-  if (!fvTX || fvTX.length < F) { fvTX = new Float32Array(F); fvTZ = new Float32Array(F); fvTC = new Int16Array(F); fvTG = new Int32Array(F); }
-  if (fvTG[k] !== FV.gen) { const de = FDE[k], A = de >= 0 ? D.airports[de] : null; // its own destination when it is close, else the nearest big airport
-    if (A && Math.hypot(A[4] - x, -A[5] - z) < 3.2) { _fvT.x = A[4]; _fvT.z = -A[5]; _fvT.ci = apIndex.has(de) ? apIndex.get(de) : -1; } else fvNearest(x, z, _fvT);
-    fvTX[k] = _fvT.x; fvTZ[k] = _fvT.z; fvTC[k] = _fvT.ci; fvTG[k] = FV.gen; }
-  _fvT.x = fvTX[k]; _fvT.z = fvTZ[k]; _fvT.ci = fvTC[k];
-}
-function fvTargetLive(A, x, z) { if (A.fvg !== FV.gen) { fvNearest(x, z, _fvT); A.fvx = _fvT.x; A.fvz = _fvT.z; A.fvc = _fvT.ci; A.fvg = FV.gen; } _fvT.x = A.fvx; _fvT.z = A.fvz; _fvT.ci = A.fvc; }
-function fvPose(u, x, y, z, dx, dz, T) {
-  const e = smooth(0, 1, u), hx = T.x - x, hz = T.z - z, hl = Math.hypot(hx, hz) || 1, turn = smooth(0, 0.35, u) * (1 - smooth(0.85, 1, u));
-  let ex = lerp(dx, hx / hl, turn), ez = lerp(dz, hz / hl, turn); const el = Math.hypot(ex, ez) || 1; ex /= el; ez /= el;
-  _fv.x = lerp(x, T.x, e); _fv.z = lerp(z, T.z, e); _fv.y = lerp(y, 0.004, smooth(0, 0.85, u)); _fv.dx = ex; _fv.dz = ez; _fv.s = 1 - 0.94 * smooth(0.72, 1, u);
-  if (u > 0.86 && T.ci >= 0 && FV.landGoal === 1) { cFlick[T.ci] = Math.max(cFlick[T.ci], 0.6); // it settles into the candle, which flares
-    if (fvRip[T.ci] !== FV.gen && T.ci < 60) { fvRip[T.ci] = FV.gen; const i = ripples.next; ripples.next = (i + 1) % RN; ripples.birth[i] = performance.now() / 1000; ripples.x[i] = T.x; ripples.z[i] = T.z; } }
-}
+const _fv = { x: 0, y: 0, z: 0, dx: 1, dz: 0, s: 1 };
 function fvPhase(p) {
   FV.phase = p; FV.ps = performance.now(); FV.log.push({ p, at: Date.now(), shown: Math.round(fvShownT()), planes: act.n }); fvTlKey = '';
   if (p === 'glide') tl.classList.remove('swap');
-  if (p === 'reveal') { JR.scrub = FV.goalNow ? null : 0; jrFrame(); }
-  if (p === 'view') { FV.reveal = 1; capUntil = performance.now() + 2600; }
+  if (p === 'reveal') JR.scrub = FV.goalNow ? null : 0;
+  if (p === 'view') { FV.reveal = 1; capUntil = performance.now() + 2600; if (FV.autoplay) { FV.autoplay = false; fvPlay(true); } }
 }
+// straight to the flight: the camera sets off for it at once while the clock rolls to its moment. In the air at that moment, the
+// camera goes to the plane and stays with it; on the ground (earlier, later, another day), the whole route is framed and the flight
+// plays gate to gate. The other planes stay when the sky shown is the flight's own (live now, or a recorded or modeled day that
+// holds its moment) and fade where they are when it is not.
 function fvEnter(fast) {
   if (!JR.pts) return;
-  const re = FV.on, k = calmMotion ? 0.3 : fast ? 0.65 : 1, from = re ? fvShownT() : LIVE.on || !D ? Date.now() : (D.t0 + time.T) * 1000;
+  const re = FV.on, k = calmMotion ? 0.3 : fast ? 0.65 : 1, now = Date.now(), airNow = now > JR.t0 && now < JR.t1;
+  if (!re && airNow && !LIVE.on && !DS && !['at', 't', 'paused', 'og', 'cine', 'shot', 'd'].some((q) => Q.has(q)) && !(Q.has('qa') && !Q.has('autolive'))) setLive(true); // in the air right now: the real sky around it
+  const from = re ? fvShownT() : LIVE.on || !D ? now : (D.t0 + time.T) * 1000;
   FV.on = true; document.body.classList.add('fv'); clearSel(); closePops(); FV.playing = false; syncButtons();
   if (!re) { tlHover = null; liveHover = null; $('tlRead').classList.remove('on'); } // the world timeline's readout does not belong on the flight's
-  const landed = FV.land > 0.999 && FV.landGoal === 1;
-  if (!landed) { if (FV.land < 0.01) FV.gen++; Object.assign(FV, { landFrom: FV.land, landGoal: 1, landT0: performance.now(), landDur: 2.2 * k }); }
-  FV.others = false; fvOthersBtn();
-  FV.dur = { land: landed ? 0.35 : 2.2 * k, glide: 1.7 * k, reveal: 1.4 * k };
-  const now = Date.now(); FV.goalNow = JR.date === todayISO() || (now > JR.t0 - 30 * 60000 && now < JR.t1 + 30 * 60000);
-  Object.assign(FV, { from, to: FV.goalNow ? now : JR.t0, shown: from, reveal: 0, log: [] });
-  fvPhase('land'); tlDirty = true;
+  FV.goalNow = JR.date === todayISO() || (now > JR.t0 - 30 * 60000 && now < JR.t1 + 30 * 60000);
+  const goal = FV.goalNow ? now : JR.t0, tw = goal / 1000 - (D ? D.t0 : 0), sky = LIVE.on ? FV.goalNow : !!D && (MODEL || (tw >= 0 && tw < TMAX));
+  if (FV.land < 0.01 && !sky) FV.gen++;
+  Object.assign(FV, { others: sky, landFrom: FV.land, landGoal: sky ? 0 : 1, landT0: performance.now(), landDur: 0.9 * k }); fvOthersBtn();
+  FV.dur = { land: 0, glide: Math.abs(goal - from) < 60000 ? 0.05 : 1.3 * k, reveal: 1.0 * k };
+  Object.assign(FV, { from, to: goal, shown: from, reveal: 0, log: [], autoplay: false, follow: false });
+  fvPhase('glide'); tl.classList.add('swap'); setTimeout(() => tl.classList.remove('swap'), 320); tlDirty = true;
+  fvFocus(goal);
+}
+function fvFocus(goal) {
+  if (XR.on) return;
+  const inAir = goal > JR.t0 && goal < JR.t1;
+  if (!inAir) { jrFrame(); FV.autoplay = true; return; }
+  const p = JR.live && Date.now() - JR.seenAt < 5 * 60000 ? jrPose() : jrAt(goal); if (!p) { jrFrame(); return; }
+  const f = jrFrameFit(JR.pts); JR.frameRect = f.rect;
+  flyTo(p.x, p.z, clamp(Math.max(f.zoom * 1.6, 3), 0.2, 8), true); FV.follow = true;
 }
 function fvLeave() {
   if (!FV.on) return;
-  Object.assign(FV, { on: false, phase: '', playing: false, worldT: null, reveal: 1, others: false, landFrom: FV.land, landGoal: 0, landT0: performance.now(), landDur: FV.land > 0.01 ? 1.6 * (calmMotion ? 0.3 : 1) : 0.01 });
+  Object.assign(FV, { on: false, phase: '', playing: false, follow: false, autoplay: false, worldT: null, reveal: 1, others: false, landFrom: FV.land, landGoal: 0, landT0: performance.now(), landDur: FV.land > 0.01 ? 1.6 * (calmMotion ? 0.3 : 1) : 0.01 });
   document.body.classList.remove('fv'); tl.classList.add('swap'); setTimeout(() => tl.classList.remove('swap'), 320); $('fvNow').hidden = true;
   tlDirty = true; tlLast = ''; liveTlKey = ''; fvHover = null; fvDrag = false; $('tlRead').classList.remove('on'); $('caption').classList.remove('on'); capUntil = 0; syncButtons();
   if (!XR.on) flyTo(HOME.target.x, HOME.target.z, 1, true);
@@ -3292,8 +3401,8 @@ load().then(() => {
     screenOf: (code) => { const a = D.airports.find((A) => A[0] === code); if (!a) return null; _c.set(a[4], 0, -a[5]).project(camera); return [Math.round((_c.x + 1) / 2 * innerWidth), Math.round((1 - _c.y) / 2 * innerHeight)]; },
     /* the flights recorded (or modeled) from one airport to another: for each, how many minutes, whether it is cut at either end, and the longest jump between two minutes, in km */
     routes: (o, d) => { const out = []; for (let k = 0; k < D.flights.length && out.length < 40; k++) { if (FOR[k] < 0 || FDE[k] < 0 || D.airports[FOR[k]][0] !== o || D.airports[FDE[k]][0] !== d) continue; let mx = 0; for (let i = FO[k] + 1; i < FO[k] + FN[k]; i++) mx = Math.max(mx, Math.hypot(PX[i] - PX[i - 1], PZ[i] - PZ[i - 1])); out.push({ k, n: FN[k], s: FS[k], cut: FFL[k], maxStepKm: Math.round(mx * KM_PER_UNIT), mid: [+PX[FO[k] + (FN[k] >> 1)].toFixed(2), +(-PZ[FO[k] + (FN[k] >> 1)]).toFixed(2)] }); } return out; },
-    trailTest, trails: trailState, ingest: (d) => ingest(d), liveList: () => LIVE.list.map((a) => ({ hex: a.hex, cs: a.cs, alt: a.alt, born: a.born, enterT: a.enterT, goneT: a.goneT, out: !!a.out })), livePrefetch: () => { livePreAt = 0; return livePrefetch(); },
-    anchors: () => { const a = anchors(); return { a0: Array.from(a.a0), a1: Array.from(a.a1) }; }, flightAt: (k) => { for (let i = 0; i < act.n; i++) if (act.idx[i] === k) return [act.pos[i * 3], act.pos[i * 3 + 1], act.pos[i * 3 + 2]]; return null; }, FS: (k) => FS[k], first: (k) => [PX[FO[k]], PY[FO[k]], PZ[FO[k]]], anchorAt: (ci) => anchorAt(ci),
+    trailTest, trails: trailState, ingest: (d) => ingest(d), hist: { at: () => LIVE.at, segs: () => histSegs(), idx: () => LIVE.hidx, seek: (ms) => histSeek(ms), exit: () => histExit(), play: (on) => { LIVE.hplay = !!on; syncButtons(); }, playing: () => LIVE.hplay, pair: () => LIVE.hpair, real: () => !!LIVE.real, index: () => histIndex(true) }, liveList: () => LIVE.list.map((a) => ({ hex: a.hex, cs: a.cs, alt: a.alt, born: a.born, enterT: a.enterT, goneT: a.goneT, out: !!a.out })), livePrefetch: () => { livePreAt = 0; return livePrefetch(); },
+    anchors: () => { const a = anchors(); return { a0: Array.from(a.a0), a1: Array.from(a.a1), r0: Array.from(a.r0), r1: Array.from(a.r1), fade: Array.from(a.fade) }; }, flightAt: (k) => { for (let i = 0; i < act.n; i++) if (act.idx[i] === k) return [act.pos[i * 3], act.pos[i * 3 + 1], act.pos[i * 3 + 2]]; return null; }, FS: (k) => FS[k], first: (k) => [PX[FO[k]], PY[FO[k]], PZ[FO[k]]], anchorAt: (ci) => anchorAt(ci),
     flight: { open: (code, date, hint, opt) => flOpen(code, date, hint, opt), state: () => ({ fv: FV.on ? FV.phase : '', on: JR.on, code: JR.f && JR.f.code, cs: JR.f && JR.f.cs, as: JR.f && JR.f.as, manual: !flEl('flManual').hidden, legs: flEl('flLegs').hidden ? '' : flEl('flLegs').innerText, near: flEl('flNear').hidden ? '' : flEl('flNear').innerText, date: JR.date, src: JR.src, route: JR.route && JR.route.o.code ? JR.route.o.code + '-' + JR.route.d.code : '', pts: JR.pts ? JR.pts.length : 0, t0: JR.t0, t1: JR.t1, rec: JR.rec, live: !!JR.live, track: JR.track.length, dash: !!(jrDots && jrDots.visible), plane: !!(jrPlane && jrPlane.visible), status: $('flStatus').textContent, url: location.pathname }),
       obj: () => journeyOBJ(), downloadOBJ: () => downloadOBJ(), record: async (ms) => { const b = await recordLoop(ms); return b ? { size: b.size, type: b.type } : { size: 0, diag: REC.diag }; }, png: async () => { const b = await stillPNG(); return b ? { size: b.size, type: b.type } : null; }, readBCBP, readText, share: () => shareFlight(), close: () => flClose(), overWhat,
       fv: () => { const S = JR.pts ? jrPhases() : null; return { on: FV.on, phase: FV.phase, land: +FV.land.toFixed(3), landGoal: FV.landGoal, others: FV.others, reveal: +FV.reveal.toFixed(3), playing: FV.playing, worldT: FV.worldT, shown: Math.round(fvShownT()), goalNow: FV.goalNow, from: Math.round(FV.from), to: Math.round(FV.to), scrub: JR.scrub, planes: act.n, planesY: (() => { let q = 0; for (let i = 0; i < act.n; i++) q += act.pos[i * 3 + 1]; return act.n ? +(q / act.n).toFixed(4) : 0; })(), tl: fvTl() ? 'flight' : 'world', log: FV.log.slice(), delay: JR.delay, drop: $('drop').classList.contains('on'), dropSeen: FV.dropSeen || 0, reading: !!FV.reading, readErr: FV.readErr || '', now: Date.now(), bodyFv: document.body.classList.contains('fv'), panel: isOpen('flight'),

@@ -2,6 +2,7 @@
 // (https://adsb.fi, personal non-commercial use, 1 request per second). The API only answers circles of up to
 // 250 NM, so one refresh walks 22 circles, one request every 1.2 s, and the CDN keeps the result for 30 s and
 // serves it stale while the next walk runs. A page polls this every few seconds and dead-reckons in between.
+import { record } from './_hist.js';
 const CELLS = [
   [47, -119.5], [47, -108.9], [47, -98.3], [47, -87.7], [47, -77.1], [47, -68.5],
   [41, -122.5], [41, -113], [41, -103.5], [41, -94], [41, -84.5], [41, -75],
@@ -38,7 +39,7 @@ async function walk() {
 
 async function get() {
   if (cache && Date.now() - cache.now < FRESH) return cache;
-  if (!inflight) inflight = walk().then((d) => { if (d.cells) cache = d; return cache || d; }).finally(() => { inflight = null; });
+  if (!inflight) inflight = walk().then(async (d) => { if (d.cells) { cache = d; try { await record(d); } catch { /* the history misses one snapshot */ } } return cache || d; }).finally(() => { inflight = null; }); // (record: at most every 5 minutes, see _hist.js)
   return inflight;
 }
 
