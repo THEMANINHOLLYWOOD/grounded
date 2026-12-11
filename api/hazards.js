@@ -65,7 +65,7 @@ async function fire(t) {
   const out = [];
   for (const f of j.features || []) {
     const a = f.attributes || {}, g = f.geometry || {}; if (g.y == null || !inUS(g.y, g.x)) continue;
-    if (a.ContainmentDateTime && a.ContainmentDateTime / 1000 < t && (a.PercentContained ?? 0) >= 100) continue;
+    if ((a.PercentContained ?? 0) >= 100 && (!a.ContainmentDateTime || a.ContainmentDateTime / 1000 <= t)) continue; // fully contained by t
     out.push([r3(g.y), r3(g.x), Math.round(a.IncidentSize), String(a.IncidentName || 'Fire').slice(0, 40), a.PercentContained == null ? -1 : Math.round(a.PercentContained)]);
   }
   out.sort((a, b) => b[2] - a[2]);
@@ -80,7 +80,7 @@ async function volc() {
     const la = +(v.latitude ?? v.lat), lo = +(v.longitude ?? v.lon ?? v.long); if (!Number.isFinite(la) || !Number.isFinite(lo)) continue;
     out.push([r3(la), r3(lo), String(v.volcano_name || v.vName || v.name || 'Volcano').slice(0, 40), String(v.color_code || v.colorCode || '').toUpperCase(), String(v.alert_level || v.alertLevel || '').toUpperCase()]);
   }
-  return { n: out.length, v: out, ttl: 1800 };
+  return { n: out.length, v: out, ttl: 1800, raw: { type: Array.isArray(j) ? 'array' : typeof j, keys: Array.isArray(j) ? [] : Object.keys(j || {}).slice(0, 20), first: JSON.stringify(list[0] ?? (Array.isArray(j) ? null : j)).slice(0, 600) } };
 }
 
 export const RADAR = { w: 1600, h: 708, west: -126, east: -65, south: 23, north: 50 };
@@ -108,9 +108,9 @@ export default async function handler(req, res) {
     else if (k === 'fire') out = await fire(Math.floor(tq / DAY) * DAY + DAY / 2);
     else if (k === 'volc') out = await volc();
     else return res.status(400).json({ error: 'k must be quakes, warn, fire, volc or radar' });
-    const { ttl, ...body } = out;
+    const { ttl, raw, ...body } = out;
     res.setHeader('cache-control', `public, max-age=60, s-maxage=${ttl}, stale-while-revalidate=3600`);
-    if (debug) body.debug = { ttl };
+    if (debug) body.debug = { ttl, raw };
     return res.status(200).json(body);
   } catch (e) {
     res.setHeader('cache-control', 'public, s-maxage=60');

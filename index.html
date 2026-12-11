@@ -126,6 +126,13 @@
   #about p { margin: 0 0 8px; } #about p:last-child { margin: 0; } #about a { color: inherit; } #about b { color: var(--ink); font-weight: 600; }
   #goto { right: 22px; bottom: 84px; width: min(290px, calc(100vw - 44px)); padding: 14px 16px; font-size: 11.5px; transform-origin: 80% 100%; }
   #goto label { display: block; color: var(--muted); } #goto input { display: block; width: 100%; margin-top: 8px; padding: 5px 0; border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--ink); font: 500 13px/1.2 ui-sans-serif, system-ui, sans-serif; outline: none; border-radius: 0; }
+  #layers { right: 22px; bottom: 84px; width: min(268px, calc(100vw - 44px)); padding: 14px 12px 12px; font-size: 11.5px; transform-origin: 80% 100%; }
+  #layers .k { padding: 0 6px 6px; } #layerList { list-style: none; margin: 0; padding: 0; }
+  #layerList button { display: flex; width: 100%; align-items: center; gap: 9px; padding: 7px 6px; border-radius: 8px; color: var(--mid); transition: background .15s, color .15s; }
+  #layerList button:hover { background: var(--faint); color: var(--ink); } #layerList button.on { color: var(--ink); }
+  #layerList i { flex: none; width: 8px; height: 8px; border-radius: 50%; box-shadow: inset 0 0 0 1.3px var(--lc); transition: background .2s; } #layerList button.on i { background: var(--lc); }
+  #layerList span { flex: 1; } #layerList em { font-style: normal; color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+  .lyNote { margin: 8px 6px 0; color: var(--muted); font-size: 10.5px; line-height: 1.45; } #layersBtn.dim { color: var(--muted); }
   #goGo { margin-top: 10px; padding: 5px 12px; border-radius: 14px; background: var(--ink); color: #fff; font-weight: 600; } #goto p { margin: 10px 0 0; color: var(--muted); line-height: 1.45; } #goto p.miss { color: var(--stop); }
 
   /* the replay HUD only appears in the share image and the film */
@@ -234,7 +241,7 @@
     #find, #you, #people { right: 10px; left: 10px; top: 46px; width: auto; } #tourCard { width: 220px; }
     #card { left: 10px; right: 10px; top: auto; bottom: 92px; width: auto; max-height: 46vh; transform-origin: 50% 100%; }
     #caption { bottom: 96px; } #bar { left: 12px; right: 12px; gap: 10px; } #right button { padding: 5px 6px; } #speed, #aboutBtn { display: none; } #tl { height: 56px; }
-    #goto, #about { right: 10px; } body.sel #caption { display: none; }
+    #goto, #about, #layers { right: 10px; } body.sel #caption { display: none; }
   }
 </style>
 </head>
@@ -291,11 +298,13 @@
 <div id="about" class="panel"></div>
 <form id="goto" class="panel" autocomplete="off"><button type="button" id="gotoX" class="x" aria-label="Close"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button>
   <label>Go to (Eastern time)<input id="goWhen" type="datetime-local" min="2000-01-01T00:00" max="2099-12-31T23:59" value="2026-11-13T15:30"></label><button id="goGo" type="submit">Go</button><p id="goNote">Recorded: Nov 13, 1 PM to Nov 14, 7 PM ET. Any other time is modeled from typical schedules.</p></form>
+<div id="layers" class="panel" role="dialog" aria-label="Layers"><button type="button" id="layersX" class="x" aria-label="Close"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button>
+  <div class="k">On the ground</div><ul id="layerList"></ul><p class="lyNote">For the moment on screen. Radar, warnings and quakes come from NOAA, the National Weather Service and USGS archives, fires from NIFC. Volcano alerts are today's.</p></div>
 <div id="bar">
   <button id="play" aria-label="Play or pause"></button>
   <div id="tl"><canvas id="tlc"></canvas><div id="tlRead"></div></div>
   <div id="liveInfo"></div>
-  <div id="right"><button id="flightBtn" title="Your flight: type a flight number, or read your boarding pass">your flight</button><button id="speed" title="Playback speed">5 min/s</button><button id="goBtn" title="Go to a date and time">go to</button><button id="liveBtn" title="The sky over the US right now">live now</button><button id="fvOthers" title="Show or hide the other planes" aria-pressed="false"><i></i>others</button><button id="fvNow" title="Back to now" hidden>now</button><button id="xrBtn" title="Step inside: a tabletop map, or fly your own plane" hidden>immersive</button><button id="aboutBtn">about</button><button id="fvExit" title="Back to everyone's map (Esc)" aria-label="Exit your flight"><svg width="9" height="9" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span>exit</span></button></div>
+  <div id="right"><button id="flightBtn" title="Your flight: type a flight number, or read your boarding pass">your flight</button><button id="speed" title="Playback speed">5 min/s</button><button id="goBtn" title="Go to a date and time">go to</button><button id="liveBtn" title="The sky over the US right now">live now</button><button id="fvOthers" title="Show or hide the other planes" aria-pressed="false"><i></i>others</button><button id="fvNow" title="Back to now" hidden>now</button><button id="xrBtn" title="Step inside: a tabletop map, or fly your own plane" hidden>immersive</button><button id="layersBtn" title="What the ground is doing: rain, storms, earthquakes, fires, volcanoes">layers</button><button id="aboutBtn">about</button><button id="fvExit" title="Back to everyone's map (Esc)" aria-label="Exit your flight"><svg width="9" height="9" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span>exit</span></button></div>
 </div>
 
 <!-- everything the page needs is fetched at once, from this site, instead of one file revealing the next -->
@@ -1295,7 +1304,7 @@ gl.addEventListener('pointerup', (e) => {
   if (moved > 6 || dt > 500) return;
   if (overFilm(e.clientX, e.clientY)) { window.open(FILM_URL, '_blank', 'noopener'); fx('press'); return; }
   const p = pick(e.clientX, e.clientY);
-  if (p.kind === 'f') { if (LIVE.on) selectLive(LIVE.list[p.id].hex); else selectFlight(p.id, false); fx('open', 'card'); } else if (p.kind === 'a') { selectAirport(p.id); fx('open', 'card'); } else clearSel();
+  if (p.kind === 'f') { if (LIVE.on) selectLive(LIVE.list[p.id].hex); else selectFlight(p.id, false); fx('open', 'card'); } else if (p.kind === 'a') { selectAirport(p.id); fx('open', 'card'); } else { clearSel(); if (coarse) hzTap(e.clientX, e.clientY); }
 });
 gl.addEventListener('dblclick', (e) => { if (pick(e.clientX, e.clientY).kind) return; wide(); });
 gl.addEventListener('pointermove', (e) => {
@@ -1305,7 +1314,7 @@ gl.addEventListener('pointermove', (e) => {
   if (overFilm(e.clientX, e.clientY)) { hoverFlight = -1; tip.innerHTML = 'Burning Studio Productions<em>open ↗</em>'; tip.style.left = e.clientX + 'px'; tip.style.top = e.clientY + 'px'; tip.classList.add('on'); return; }
   const p = pick(e.clientX, e.clientY);
   gl.classList.toggle('pick', p.kind === 'f'); hoverFlight = p.kind === 'f' && !LIVE.on ? p.id : -1;
-  if (!p.kind) { tip.classList.remove('on'); return; }
+  if (!p.kind) { const hz = hzPick(e.clientX, e.clientY); if (!hz) { tip.classList.remove('on'); return; } tip.innerHTML = hz; tip.style.left = e.clientX + 'px'; tip.style.top = e.clientY + 'px'; tip.classList.add('on'); return; }
   if (p.kind === 'f' && LIVE.on) { const a = LIVE.list[p.id]; tip.innerHTML = `${esc(a.cs)}<em>${TYPES[a.type] || esc(a.type || 'aircraft')} · ${a.alt.toLocaleString()} ft</em>`; }
   else if (p.kind === 'f') { const f = D.flights[p.id], o = ap(FOR[p.id]), d = ap(FDE[p.id]); tip.innerHTML = `${esc(f[0])}<em>${o ? o[0] : '···'} → ${d ? d[0] : '···'}</em>`; }
   else { tourEvent('airport'); const A = D.airports[p.id]; if (LIVE.on) tip.innerHTML = `${A[0]}<em>${liveTr ? liveTr[apIndex.get(p.id)] : 0} low nearby</em>`; else { const [d, l] = lastHour(p.id, time.T); tip.innerHTML = `${A[0]}<em>${d + l} flights in the last hour</em>`; } }
@@ -1377,7 +1386,7 @@ const allZoom = () => Math.min(1, camera.right / ALL.w, camera.top / ALL.h);
 function wide() { clearSel(); const atHome = Math.abs(camera.zoom - 1) < 0.05 && controls.target.distanceTo(HOME.target) < 0.5; if (atHome) flyTo(ALL.x, ALL.z, allZoom(), true); else flyTo(HOME.target.x, HOME.target.z, 1, true); }
 
 // ---------- panels: one open at a time; each flies open from the cursor and the cargo plane does it for everyone ----------
-const POPS = ['find', 'you', 'people', 'about', 'goto'], TRIG = { find: 'findBtn', you: 'me', people: 'here', about: 'aboutBtn', goto: 'goBtn' };
+const POPS = ['find', 'you', 'people', 'about', 'goto', 'layers'], TRIG = { find: 'findBtn', you: 'me', people: 'here', about: 'aboutBtn', goto: 'goBtn', layers: 'layersBtn' };
 const ptr = { x: -99, y: -99, in: false, ui: 'off', u: 0, v: 0, el: null, sent: 0, last: '' };
 const isOpen = (id) => $(id).classList.contains('on');
 function openPop(id) {
@@ -2362,6 +2371,204 @@ function endTour() { if (!TOUR.on) return; TOUR.on = false; $('tour').classList.
 $('tourNext').onclick = () => tourGo(TOUR.i + 1); $('tourSkip').onclick = () => endTour(); $('tourBtn').onclick = () => { store.set('grounded.tour', ''); startTour(); };
 if (!tourOK) $('tourBtn').hidden = true;
 
+// ---------- the ground under the planes: rain, storm warnings, earthquakes, wildfires and volcanoes, for the time on screen ----------
+// Every layer follows the clock: the replay shows what the radar, the warnings and the seismometers said at that moment (the
+// archives, through /api/hazards), and live shows now. Each one is a switch in the layers card and stays as you left it on this
+// device. Drawn the Grounded way: flat on the land, pale, and quiet until something happens.
+const HZ = { on: { radar: true, warn: true, quake: true, fire: false, volc: true }, hide: Q.has('og') || Q.has('shot') || cine,
+  quakeDays: new Map(), warn: null, warnKey: -1, warnBusy: false, fire: null, fireKey: -1, fireBusy: false, volc: null, volcBusy: false, volcAt: 0,
+  radarKey: -1, radarBusy: false, radarMiss: new Map(), shown: { quake: 0, warn: 0, fire: 0, volc: 0, radar: '' }, vis: [], fx: [], fireVis: [], err: {} };
+try { const s = JSON.parse(store.get('grounded.layers') || 'null'); if (s) for (const k in HZ.on) if (typeof s[k] === 'boolean') HZ.on[k] = s[k]; } catch { /* first visit */ }
+const HZC = { quake: '#d9482b', fire: '#e8692a', TO: '#d9482b', SV: '#f2a20c', FF: '#2f80ed', FA: '#2f80ed', FL: '#2f80ed', MA: '#8b5cf6', SQ: '#0ea5b7', EW: '#8b5cf6', DS: '#a58a5c',
+  GREEN: '#16a37b', YELLOW: '#e8b11a', ORANGE: '#f29a1f', RED: '#d9482b' };
+const WNAME = { TO: 'Tornado warning', SV: 'Severe thunderstorm warning', FF: 'Flash flood warning', FA: 'Flood warning', FL: 'River flood warning', MA: 'Special marine warning', SQ: 'Snow squall warning', EW: 'Extreme wind warning', DS: 'Dust storm warning' };
+const hzNow = () => (LIVE.on ? lnow() / 1000 : D ? D.t0 + time.T : Date.now() / 1000);
+const hzW = (la, lo) => { const [x, y] = placeLL(la, lo); return [x, -y]; }; // world x, z
+const utcDay = (s) => new Date(s * 1000).toISOString().slice(0, 10);
+const ago = (s) => (s < 90 ? 'just now' : s < 3600 ? Math.round(s / 60) + ' min ago' : s < 86400 ? Math.round(s / 3600) + ' h ago' : Math.round(s / 86400) + ' d ago');
+async function hzGet(q) { const r = await fetch('/api/hazards?' + q); if (!r.ok) throw new Error(r.status); return r.json(); }
+
+// earthquakes: a dot for each one in the 24 hours before the clock, fading as it gets older, and a ring that opens when it happens
+const QN = 4000, QR = 96;
+const quakeDots = new THREE.InstancedMesh((() => { const g = new THREE.CircleGeometry(1, 20); g.rotateX(-Math.PI / 2); return g; })(), new THREE.MeshBasicMaterial({ color: 0xffffff, depthWrite: false }), QN);
+const quakeRings = new THREE.InstancedMesh((() => { const g = new THREE.RingGeometry(0.88, 1, 48); g.rotateX(-Math.PI / 2); return g; })(), new THREE.MeshBasicMaterial({ color: 0xffffff, depthWrite: false }), QR);
+for (const m of [quakeDots, quakeRings]) { m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(m.count * 3), 3); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; m.count = 0; m.renderOrder = 1; scene.add(m); }
+const QC = new THREE.Color(HZC.quake), FC = new THREE.Color(HZC.fire), _hc = new THREE.Color();
+function quakeDay(day, force) {
+  let d = HZ.quakeDays.get(day); if (d && (d.busy || (!force && (d.q || performance.now() < d.retry)))) return d;
+  d = d || {}; d.busy = true; HZ.quakeDays.set(day, d);
+  hzGet('k=quakes&day=' + day).then((j) => { d.q = j.q.map((r) => { const [x, z] = hzW(r[0], r[1]); return { x, z, dp: r[2], m: r[3], t: r[4], pl: r[5] }; }); d.got = Date.now(); HZ.err.quake = false; })
+    .catch(() => { d.retry = performance.now() + 60000; d.got = Date.now(); HZ.err.quake = !d.q; }).finally(() => { d.busy = false; });
+  return d;
+}
+function updateQuakes(now) {
+  HZ.vis.length = 0; quakeDots.count = 0; quakeRings.count = 0;
+  if (!HZ.on.quake || HZ.hide) { HZ.shown.quake = 0; return; }
+  const t = hzNow(), today = utcDay(t);
+  for (const day of [utcDay(t - 86400), today]) { const d = quakeDay(day); if (d.q) for (const q of d.q) if (q.t <= t && q.t > t - 86400) HZ.vis.push(q); }
+  // live: today's list goes stale, so look again every few minutes
+  if (LIVE.on) { const d = HZ.quakeDays.get(today); if (d && d.got && Date.now() - d.got > 180000 && !d.busy) quakeDay(today, true); }
+  const zs = 1 / Math.pow(vz(), 0.62), dc = quakeDots.instanceColor.array, rc = quakeRings.instanceColor.array;
+  // how long a ring takes to open: about four seconds of screen time in the replay; a slow pulse for the last 15 minutes when live
+  const span = LIVE.on ? 900 : Math.max(240, time.speed * 4);
+  let n = 0, r = 0;
+  for (const q of HZ.vis) {
+    if (n >= QN) break; const age = t - q.t, f = Math.min(1, age / 86400), s = (0.011 + 0.0095 * Math.pow(Math.max(0, q.m - 1.2), 1.35)) * zs;
+    _m.makeScale(s, 1, s).setPosition(q.x, 0.0035, q.z); quakeDots.setMatrixAt(n, _m);
+    const a = 1 - 0.78 * Math.pow(f, 0.6); _hc.copy(LANDC).lerp(QC, a); dc[n * 3] = _hc.r; dc[n * 3 + 1] = _hc.g; dc[n * 3 + 2] = _hc.b; n++;
+    if (r < QR && age < span && q.m >= 2) {
+      const u = LIVE.on ? ((now / 3 + q.t * 0.37) % 1) : age / span, R = (0.05 + 0.07 * Math.pow(1.7, q.m - 2)) * (0.25 + 0.75 * Math.sqrt(u)) * Math.max(0.6, zs), fa = (1 - u) * (1 - u) * (LIVE.on ? 0.7 : 1);
+      _m.makeScale(R, 1, R).setPosition(q.x, 0.003, q.z); quakeRings.setMatrixAt(r, _m); _hc.copy(LANDC).lerp(QC, fa); rc[r * 3] = _hc.r; rc[r * 3 + 1] = _hc.g; rc[r * 3 + 2] = _hc.b; r++;
+    }
+  }
+  quakeDots.count = n; quakeRings.count = r; HZ.shown.quake = n;
+  quakeDots.instanceMatrix.needsUpdate = quakeDots.instanceColor.needsUpdate = true; quakeRings.instanceMatrix.needsUpdate = quakeRings.instanceColor.needsUpdate = true;
+}
+
+// rain: the NEXRAD mosaic draped over the country, in one cool ink that deepens with the rain, crossfading from frame to frame
+const radar = (() => {
+  const W = -126, E = -65, S = 23, N = 50, NX = 122, NY = 54, pos = [], uv = [], idx = [];
+  for (let j = 0; j <= NY; j++) for (let i = 0; i <= NX; i++) { const lo = W + (E - W) * i / NX, la = S + (N - S) * j / NY, [x, z] = hzW(la, lo); pos.push(x, 0.0015, z); uv.push(i / NX, j / NY); }
+  for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const a = j * (NX + 1) + i, b = a + 1, c = a + NX + 1, d = c + 1; idx.push(a, b, c, b, d, c); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
+  const blank = new THREE.DataTexture(new Uint8Array(4), 1, 1); blank.needsUpdate = true;
+  const u = { tA: { value: blank }, tB: { value: blank }, mixT: { value: 1 }, op: { value: 0 } };
+  const m = new THREE.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false,
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `uniform sampler2D tA, tB; uniform float mixT, op; varying vec2 vUv;
+      // how hard it is raining, from the colour of the reflectivity palette: cyan and blue light, green moderate, yellow to red heavy, magenta hail
+      float rain(vec4 c){ if (c.a < 0.1) return -1.0; float mx = max(c.r, max(c.g, c.b)), mn = min(c.r, min(c.g, c.b)), d = mx - mn; if (mx < 0.08) return -1.0;
+        float h = 0.0; if (d > 0.0) { if (mx == c.r) h = mod((c.g - c.b) / d, 6.0); else if (mx == c.g) h = (c.b - c.r) / d + 2.0; else h = (c.r - c.g) / d + 4.0; } h *= 60.0;
+        if (h > 270.0) return 1.0; if (h > 150.0) return 0.12; return clamp(0.25 + (130.0 - h) / 130.0 * 0.7, 0.2, 0.95); }
+      void main(){ float a = rain(texture2D(tA, vUv)), b = rain(texture2D(tB, vUv));
+        float sa = a < 0.0 ? 0.0 : 1.0, sb = b < 0.0 ? 0.0 : 1.0, s = mix(max(a, 0.0), max(b, 0.0), mixT), on = mix(sa, sb, mixT); if (on < 0.01) discard;
+        vec3 light = vec3(0.62, 0.72, 0.88), heavy = vec3(0.13, 0.25, 0.55);
+        gl_FragColor = vec4(mix(light, heavy, s), on * op * (0.22 + 0.6 * s)); }` });
+  const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = 0; scene.add(mesh);
+  return { mesh, u, fadeFrom: 1, fadeAt: 0, loader: new THREE.TextureLoader() };
+})();
+function updateRadar(now, dt) {
+  const want = HZ.on.radar && !HZ.hide; radar.u.op.value += ((want ? 1 : 0) - radar.u.op.value) * Math.min(1, dt * 4);
+  radar.mesh.visible = radar.u.op.value > 0.01; if (!want) return;
+  radar.u.mixT.value = Math.min(1, (now - radar.fadeAt) / 0.7);
+  const t = hzNow(), key = LIVE.on && LIVE.at == null ? Math.floor((Date.now() / 1000 - 300) / 300) * 300 : Math.floor(t / 900) * 900; // live: the last finished 5-minute frame
+  if (key === HZ.radarKey || HZ.radarBusy || (HZ.radarMiss.get(key) || 0) > performance.now() || t > Date.now() / 1000 + 600) return;
+  HZ.radarBusy = true;
+  radar.loader.load('/api/hazards?k=radar&t=' + key, (tex) => {
+    tex.colorSpace = THREE.NoColorSpace; tex.minFilter = THREE.LinearFilter; tex.generateMipmaps = false;
+    const old = radar.u.tA.value; radar.u.tA.value = radar.u.mixT.value >= 1 ? radar.u.tB.value : radar.u.tA.value; radar.u.tB.value = tex; if (old !== radar.u.tA.value && old.isTexture && old.image) old.dispose();
+    radar.fadeAt = performance.now() / 1000; HZ.radarKey = key; HZ.radarBusy = false; HZ.shown.radar = ET(key - D.t0); HZ.err.radar = false;
+  }, undefined, () => { HZ.radarBusy = false; HZ.radarMiss.set(key, performance.now() + 30000); HZ.err.radar = true; });
+}
+
+// storm warnings: the warning's own polygon, a thin outline and the faintest fill, in the colour of its kind
+const warnFill = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.13, depthWrite: false, side: THREE.DoubleSide }));
+const warnLine = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.85, depthWrite: false }));
+for (const m of [warnFill, warnLine]) { m.frustumCulled = false; m.renderOrder = 1; scene.add(m); }
+function buildWarn(list) {
+  const fp = [], fc = [], lp = [], lc = [];
+  for (const w of list) {
+    const c = new THREE.Color(HZC[w.p] || '#8b5cf6'), pts = [];
+    for (let i = 0; i < w.r.length; i += 2) { const [x, z] = hzW(w.r[i], w.r[i + 1]); pts.push(new THREE.Vector2(x, -z)); }
+    w.poly = pts;
+    for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length]; lp.push(a.x, 0.005, -a.y, b.x, 0.005, -b.y); lc.push(c.r, c.g, c.b, c.r, c.g, c.b); }
+    const tri = THREE.ShapeUtils.triangulateShape(pts, []);
+    for (const t of tri) for (const k of t) { fp.push(pts[k].x, 0.0045, -pts[k].y); fc.push(c.r, c.g, c.b); }
+  }
+  for (const [m, p, c] of [[warnFill, fp, fc], [warnLine, lp, lc]]) { m.geometry.dispose(); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); m.geometry = g; }
+}
+function updateWarn() {
+  const want = HZ.on.warn && !HZ.hide; warnFill.visible = warnLine.visible = want && !!HZ.warn; if (!want) { HZ.shown.warn = 0; return; }
+  const t = hzNow(), key = Math.floor(t / 600) * 600;
+  if (key !== HZ.warnKey && !HZ.warnBusy && t < Date.now() / 1000 + 600) {
+    HZ.warnBusy = true; const k = key;
+    hzGet('k=warn&t=' + k).then((j) => { HZ.warn = j.w; HZ.warnKey = k; buildWarn(j.w); HZ.err.warn = false; }).catch(() => { HZ.warnKey = k; HZ.err.warn = true; }).finally(() => { HZ.warnBusy = false; });
+  }
+  HZ.shown.warn = HZ.warn ? HZ.warn.length : 0;
+}
+
+// wildfires: a warm dot for each fire of 100 acres or more that was burning that day, sized by how much it has burned
+const FN_ = 600, fireDots = new THREE.InstancedMesh((() => { const g = new THREE.CircleGeometry(1, 18); g.rotateX(-Math.PI / 2); return g; })(), new THREE.MeshBasicMaterial({ color: 0xffffff, depthWrite: false }), FN_);
+fireDots.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(FN_ * 3), 3); fireDots.frustumCulled = false; fireDots.count = 0; fireDots.renderOrder = 1; scene.add(fireDots);
+function updateFire(now) {
+  fireDots.count = 0; if (!HZ.on.fire || HZ.hide) { HZ.shown.fire = 0; return; }
+  const t = hzNow(), key = Math.floor(t / 86400);
+  if (key !== HZ.fireKey && !HZ.fireBusy && t < Date.now() / 1000 + 86400) {
+    HZ.fireBusy = true; const k = key;
+    hzGet('k=fire&t=' + (k * 86400 + 43200)).then((j) => { HZ.fire = j.f.map((r) => { const [x, z] = hzW(r[0], r[1]); return { x, z, ac: r[2], nm: r[3], pc: r[4] }; }); HZ.fireKey = k; HZ.err.fire = false; })
+      .catch(() => { HZ.fireKey = k; HZ.err.fire = true; }).finally(() => { HZ.fireBusy = false; });
+  }
+  if (!HZ.fire) return;
+  const zs = 1 / Math.pow(vz(), 0.62), c = fireDots.instanceColor.array; let n = 0;
+  for (const f of HZ.fire) { if (n >= FN_) break; const s = (0.012 + 0.011 * Math.log10(Math.max(1, f.ac / 100))) * zs, fl = 0.82 + 0.18 * Math.sin(now * 3 + f.x * 7);
+    _m.makeScale(s, 1, s).setPosition(f.x, 0.004, f.z); fireDots.setMatrixAt(n, _m); _hc.copy(LANDC).lerp(FC, fl); c[n * 3] = _hc.r; c[n * 3 + 1] = _hc.g; c[n * 3 + 2] = _hc.b; n++; }
+  fireDots.count = n; fireDots.instanceMatrix.needsUpdate = fireDots.instanceColor.needsUpdate = true; HZ.shown.fire = n;
+}
+
+// volcanoes: a small cone for each US volcano above normal (its status today, from the USGS observatories)
+const volcMesh = new THREE.InstancedMesh((() => { const g = new THREE.ConeGeometry(1, 1.5, 24); g.translate(0, 0.75, 0); return g; })(), new THREE.MeshBasicMaterial({ color: 0xffffff }), 64);
+volcMesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(64 * 3), 3); volcMesh.frustumCulled = false; volcMesh.count = 0; volcMesh.renderOrder = 2; scene.add(volcMesh);
+function updateVolc() {
+  volcMesh.count = 0; if (!HZ.on.volc || HZ.hide) { HZ.shown.volc = 0; return; }
+  if (!HZ.volcBusy && (!HZ.volc || Date.now() - HZ.volcAt > 1800000) && performance.now() > (HZ.volcRetry || 0)) {
+    HZ.volcBusy = true;
+    hzGet('k=volc').then((j) => { HZ.volc = j.v.map((r) => { const [x, z] = hzW(r[0], r[1]); return { x, z, nm: r[2], cc: r[3], lv: r[4] }; }); HZ.volcAt = Date.now(); HZ.err.volc = false; })
+      .catch(() => { HZ.volcRetry = performance.now() + 120000; HZ.err.volc = true; }).finally(() => { HZ.volcBusy = false; });
+  }
+  if (!HZ.volc) return;
+  const s = 0.03 / Math.pow(vz(), 0.62), c = volcMesh.instanceColor.array; let n = 0;
+  for (const v of HZ.volc) { if (n >= 64) break; _m.makeScale(s, s, s).setPosition(v.x, 0, v.z); volcMesh.setMatrixAt(n, _m); _hc.set(HZC[v.cc] || '#8a8f98'); c[n * 3] = _hc.r; c[n * 3 + 1] = _hc.g; c[n * 3 + 2] = _hc.b; n++; }
+  volcMesh.count = n; volcMesh.instanceMatrix.needsUpdate = volcMesh.instanceColor.needsUpdate = true; HZ.shown.volc = n;
+}
+
+let hzCardAt = 0;
+function updateHazards(dt, now) {
+  if (!D) return;
+  updateRadar(now, dt); updateWarn(); updateQuakes(now); updateFire(now); updateVolc();
+  if (isOpen('layers') && now - hzCardAt > 0.5) { hzCardAt = now; renderLayers(); }
+}
+
+// what is under the pointer: the nearest dot or cone within a few pixels, else the warning the point lies in
+function hzPick(cx, cy) {
+  if (HZ.hide) return '';
+  const w = innerWidth / 2, h = innerHeight / 2, t = hzNow(); let best = null, bd = coarse ? 22 : 10;
+  const near = (x, z, y, what) => { _v.set(x, y, z).project(camera); const d = Math.hypot(_v.x * w + w - cx, -_v.y * h + h - cy); if (d < bd) { bd = d; best = what; } };
+  if (HZ.on.volc && HZ.volc) for (const v of HZ.volc) near(v.x, v.z, 0.02, () => `${esc(v.nm)}<em>volcano · ${esc((v.cc || '').toLowerCase())}${v.lv ? ' · ' + esc(v.lv.toLowerCase()) : ''} today</em>`);
+  if (HZ.on.fire && HZ.fire) for (const f of HZ.fire) near(f.x, f.z, 0, () => `${esc(f.nm)} fire<em>${f.ac.toLocaleString()} acres${f.pc >= 0 ? ' · ' + f.pc + '% contained' : ''}</em>`);
+  if (HZ.on.quake) for (const q of HZ.vis) near(q.x, q.z, 0, () => `M${q.m.toFixed(1)} earthquake<em>${esc(q.pl || '')} · ${ago(t - q.t)}</em>`);
+  if (best) return best();
+  if (HZ.on.warn && HZ.warn) { const g = groundAt(cx, cy, 0); if (g) { const px = g.x, py = -g.z;
+    for (const wn of HZ.warn) { const P = wn.poly; if (!P) continue; let inside = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i].y > py) !== (P[j].y > py) && px < (P[j].x - P[i].x) * (py - P[i].y) / (P[j].y - P[i].y) + P[i].x) inside = !inside;
+      if (inside) return `${WNAME[wn.p] || 'Warning'}<em>${wn.e ? 'until ' + ET(wn.e - D.t0) + ' ET' : 'National Weather Service'}</em>`; } } }
+  return '';
+}
+let hzTapT = 0;
+function hzTap(cx, cy) { const s = hzPick(cx, cy), tip = $('tip'); if (!s) return; tip.innerHTML = s; tip.style.left = cx + 'px'; tip.style.top = cy + 'px'; tip.classList.add('on'); clearTimeout(hzTapT); hzTapT = setTimeout(() => tip.classList.remove('on'), 2600); }
+
+// the layers card: one line per layer, a dot that fills when it is on, and what it is showing right now
+const LAYERS = [['radar', 'Rain', '#4466a8'], ['warn', 'Storm warnings', HZC.SV], ['quake', 'Earthquakes', HZC.quake], ['fire', 'Wildfires', HZC.fire], ['volc', 'Volcanoes', HZC.ORANGE]];
+function layerNote(k) {
+  if (!HZ.on[k]) return 'off';
+  if (HZ.err[k]) return 'not loading';
+  const n = HZ.shown[k];
+  if (k === 'radar') return LIVE.on && LIVE.at == null ? 'live' : n ? 'as of ' + n : 'loading';
+  if (k === 'warn') return HZ.warn ? (n ? n + ' in force' : 'none in force') : 'loading';
+  if (k === 'quake') return n + ' in 24 h';
+  if (k === 'fire') return HZ.fire ? (n ? n + ' burning' : 'none burning') : 'loading';
+  if (k === 'volc') return HZ.volc ? (n ? n + ' above normal' : 'all quiet') : 'loading';
+  return '';
+}
+function renderLayers() {
+  const el = $('layerList');
+  if (!el.children.length) el.innerHTML = LAYERS.map(([k, name, c]) => `<li><button type="button" id="hz_${k}" style="--lc:${c}"><i></i><span>${name}</span><em></em></button></li>`).join('');
+  for (const [k] of LAYERS) { const b = $('hz_' + k); b.classList.toggle('on', HZ.on[k]); b.setAttribute('aria-pressed', String(HZ.on[k])); b.querySelector('em').textContent = layerNote(k); }
+  $('layersBtn').classList.toggle('dim', !Object.values(HZ.on).some(Boolean));
+}
+$('layerList').addEventListener('click', (e) => { const b = e.target.closest('button[id^="hz_"]'); if (!b) return; const k = b.id.slice(3); HZ.on[k] = !HZ.on[k]; store.set('grounded.layers', JSON.stringify(HZ.on)); renderLayers(); fx('press'); });
+$('layersBtn').onclick = () => { renderLayers(); togglePop('layers'); };
+$('layersX').onclick = () => closePop('layers', true);
+renderLayers();
+
 // ---------- loop ----------
 const perf = window.__perf = { upd: 0, ren: 0, n: 0, dt: 0 };
 let openingRec = false, ready = false, START_T = 0, last = performance.now(), lastCount = -1, lastDown = '', lastClock = '', lastPhase = '', turbT = 0;
@@ -2388,6 +2595,7 @@ function step(dt, nowS) {
   if (XR.on) xrStep(dt, XRF);
   const n = LIVE.on ? updateLive(dt) : updatePlanes(T, dt), down = updateAirports(LIVE.on ? -1 : T, dt);
   if (!LIVE.on) updateRipples(T, time.prev, nowS);
+  updateHazards(dt, nowS);
   updateCursors(dt); drawStreaks(); updateSteal(T, dt, nowS); updateJourney(); updateMarks(); updateFilm(); updateArc(T);
   if (selLive && LIVE.on) { const a = LIVE.byHex.get(selLive); if (a) { const p = liveAt(a, lnow()), s = 0.3 / Math.pow(vz(), 0.72); ring.visible = true; ring.position.copy(p); ring.quaternion.copy(camera.quaternion); ring.scale.setScalar(s);
       if (follow) { const d = _b.set(p.x, 0, p.z).sub(controls.target).multiplyScalar(Math.min(1, dt * 4)); controls.target.add(d); camera.position.add(d); } } renderCard(); }
@@ -3369,6 +3577,7 @@ load().then(() => {
     <p><b>Flight cards.</b> Click a plane for its type, registration, route, speed, altitude, climb, heading, position, distance and ETA, moving with the clock. Notes about the stop, the usual time for the route, holding patterns and diversions are worked out from the track and are estimates; there is no airline schedule in the data.</p>
     <p><b>Immersive.</b> On Apple Vision Pro (or another headset) press <b>immersive</b>: the country floats in front of you like a tabletop (pinch and drag to move it, two hands to turn and size it), or press <b>fly</b> to sit in your own cargo plane. Pinch, hold and move your hand like a yoke to steer; pinch with the other hand to hover. Everyone here sees your plane fly. <b>?</b> at the top right replays the quick tour.</p>
     <p><b>Any other time.</b> Go to any date and time (or click earlier on the live timeline) and the sky is modeled: one typical day of real flights from the recordings (Nov 14 and the hours after the stop's recovery; the evening the stop disrupted is filled from neighbouring hours), each placed on its great-circle route with a climb, cruise and descent. The timeline marks it as modeled (dashed) and anything recorded as recorded. Weekdays, weekends and seasons all get the same typical day.</p>
+    <p><b>Layers.</b> Under the planes, for the moment on screen: rain from the NEXRAD radar mosaic, storm warnings from the National Weather Service (both through the <a href="https://mesonet.agron.iastate.edu" target="_blank" rel="noopener">Iowa Environmental Mesonet</a> archive), every earthquake of magnitude 1.5 or more in the 24 hours before it from <a href="https://earthquake.usgs.gov" target="_blank" rel="noopener">USGS</a>, with a ring as each one happens, wildfires of 100 acres or more from NIFC, and volcanoes above normal today from the USGS observatories. Switch each on or off under <b>layers</b>; the page remembers.</p>
     <p><b>Live now.</b> Airline flights over the lower 48 at this moment, from the <a href="https://adsb.fi" target="_blank" rel="noopener">adsb.fi</a> open data API (refreshed about every 30 seconds, moved smoothly in between by speed and heading).</p>
     <p><b>The flights.</b> ${F.toLocaleString()} real flights with airline-style callsigns that landed at, or were heading for, a US airport. Positions are the planes' own ADS-B broadcasts, collected by volunteers at <a href="https://adsb.lol" target="_blank" rel="noopener">adsb.lol</a> (ODbL), sampled once a minute. US takeoffs in the data fall below a tenth of the early-afternoon rate from ${ET(QUIET[0])} to ${ET(QUIET[1])}; a trickle still leaves (likely exempt flights such as cargo and medical). The sky never fully empties: the low is ${LOW[1].toLocaleString()} flights at ${ET(LOW[0])}.</p>
     <p><b>Limits.</b> Coverage has gaps over oceans and at small airports; a few origins and landings are missing, and some flights are lost mid-air. Airports and runways from <a href="https://github.com/davidmegginson/ourairports-data" target="_blank" rel="noopener">OurAirports</a>, outline from the US Census Bureau.</p>`;
