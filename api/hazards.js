@@ -65,6 +65,7 @@ async function fire(t) {
   const out = [];
   for (const f of j.features || []) {
     const a = f.attributes || {}, g = f.geometry || {}; if (g.y == null || !inUS(g.y, g.x)) continue;
+    if (a.PercentContained == null && a.FireDiscoveryDateTime && t - a.FireDiscoveryDateTime / 1000 > 45 * DAY) continue; // never closed out, long over
     if ((a.PercentContained ?? 0) >= 100 && (!a.ContainmentDateTime || a.ContainmentDateTime / 1000 <= t)) continue; // fully contained by t
     out.push([r3(g.y), r3(g.x), Math.round(a.IncidentSize), String(a.IncidentName || 'Fire').slice(0, 40), a.PercentContained == null ? -1 : Math.round(a.PercentContained)]);
   }
@@ -72,15 +73,35 @@ async function fire(t) {
   return { t, n: out.length, f: out.slice(0, 400), ttl: past(t, 3 * DAY) ? 31536000 : 1800 };
 }
 
+// HANS lists which volcanoes are above normal but gives no position, so the US volcanoes that tend to be on it are placed here
+// (Smithsonian GVP summit positions, to ~1 km). One not in the table is looked up on the USGS volcano status feed.
+const VPOS = {
+  'great sitkin': [52.076, -176.13], kilauea: [19.421, -155.287], 'mauna loa': [19.475, -155.608], shishaldin: [54.756, -163.97],
+  cleveland: [52.825, -169.944], pavlof: [55.417, -161.894], semisopochnoi: [51.93, 179.58], korovin: [52.381, -174.166],
+  spurr: [61.299, -152.251], trident: [58.236, -155.1], aniakchak: [56.88, -158.17], veniaminof: [56.17, -159.38],
+  okmok: [53.43, -168.13], makushin: [53.891, -166.923], bogoslof: [53.927, -168.034], redoubt: [60.485, -152.742],
+  augustine: [59.363, -153.43], iliamna: [60.032, -153.09], martin: [58.172, -155.361], chiginagak: [57.135, -156.99],
+  takawangha: [51.873, -178.006], gareloi: [51.79, -178.794], kanaga: [51.923, -177.168], tanaga: [51.885, -178.146],
+  'little sitkin': [51.95, 178.543], 'mount st. helens': [46.2, -122.18], 'st. helens': [46.2, -122.18], yellowstone: [44.43, -110.67],
+  'lassen volcanic center': [40.492, -121.508], 'mount rainier': [46.853, -121.76], 'mount baker': [48.777, -121.813],
+};
 async function volc() {
   const j = await get('https://volcanoes.usgs.gov/hans-public/api/volcano/getElevatedVolcanoes');
   const list = Array.isArray(j) ? j : j.volcanoes || j.data || [];
-  const out = [];
+  let status = null, out = [], miss = [];
   for (const v of list) {
-    const la = +(v.latitude ?? v.lat), lo = +(v.longitude ?? v.lon ?? v.long); if (!Number.isFinite(la) || !Number.isFinite(lo)) continue;
-    out.push([r3(la), r3(lo), String(v.volcano_name || v.vName || v.name || 'Volcano').slice(0, 40), String(v.color_code || v.colorCode || '').toUpperCase(), String(v.alert_level || v.alertLevel || '').toUpperCase()]);
+    const name = String(v.volcano_name || v.vName || 'Volcano').trim();
+    let pos = VPOS[name.toLowerCase()];
+    if (!pos) {
+      status = status || await get('https://volcanoes.usgs.gov/vsc/api/volcanoApi/vhpstatus').catch(() => []);
+      const s = (Array.isArray(status) ? status : status.features || []).map((x) => x.properties || x).find((x) => String(x.vnum) === String(v.vnum) || String(x.vName || '').toLowerCase() === name.toLowerCase());
+      const la = +(s?.lat ?? s?.latitude), lo = +(s?.long ?? s?.longitude);
+      if (Number.isFinite(la) && Number.isFinite(lo)) pos = [la, lo];
+    }
+    if (!pos) { miss.push(name); continue; }
+    out.push([r3(pos[0]), r3(pos[1]), name.slice(0, 40), String(v.color_code || v.colorCode || '').toUpperCase(), String(v.alert_level || v.alertLevel || '').toUpperCase()]);
   }
-  return { n: out.length, v: out, ttl: 1800, raw: { type: Array.isArray(j) ? 'array' : typeof j, keys: Array.isArray(j) ? [] : Object.keys(j || {}).slice(0, 20), first: JSON.stringify(list[0] ?? (Array.isArray(j) ? null : j)).slice(0, 600) } };
+  return { n: out.length, v: out, ttl: 1800, raw: { listed: list.length, miss } };
 }
 
 export const RADAR = { w: 1600, h: 708, west: -126, east: -65, south: 23, north: 50 };
