@@ -1,0 +1,119 @@
+// GET /api/hazards?k=KIND&... : what the ground is doing under the planes, for the time on screen. All public data, re-served
+// small and cached at the CDN, so every visitor at the same moment shares one fetch.
+//   k=quakes&day=2026-11-13  every US earthquake M1.5+ that UTC day (USGS ComCat)  -> [lat, lon, depthKm, mag, unixSec, place]
+//   k=warn&t=UNIX            storm-based NWS warnings in force at t (Iowa Environmental Mesonet archive) -> polygons
+//   k=fire&t=UNIX            wildfires of 100+ acres burning at t (NIFC WFIGS, this year)            -> [lat, lon, acres, name, contained%]
+//   k=volc                   US volcanoes above normal right now (USGS HANS)                         -> [lat, lon, name, colour, level]
+//   k=radar&t=UNIX           the NEXRAD base reflectivity mosaic at t (IEM WMS-T), a 1600 x 708 PNG over lon -126..-65, lat 23..50
+// &debug=1 returns what the upstream answered instead of the parsed result.
+const UA = { 'user-agent': 'grounded-viewer (non-commercial; grounded.inchipala.com)', accept: '*/*' };
+const DAY = 86400;
+const iso = (s) => new Date(s * 1000).toISOString().slice(0, 19);
+const r3 = (v) => Math.round(v * 1000) / 1000;
+const past = (t, slack) => Date.now() / 1000 - t > slack; // old enough that the answer can never change
+
+async function get(url, as = 'json', ms = 12000) {
+  const r = await fetch(url, { headers: UA, signal: AbortSignal.timeout(ms) });
+  if (!r.ok) throw new Error(`${r.status} from ${new URL(url).host}`);
+  return as === 'json' ? r.json() : as === 'buf' ? Buffer.from(await r.arrayBuffer()) : r.text();
+}
+
+// the US and its waters: the lower 48, Alaska with the Aleutians, Hawaii, Puerto Rico
+const inUS = (la, lo) => (la > 24 && la < 50 && lo > -126 && lo < -66) || (la > 51 && la < 72 && (lo < -129 || lo > 170)) || (la > 18 && la < 23 && lo > -161 && lo < -154) || (la > 17.5 && la < 19 && lo > -68 && lo < -65);
+
+async function quakes(day) {
+  const t0 = Date.parse(day + 'T00:00:00Z') / 1000; if (!Number.isFinite(t0)) throw new Error('bad day');
+  const base = `https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&eventtype=earthquake&minmagnitude=1.5&orderby=time-asc&limit=6000&starttime=${iso(t0)}&endtime=${iso(t0 + DAY)}`;
+  // two boxes, because the Aleutians run past 180
+  const [a, b] = await Promise.all([get(base + '&minlatitude=17&maxlatitude=72&minlongitude=-180&maxlongitude=-64'), get(base + '&minlatitude=50&maxlatitude=56&minlongitude=170&maxlongitude=180').catch(() => ({ features: [] }))]);
+  const out = [];
+  for (const f of [...(a.features || []), ...(b.features || [])]) {
+    const [lo, la, dp] = f.geometry?.coordinates || [], p = f.properties || {};
+    if (la == null || p.mag == null || !inUS(la, lo)) continue;
+    out.push([r3(la), r3(lo), Math.round(dp ?? 0), Math.round(p.mag * 10) / 10, Math.round(p.time / 1000), String(p.place || '').slice(0, 60)]);
+  }
+  return { day, n: out.length, q: out, ttl: past(t0 + DAY, 6 * 3600) ? 31536000 : 300 };
+}
+
+// storm-based warnings only: they come with their own polygon. TO tornado, SV severe thunderstorm, FF flash flood, FA areal flood,
+// FL river flood, MA special marine, SQ snow squall, EW extreme wind, DS dust storm
+const KEEP = new Set(['TO', 'SV', 'FF', 'FA', 'FL', 'MA', 'SQ', 'EW', 'DS']);
+function simplify(ring) { // drop points that barely move the outline, round to ~100 m
+  const o = []; let px = 1e9, py = 1e9;
+  for (const [lo, la] of ring) { if (Math.abs(lo - px) + Math.abs(la - py) < 0.004) continue; o.push(r3(la), r3(lo)); px = lo; py = la; }
+  return o;
+}
+async function warn(t) {
+  const ts = new Date(t * 1000).toISOString().slice(0, 16) + 'Z';
+  const j = await get(`https://mesonet.agron.iastate.edu/geojson/sbw.py?ts=${ts}`);
+  const out = [];
+  for (const f of j.features || []) {
+    const p = f.properties || {}, g = f.geometry; if (!g || !KEEP.has(p.phenomena) || (p.significance && p.significance !== 'W')) continue;
+    const polys = g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : [];
+    for (const poly of polys) { const ring = simplify(poly[0] || []); if (ring.length >= 6) out.push({ p: p.phenomena, w: p.wfo || '', e: p.expire ? Math.round(Date.parse(p.expire) / 1000) : 0, r: ring }); }
+  }
+  return { t, n: out.length, w: out, ttl: past(t, 2 * DAY) ? 31536000 : 120 };
+}
+
+async function fire(t) {
+  const at = new Date(t * 1000).toISOString().slice(0, 19).replace('T', ' ');
+  const where = `IncidentSize >= 100 AND IncidentTypeCategory = 'WF' AND FireDiscoveryDateTime <= TIMESTAMP '${at}' AND (FireOutDateTime IS NULL OR FireOutDateTime > TIMESTAMP '${at}')`;
+  const url = 'https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/WFIGS_Incident_Locations_YearToDate/FeatureServer/0/query?f=json&returnGeometry=true&outSR=4326&resultRecordCount=2000'
+    + '&outFields=IncidentName,IncidentSize,PercentContained,FireDiscoveryDateTime,ContainmentDateTime&where=' + encodeURIComponent(where);
+  const j = await get(url);
+  if (j.error) throw new Error('arcgis: ' + (j.error.message || 'error'));
+  const out = [];
+  for (const f of j.features || []) {
+    const a = f.attributes || {}, g = f.geometry || {}; if (g.y == null || !inUS(g.y, g.x)) continue;
+    if (a.ContainmentDateTime && a.ContainmentDateTime / 1000 < t && (a.PercentContained ?? 0) >= 100) continue;
+    out.push([r3(g.y), r3(g.x), Math.round(a.IncidentSize), String(a.IncidentName || 'Fire').slice(0, 40), a.PercentContained == null ? -1 : Math.round(a.PercentContained)]);
+  }
+  out.sort((a, b) => b[2] - a[2]);
+  return { t, n: out.length, f: out.slice(0, 400), ttl: past(t, 3 * DAY) ? 31536000 : 1800 };
+}
+
+async function volc() {
+  const j = await get('https://volcanoes.usgs.gov/hans-public/api/volcano/getElevatedVolcanoes');
+  const list = Array.isArray(j) ? j : j.volcanoes || j.data || [];
+  const out = [];
+  for (const v of list) {
+    const la = +(v.latitude ?? v.lat), lo = +(v.longitude ?? v.lon ?? v.long); if (!Number.isFinite(la) || !Number.isFinite(lo)) continue;
+    out.push([r3(la), r3(lo), String(v.volcano_name || v.vName || v.name || 'Volcano').slice(0, 40), String(v.color_code || v.colorCode || '').toUpperCase(), String(v.alert_level || v.alertLevel || '').toUpperCase()]);
+  }
+  return { n: out.length, v: out, ttl: 1800 };
+}
+
+export const RADAR = { w: 1600, h: 708, west: -126, east: -65, south: 23, north: 50 };
+async function radar(t) {
+  const { w, h, west, east, south, north } = RADAR;
+  const url = 'https://mesonet.agron.iastate.edu/cgi-bin/wms/nexrad/n0q-t.cgi?SERVICE=WMS&REQUEST=GetMap&VERSION=1.1.1&LAYERS=nexrad-n0q-wmst&STYLES=&FORMAT=image/png&TRANSPARENT=true'
+    + `&SRS=EPSG:4326&BBOX=${west},${south},${east},${north}&WIDTH=${w}&HEIGHT=${h}&TIME=${iso(t)}Z`;
+  return get(url, 'buf', 15000);
+}
+
+export default async function handler(req, res) {
+  const q = req.query || {}, k = String(q.k || ''), debug = q.debug != null;
+  const tq = Math.floor(+q.t || Date.now() / 1000);
+  try {
+    if (k === 'radar') {
+      const t = Math.floor(tq / 300) * 300, png = await radar(t);
+      res.setHeader('content-type', 'image/png');
+      res.setHeader('cache-control', `public, max-age=300, s-maxage=${past(t, 3600) ? 31536000 : 240}, stale-while-revalidate=600`);
+      res.setHeader('access-control-allow-origin', '*');
+      return res.status(200).send(png);
+    }
+    let out;
+    if (k === 'quakes') out = await quakes(String(q.day || new Date().toISOString().slice(0, 10)).slice(0, 10));
+    else if (k === 'warn') out = await warn(Math.floor(tq / 600) * 600);
+    else if (k === 'fire') out = await fire(Math.floor(tq / DAY) * DAY + DAY / 2);
+    else if (k === 'volc') out = await volc();
+    else return res.status(400).json({ error: 'k must be quakes, warn, fire, volc or radar' });
+    const { ttl, ...body } = out;
+    res.setHeader('cache-control', `public, max-age=60, s-maxage=${ttl}, stale-while-revalidate=3600`);
+    if (debug) body.debug = { ttl };
+    return res.status(200).json(body);
+  } catch (e) {
+    res.setHeader('cache-control', 'public, s-maxage=60');
+    return res.status(502).json({ error: String(e.message || e) });
+  }
+}
