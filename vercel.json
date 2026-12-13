@@ -36,6 +36,10 @@
     {
       "source": "/f/:code",
       "destination": "/api/flight?code=:code"
+    },
+    {
+      "source": "/t/:token",
+      "destination": "/api/plan?page=:token"
     }
   ],
   "functions": {
@@ -44,6 +48,12 @@
     },
     "api/og.js": {
       "maxDuration": 20
+    },
+    "api/plan.js": {
+      "includeFiles": "index.html"
+    },
+    "api/alerts.js": {
+      "maxDuration": 60
     }
   }
 }
