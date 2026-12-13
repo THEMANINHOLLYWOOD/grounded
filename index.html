@@ -11,6 +11,9 @@
   const q = new URLSearchParams(location.search), at = +q.get('at'), b = q.get('d') === 'b' || (at >= 1794641400 && at < 1794700800), m = q.get('d') === 'm' || (at > 946684800 && at < 4102444800 && !(at >= 1794592800 && at < 1794700800));
   for (const f of m ? ['d/04e4d0457a/schedule.json'] : b ? ['d/04e4d0457a/day14.json', 'd/04e4d0457a/day142.bin.gz'] : ['d/04e4d0457a/flights2.bin.gz', 'd/04e4d0457a/flights.json']) { const l = document.createElement('link'); l.rel = 'preload'; l.as = 'fetch'; l.crossOrigin = 'anonymous'; l.href = f; document.head.appendChild(l); } }</script>
 <meta name="theme-color" content="#ffffff">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<meta name="apple-mobile-web-app-title" content="Grounded">
 <meta property="og:title" content="Grounded">
 <meta property="og:description" content="November 13, 2026. Every departure in America is stopped. Watch the sky empty and fill again, together with everyone else on the page, or switch to the sky right now.">
 <meta property="og:image" content="https://grounded.inchipala.com/og.png">
@@ -2784,6 +2787,7 @@ function flRender() {
 // ---- your flights: the log. Kept on this device only (localStorage grounded.flights): per flight its number, date, origin and
 // destination, and which traveller's thread it is on (a number). A shared link carries the same set in its address (?trip=).
 const LOG = { list: [], shared: false, ver: 0 }, LOG_KEY = 'grounded.flights';
+const PLN = {}; // live links and shared plans (share.js) hook in here; empty until it loads, and the page works without it
 const routeCache = new Map();
 const routeLookup = (code) => { const k = canonCode(code); if (!routeCache.has(k)) routeCache.set(k, fetch('api/route?' + new URLSearchParams({ code: String(code || '').trim().slice(0, 40) })).then((r) => (r.ok ? r.json() : r.status === 400 ? null : { net: true })).catch(() => ({ net: true })).then((j) => { if (!j || j.net) routeCache.delete(k); return j; })); return routeCache.get(k); };
 const threadColor = (t) => { const own = shownColor(), l = [own, ...PALETTE.filter((c) => c !== own)]; return l[((t | 0) % l.length + l.length) % l.length]; };
@@ -2855,7 +2859,7 @@ function flPrefill() {
   const set = (i, c) => { i.value = c || ''; i.dataset.code = c || ''; i.classList.remove('bad'); };
   if (r && r.o.code) { set(O, r.o.code); set(Dd, r.d.code); } else if (half && !(e.legs.some((l) => l.o && l.d))) { set(O, half.o ? half.o.code : ''); set(Dd, half.d ? half.d.code : ''); } else { set(O, ''); set(Dd, ''); }
 }
-function logSave() { if (!LOG.shared) store.set(LOG_KEY, JSON.stringify(LOG.list.map(({ code, date, o, d, t }) => ({ code, date, o, d, t })))); }
+function logSave() { if (PLN.save && PLN.save()) return; if (!LOG.shared) store.set(LOG_KEY, JSON.stringify(LOG.list.map(({ code, date, o, d, t }) => ({ code, date, o, d, t })))); }
 function logUpsert(e) { const i = LOG.list.findIndex((q) => sameFlight(q, e.code, e.date, e.t)); if (i >= 0) LOG.list[i] = e; else LOG.list.push(e); LOG.ver++; logSave(); logRender(); return e; }
 function logRemove(e) { const i = LOG.list.indexOf(e); if (i >= 0) LOG.list.splice(i, 1); LOG.ver++; logSave(); logRender(); }
 const logSorted = () => LOG.list.slice().sort((a, b) => (a.t | 0) - (b.t | 0) || (a.plan ? a.plan.t0 : Date.parse(a.date)) - (b.plan ? b.plan.t0 : Date.parse(b.date)));
@@ -2871,7 +2875,7 @@ function logRender() {
   const el = $('flLog'); if (!el) return; const L = logSorted(), show = L.length >= 2 || (L.length === 1 && !FV.on && !JR.on);
   el.hidden = !show; if (!show) { el.innerHTML = ''; return; }
   const links = logLinks(); let html = '', prevT = null;
-  L.forEach((e) => { const i = LOG.list.indexOf(e); if (prevT != null && (e.t | 0) !== prevT) html += '<li class="gap"></li>'; prevT = e.t | 0;
+  L.forEach((e) => { const i = LOG.list.indexOf(e); if (prevT != null && (e.t | 0) !== prevT) html += '<li class="gap"></li>'; if (PLN.who && (prevT == null || (e.t | 0) !== prevT)) html += PLN.who(e.t | 0); prevT = e.t | 0;
     const day = e.plan ? new Date(e.plan.t0).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : e.date.slice(5);
     html += `<li class="${isFocus(e) ? 'on' : ''}"><button type="button" class="dot" data-a="t" data-i="${i}" style="--s:${threadColor(e.t)}" title="Traveller ${(e.t | 0) + 1} (change)" aria-label="Traveller ${(e.t | 0) + 1}, change"></button><button type="button" class="go" data-a="go" data-i="${i}"><b>${esc(spacedCode(e.code))}</b>${e.o ? `<span>${esc(e.o)} → ${esc(e.d)}</span>` : ''}<em>${esc(day)}</em><i>${esc(logStatus(e))}</i></button><button type="button" class="rm" data-a="rm" data-i="${i}" aria-label="Remove ${esc(spacedCode(e.code))}">${X_SVG}</button></li>`;
     const ln = links.find((q) => q.a === e); if (ln) html += `<li class="lay">${esc(fmtSpan(ln.lay))} in ${esc(ln.at)}</li>`; });
@@ -2886,7 +2890,7 @@ const tripParam = () => LOG.list.length > 1 ? LOG.list.map((e) => [e.code, e.dat
 // the flight's route rides in its link (?r=SXM-EWR) only when the recordings would not give it on their own: read from a pass,
 // typed by hand, or another of the legs flown under the number
 const routeParam = () => { const r = JR.route, k = r && r.o.code && r.d.code ? r.o.code + '-' + r.d.code : ''; return k && JR.e && k !== JR.e.def && JR.src !== 'recorded' && JR.src !== 'live' ? k : ''; };
-function flUrl() { const q = new URLSearchParams(location.search); q.delete('trip'); q.delete('r'); const rest = q.toString().replace(/=(&|$)/g, '$1'), trip = JR.on ? tripParam() : '', rp = JR.on ? routeParam() : '', qs = [rest, rp ? 'r=' + rp : '', trip ? 'trip=' + trip : ''].filter(Boolean).join('&');
+function flUrl() { if (PLN.url && PLN.url()) return; const q = new URLSearchParams(location.search); q.delete('trip'); q.delete('r'); const rest = q.toString().replace(/=(&|$)/g, '$1'), trip = JR.on ? tripParam() : '', rp = JR.on ? routeParam() : '', qs = [rest, rp ? 'r=' + rp : '', trip ? 'trip=' + trip : ''].filter(Boolean).join('&');
   history.replaceState(null, '', (JR.on && JR.f ? `/f/${JR.f.code}/${JR.date}` : '/') + (qs ? '?' + qs : '')); }
 async function flOpen(code, date, hint, opt = {}) {
   const e = await entryResolve({ code, date: date || todayISO(), o: hint && hint.o, d: hint && hint.d, src: hint && hint.src, weak: hint && hint.weak, t: opt.t ?? (hint && hint.t) ?? 0 });
@@ -3408,7 +3412,7 @@ function fvReadout(t, x) {
 
 // ---- wiring
 function flToggle(on, quiet) { $('flight').classList.toggle('on', on); $('flightBtn').classList.toggle('on', on); if (on) { if (!flEl('flDate').value) flEl('flDate').value = todayISO(); if (!quiet) setTimeout(() => flEl('flCode').focus(), 30); } }
-function flClose() { fvLeave(); flToggle(false); JR.on = false; if (jrDash) { jrDash.visible = jrSolid.visible = jrPlane.visible = jrDots.visible = false; jrEnds.forEach((m) => { m.visible = false; }); } if (location.pathname.startsWith('/f/') || Q.has('trip') || location.search.includes('trip=')) flUrl(); if (LOG.shared) logLoad(); else logRender(); }
+function flClose() { if (PLN.close) PLN.close(); fvLeave(); flToggle(false); JR.on = false; if (jrDash) { jrDash.visible = jrSolid.visible = jrPlane.visible = jrDots.visible = false; jrEnds.forEach((m) => { m.visible = false; }); } if (location.pathname.startsWith('/f/') || Q.has('trip') || location.search.includes('trip=')) flUrl(); if (LOG.shared) logLoad(); else logRender(); }
 $('flightBtn').onclick = () => (FV.on ? flToggle(!isOpen('flight'), true) : isOpen('flight') ? flClose() : flToggle(true)); // in the flight view it only folds the panel away
 $('flightX').onclick = flClose;
 $('flForm').addEventListener('submit', (e) => { e.preventDefault(); const code = flEl('flCode').value.trim(); if (!code) return; flOpen(code, flEl('flDate').value || todayISO(), JR.hint && JR.hintFor === canonCode(code) ? JR.hint : null); });
@@ -3471,7 +3475,7 @@ flEl('flNow').onclick = () => { JR.scrub = null; flStatus(); };
 $('fvOthers').onclick = () => { fvShowOthers(!FV.others); fx('press'); };
 $('fvNow').onclick = () => { JR.scrub = null; fvPlay(false); fx('press'); };
 $('fvExit').onclick = () => { flClose(); fx('press'); };
-flEl('flShare').onclick = () => shareFlight();
+flEl('flShare').onclick = () => (PLN.sheet ? PLN.sheet() : shareFlight());
 flEl('flObj').onclick = () => downloadOBJ();
 flEl('flPng').onclick = async () => { const b = await stillPNG(); if (b) download(b, `${JR.f.code}-${JR.date}.png`); };
 flEl('flVid').onclick = async () => { flEl('flVid').textContent = 'recording…'; const b = await recordLoop(6000); flEl('flVid').textContent = 'video'; if (b && b.size) download(b, `${JR.f.code}-${JR.date}.${b.type.includes('mp4') ? 'mp4' : 'webm'}`); };
@@ -3520,6 +3524,8 @@ $('flLog').addEventListener('click', async (ev) => {
     if (next) flOpen(next.code, next.date, next.o ? { o: next.o, d: next.d, src: 'saved' } : null, { t: next.t, keep: false }); else flClose(); return; }
   if (b.dataset.a === 'go') { flEl('flCode').value = e.code; flEl('flDate').value = e.date; flOpen(e.code, e.date, e.o ? { o: e.o, d: e.d, src: LOG.shared ? 'shared' : 'saved' } : null, { t: e.t, keep: false }); }
 });
+// live links, shared plans and alerts live in their own file; if it does not load, sharing falls back to the plain link
+const shReady = import('/share.js').then((m) => m.default({ $, esc, store, LOG, JR, FV, SH: PLN, flOpen, flToggle, flUrl, entryResolve, logLoad, logRender, spacedCode, fmtSpan, shareFlight, offMin })).catch((e) => { console.warn('share', e); });
 // coming back with one of your flights in the air: the map opens on right now, where it is
 function autoLive() {
   if (DS || LIVE.on || JR.on || ['at', 't', 'paused', 'og', 'cine', 'shot', 'd'].some((k) => Q.has(k)) || (Q.has('qa') && !Q.has('autolive'))) return;
@@ -3586,7 +3592,9 @@ load().then(() => {
   syncButtons(); time.T = clockT(); time.prev = time.T;
   for (let i = 0; i < apList.length; i++) cH[i] = traffic(apList[i], time.T) / TRMAX; // start lit at the right height
   ready = true; drawTimeline();
-  { const link = /^\/f\//.test(location.pathname), trip = link && Q.has('trip'); if (!trip) logLoad().then(() => { if (!link) autoLive(); }).catch(() => {}); flFromPath(); }
+  { const link = /^\/f\//.test(location.pathname), plan = /^\/t\/[\w-]{16,40}$/.test(location.pathname), trip = link && Q.has('trip');
+    if (plan) shReady.then(() => (PLN.boot ? PLN.boot() : false)).catch(() => false).then((ok) => { if (!ok && !LOG.list.length) logLoad().catch(() => {}); }); // a live link: the plan it names, not the flights kept here
+    else { if (!trip) logLoad().then(() => { if (!link) autoLive(); }).catch(() => {}); flFromPath(); } }
   if (cine) {
     document.documentElement.classList.add('cinema');
     window.__cine = { renderAt(T, nowS, u) { time.T = T; time.playing = true; time.speed = 1350; aimCine(u); step(1 / 30, nowS); renderer.render(scene, cineCam); return true; } };

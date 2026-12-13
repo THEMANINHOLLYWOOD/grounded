@@ -1,0 +1,339 @@
+// Grounded: live links, shared plans and alerts.
+// The page loads this once it is running and hands over a few of its own functions (G). Without this file the page works as it
+// always did: the share button copies a plain link.
+//
+// A live link is a plan kept on the server (api/plan.js): one flight, or a whole trip. Whoever opens /t/<link> sees the plan as it
+// is now. Whoever made it owns it: they decide whether the link works, whether a second link may change the plan, and whether it
+// is public. A plan is its own thing: opening one never touches the flights kept on this device, and closing it brings those back.
+// Alerts are Web Push (api/alerts.js): asked for with a tap, never on their own.
+
+const RANK = { v: 1, e: 2, o: 3 }, KEY = 'grounded.plans', AKEY = 'grounded.alerts';
+const CSS = `
+#plHead[hidden], #shBox[hidden], #plList[hidden], #flBell[hidden], #flDelay:empty, #flAlert:empty, #shMsg:empty { display: none; }
+#plHead { margin-top: 8px; }
+#plTitle { display: block; width: 100%; box-sizing: border-box; padding: 3px 0; border: 0; border-bottom: 1px solid transparent; border-radius: 0; background: none; color: var(--ink); font: 600 14px/1.25 ui-sans-serif, system-ui, sans-serif; outline: none; text-overflow: ellipsis; }
+#plTitle:not([readonly]):hover, #plTitle:not([readonly]):focus { border-bottom-color: var(--line); }
+#plRole { margin-top: 2px; }
+#flDelay { margin-top: 6px; font-size: 11.5px; line-height: 1.45; color: var(--mid); } #flDelay div + div { margin-top: 3px; } #flDelay b { color: var(--stop); font-weight: 600; }
+#flAlert { margin-top: 7px; font-size: 11px; line-height: 1.45; color: var(--mid); }
+#flBell.on { color: var(--go) !important; }
+#flAct { flex-wrap: wrap; }
+#shBox { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--faint); font-size: 11.5px; line-height: 1.45; color: var(--mid); }
+#shBox p { margin: 8px 0 0; }
+#shBox .seg { display: inline-flex; gap: 2px; margin-top: 8px; padding: 2px; border-radius: 12px; background: var(--faint); }
+#shBox .seg button { padding: 3px 10px; border-radius: 10px; font-size: 11px; font-weight: 600; color: var(--mid); } #shBox .seg button.on { background: #fff; color: var(--ink); box-shadow: 0 1px 2px rgba(20,24,30,.12); }
+#shName { display: block; width: 100%; box-sizing: border-box; margin-top: 9px; padding: 5px 0; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; color: var(--ink); font: 500 12.5px/1.2 ui-sans-serif, system-ui, sans-serif; outline: none; }
+#shName:focus { border-bottom-color: var(--ink); }
+#shBox .ink { display: inline-block; margin-top: 10px; padding: 6px 14px; border-radius: 14px; background: var(--ink); color: #fff; font-weight: 600; } #shBox .ink[disabled] { opacity: .5; pointer-events: none; }
+#shBox .lnk { color: var(--ink); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
+.shUrl { display: flex; align-items: center; gap: 5px; margin-top: 8px; padding: 5px 5px 5px 10px; border-radius: 11px; background: var(--faint); }
+.shUrl span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); font-size: 11px; user-select: all; -webkit-user-select: all; }
+.shUrl button { flex: none; padding: 4px 10px; border-radius: 10px; background: var(--ink); color: #fff; font-size: 11px; font-weight: 600; } .shUrl button.alt { background: none; color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
+.shRow { display: flex; align-items: flex-start; gap: 10px; margin-top: 11px; } .shRow > div { flex: 1; min-width: 0; } .shRow b { display: block; color: var(--ink); font-weight: 600; } .shRow small { display: block; font-size: 10.5px; color: var(--muted); }
+.shSw { flex: none; position: relative; width: 30px; height: 18px; margin-top: 1px; border-radius: 9px; background: var(--line); transition: background .15s ease; }
+.shSw::after { content: ''; position: absolute; left: 2px; top: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(20,24,30,.25); transition: transform .2s var(--ease); }
+.shSw[aria-checked="true"] { background: var(--go); } .shSw[aria-checked="true"]::after { transform: translateX(12px); }
+.shFoot { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 12px; }
+#shMsg { margin-top: 9px; color: var(--ink); overflow-wrap: anywhere; }
+#plList { list-style: none; margin: 12px 0 0; padding: 9px 0 0; border-top: 1px solid var(--faint); display: grid; gap: 1px; }
+#plList li { display: flex; align-items: center; gap: 4px; } #plList li.k { padding: 0 6px 4px; }
+#plList .go { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 6px; padding: 4px 6px; border-radius: 7px; white-space: nowrap; overflow: hidden; color: var(--mid); font-size: 11.5px; } #plList .go:hover { background: var(--faint); }
+#plList .go b { color: var(--ink); font-weight: 600; overflow: hidden; text-overflow: ellipsis; } #plList .go i { font-style: normal; margin-left: auto; padding-left: 6px; color: var(--muted); font-size: 10.5px; }
+#plList .rm { flex: none; width: 20px; height: 20px; display: grid; place-items: center; border-radius: 50%; color: var(--muted); opacity: .45; } #plList .rm:hover { opacity: 1; background: var(--faint); } #plList .rm svg { width: 8px; height: 8px; }
+#flLog li.who { padding: 3px 0 1px 4px; } #flLog li.who button, #flLog li.who span, #flLog li.who input { font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+#flLog li.who button:hover { color: var(--ink); } #flLog li.who input { width: 150px; padding: 1px 0; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; outline: none; color: var(--ink); }
+body.plv #flForm, body.plv .flUp, body.plv #flLog .rm { display: none; } body.plv #flLog .dot { pointer-events: none; }
+@media (pointer: coarse) { #plTitle, #shName, #flLog li.who input { font-size: 16px !important; } }
+@media (max-width: 640px) { body.fv #flight.sh { max-height: 62vh; } body.fv #plHead { margin-top: 0; margin-bottom: 8px; } }
+`;
+
+export default function init(G) {
+  const { $, esc, store, LOG, JR, FV, SH, flOpen, flToggle, entryResolve, logLoad, logRender, spacedCode, fmtSpan, shareFlight, offMin } = G;
+  const X = '<svg width="10" height="10" viewBox="0 0 10 10"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>';
+  const jget = (k, d) => { try { const v = JSON.parse(store.get(k) || 'null'); return v && typeof v === 'object' ? v : d; } catch { return d; } };
+  const TOKEN = /^[A-Za-z0-9_-]{16,40}$/;
+
+  // ---- what is on the page for this: made here, so the page itself stays as it was
+  const style = document.createElement('style'); style.textContent = CSS; document.head.appendChild(style);
+  const mk = (tag, id, html = '') => { const el = document.createElement(tag); el.id = id; el.innerHTML = html; return el; };
+  const panel = $('flight'), out = $('flOut'), act = $('flAct');
+  const head = mk('div', 'plHead', '<input id="plTitle" maxlength="60" spellcheck="false" autocomplete="off" aria-label="Name of this plan"><div id="plRole" class="quiet"></div>'); head.hidden = true;
+  panel.insertBefore(head, $('flForm'));
+  const delay = mk('div', 'flDelay'); delay.setAttribute('aria-live', 'polite'); $('flStatus').after(delay);
+  const bell = mk('button', 'flBell', 'alerts'); bell.type = 'button'; bell.title = 'Be told when this flight is held up, takes off and is about to land'; $('flShare').after(bell);
+  const alertMsg = mk('div', 'flAlert'); alertMsg.setAttribute('aria-live', 'polite'); act.after(alertMsg);
+  const box = mk('div', 'shBox'); box.hidden = true; alertMsg.after(box);
+  const plist = mk('ul', 'plList'); plist.hidden = true; plist.setAttribute('aria-label', 'Live links'); panel.appendChild(plist);
+  const kEl = panel.querySelector(':scope > .k'), K_TEXT = kEl ? kEl.textContent : '';
+
+  // ---- the plans this browser knows: for each, the strongest link it holds
+  const mine = () => jget(KEY, {});
+  function keepRec(id, rec) { const m = mine(); if (rec) m[id] = rec; else delete m[id]; const ids = Object.keys(m).sort((a, b) => (m[b].at || 0) - (m[a].at || 0)); for (const x of ids.slice(40)) if (m[x].role !== 'o') delete m[x]; store.set(KEY, JSON.stringify(m)); }
+  function forget(token) { const m = mine(); for (const [id, r] of Object.entries(m)) if (r.k === token || r.view === token) keepRec(id, null); }
+
+  // ---- the plan that is open
+  const P = { on: false, id: '', v: 0, role: '', k: '', title: '', names: [], fl: [], acc: {}, links: {}, miss: 0, sending: false, again: false, ask: '', which: 'one', open: false };
+  const ENT = new Map(); // one resolved entry per flight, kept across refreshes so the map keeps what it has drawn
+  const fkey = (q) => `${q.code}|${q.date}|${q.o || ''}|${q.d || ''}|${q.t | 0}`, key3 = (q) => `${q.code}|${q.date}|${q.t | 0}`;
+  const canEdit = () => P.role === 'o' || P.role === 'e';
+  const viewUrl = () => `${location.origin}/t/${P.links.view || ''}`;
+  let applying = false, msgT = 0, syncT = 0;
+
+  async function api(k, body) {
+    try { const r = await fetch('/api/plan' + (k ? '?k=' + encodeURIComponent(k) : ''), body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : {}); let j = null; try { j = await r.json(); } catch { /* not ours */ } return { s: r.status, j: j || {} }; } catch { return { s: 0, j: {} }; }
+  }
+  function take(j, k) {
+    const pl = j.plan, L = j.links || {};
+    Object.assign(P, { on: true, id: pl.id, v: pl.v, role: j.role, title: pl.title || '', names: Array.isArray(pl.names) ? pl.names : [], fl: Array.isArray(pl.fl) ? pl.fl : [], acc: pl.acc || {}, links: L, miss: 0 });
+    P.k = j.role === 'o' && L.own ? L.own : j.role === 'e' && L.edit ? L.edit : k; // a reset hands the owner a new link; a link that was only switched off is kept for when it is back
+    const first = P.fl[0]; keepRec(P.id, { k: P.k, role: RANK[j.role] ? j.role : 'v', view: L.view || '', title: P.title, n: P.fl.length, f: first ? `${first.code} ${first.date}` : '', at: Date.now() });
+  }
+  // the link in the address may be weaker than one this browser already holds for the same plan
+  async function fetchBest(token) {
+    const m = mine(), known = Object.values(m).find((r) => r.view === token && r.k && r.k !== token);
+    if (known) { const r = await api(known.k); if (r.s === 200 && r.j.plan) return { ...r, k: known.k }; }
+    const r = await api(token);
+    if (r.s === 200 && r.j.plan) { const old = m[r.j.plan.id]; if (old && old.k && old.k !== token && (RANK[old.role] | 0) > (RANK[r.j.role] | 0)) { const r2 = await api(old.k); if (r2.s === 200 && r2.j.plan && (RANK[r2.j.role] | 0) >= (RANK[r.j.role] | 0)) return { ...r2, k: old.k }; } }
+    return { ...r, k: token };
+  }
+  async function listFrom(fl) {
+    const list = [];
+    for (const q of fl) { const key = fkey(q); let e = ENT.get(key); if (!e) { e = await entryResolve({ code: q.code, date: q.date, o: q.o, d: q.d, src: 'shared', t: q.t | 0 }); if (!e || e.net) continue; ENT.set(key, e); } e.t = q.t | 0; list.push(e); }
+    return list;
+  }
+  async function refill() { const list = await listFrom(P.fl); if (!P.on) return; applying = true; LOG.list = list; LOG.shared = true; LOG.ver++; applying = false; logRender(); }
+  const focusIn = (list) => (JR.on && JR.f ? list.find((e) => e.code === JR.f.code && e.date === JR.date && (e.t | 0) === (JR.t | 0)) : null);
+  // which flight to open first: one in the air, else the next to leave, else the last one
+  function pick() { const now = Date.now(), L = LOG.list.filter((e) => e.plan).sort((a, b) => a.plan.t0 - b.plan.t0); return L.find((e) => now >= e.plan.t0 && now <= e.plan.t1) || L.find((e) => e.plan.t0 > now) || L[L.length - 1] || LOG.list[0] || null; }
+  const openEntry = (e, fast) => { $('flCode').value = e.code; $('flDate').value = e.date; return flOpen(e.code, e.date, e.o ? { o: e.o, d: e.d, src: 'shared' } : null, { t: e.t, keep: false, fast }); };
+  function classes() { document.body.classList.toggle('pl', P.on); document.body.classList.toggle('plv', P.on && !canEdit()); panel.classList.toggle('sh', P.open); }
+  function drawHead() {
+    head.hidden = !P.on; if (kEl) kEl.textContent = P.on ? 'Shared plan' : K_TEXT; if (!P.on) return;
+    const t = $('plTitle'); if (document.activeElement !== t) t.value = P.title; t.readOnly = !canEdit(); t.placeholder = canEdit() ? 'Name this plan' : P.fl.length > 1 ? 'A shared trip' : 'A shared flight';
+    const who = P.role === 'o' ? 'You own this' : P.role === 'e' ? 'You can edit' : 'View only', how = P.acc.pub ? 'public' : P.acc.view ? 'anyone with the link can view' : 'link switched off';
+    $('plRole').textContent = `${who} · ${how}`;
+  }
+  function say(t, keep) { const el = $('shMsg'); if (!el) return; el.textContent = t || ''; clearTimeout(msgT); if (t && !keep) msgT = setTimeout(() => { if (el.textContent === t) el.textContent = ''; }, 7000); }
+  const note = (t) => { $('flNote').textContent = t; };
+
+  async function openPlan(token) {
+    flToggle(true, true);
+    const r = await fetchBest(token);
+    if (r.s !== 200 || !r.j.plan) { if (r.s === 404) forget(token); note(r.s === 404 ? 'This link is no longer shared. Ask whoever sent it for a new one.' : 'Could not open this link just now. Try again in a moment.'); drawList(); return false; }
+    take(r.j, r.k); P.open = false; P.ask = ''; await refill(); classes(); drawHead(); drawSheet(); drawList(); SH.url();
+    const e = pick(); if (e) { FV.frameAll = LOG.list.length > 1; await openEntry(e, true); }
+    drawDelay(); drawBell(); return true;
+  }
+  // leaving: the page goes back to the flights kept on this device (the caller reloads them)
+  function teardown() { if (!P.on) return false; P.on = false; P.open = false; P.ask = ''; clearTimeout(syncT); ENT.clear(); classes(); drawHead(); drawSheet(); drawList(); return true; }
+  async function lost(text) { const k = P.k; if (!teardown()) return; forget(k); try { history.replaceState(null, '', '/'); } catch { /* an odd address */ } await logLoad().catch(() => {}); if (JR.on) G.flUrl(); note(text); drawList(); drawBell(); }
+
+  // ---- changes made here go to the server; a viewer's are put back
+  async function post(ops) {
+    P.sending = true; const k = P.k; let r = await api(k, { ops }); for (let i = 0; i < 3 && r.s === 409; i++) { await new Promise((ok) => setTimeout(ok, 200 + i * 300)); r = await api(k, { ops }); } // two people changing it at once: try again
+    P.sending = false; if (!P.on || P.k !== k) return r;
+    if (r.s === 200 && r.j.gone) { await lost('The plan is deleted. Its links no longer open anything.'); return r; }
+    if (r.s === 200 && r.j.plan) { take(r.j, k); classes(); drawHead(); drawSheet(); SH.url(); }
+    else if (r.s === 404) await lost('This link is no longer shared.');
+    else if (r.s === 403) { say('You can no longer change this plan.'); await poll(true); await refill(); }
+    else if (r.j.error === 'full') { say('A plan holds up to 60 flights.'); await refill(); }
+    else say(r.s === 429 ? 'Too many changes at once. Try again in a little while.' : 'Could not save that just now. Try again in a moment.');
+    if (P.again) { P.again = false; queueSync(); }
+    return r;
+  }
+  function queueSync() { clearTimeout(syncT); syncT = setTimeout(sync, 250); }
+  async function sync() {
+    if (!P.on) return; if (P.sending) { P.again = true; return; }
+    const S = new Map(P.fl.map((q) => [key3(q), q])), L = new Map(LOG.list.filter((e) => e && e.code).map((e) => [key3(e), e])), ops = [];
+    for (const [k, q] of S) if (!L.has(k)) ops.push({ op: 'del', code: q.code, date: q.date, t: q.t | 0 });
+    for (const [k, e] of L) { const s = S.get(k), od = !!(e.o && e.d && s && (s.o !== e.o || s.d !== e.d) && (s.o || !/^(schedule|guess|partner|shared)$/.test(e.src || '')));
+      if (!s || od) { ops.push({ op: 'add', code: e.code, date: e.date, o: e.o || '', d: e.d || '', t: e.t | 0 }); ENT.set(fkey({ code: e.code, date: e.date, o: e.o, d: e.d, t: e.t }), e); } }
+    if (!ops.length) return;
+    if (!canEdit()) { await refill(); const f = focusIn(LOG.list); if (!f && LOG.list.length && JR.on) { /* the flight they looked up stays on screen; it is not part of the plan */ } note('This plan is view only, so nothing was changed.'); return; }
+    const r = await post(ops);
+    if (r.s === 200 && r.j.plan && P.on) { const want = new Set(P.fl.map(key3)); if (LOG.list.length !== P.fl.length || LOG.list.some((e) => !want.has(key3(e)))) await refill(); alertSync(); drawSheet(); }
+  }
+  SH.save = () => { if (!P.on) return false; if (!applying) queueSync(); return true; };
+  SH.url = () => { if (!P.on || !P.links.view) return false; try { if (location.pathname !== '/t/' + P.links.view) history.replaceState(null, '', '/t/' + P.links.view); } catch { /* an odd address */ } return true; };
+  SH.close = () => { if (teardown()) { try { history.replaceState(null, '', '/'); } catch { /* an odd address */ } setTimeout(() => { drawList(); drawBell(); }, 0); } };
+  SH.boot = () => { const m = location.pathname.match(/^\/t\/([A-Za-z0-9_-]{16,40})$/); return m ? openPlan(m[1]) : Promise.resolve(false); };
+
+  // ---- the plan as others change it: looked at again every half minute while the page is in view
+  async function poll(force) {
+    if (!P.on || P.sending || (document.hidden && !force)) return;
+    const k = P.k, id = P.id, r = await api(k); if (!P.on || P.k !== k || P.id !== id || P.sending) return;
+    if (r.s === 404) { if (++P.miss >= 2) await lost(P.role === 'o' ? 'This plan is gone.' : 'This link is no longer shared. Ask whoever sent it for a new one.'); return; }
+    if (r.s !== 200 || !r.j.plan || r.j.plan.id !== id) return; P.miss = 0;
+    if (r.j.plan.v < P.v || (r.j.plan.v === P.v && r.j.role === P.role)) return;
+    const was = JSON.stringify(P.fl); take(r.j, k);
+    if (JSON.stringify(P.fl) !== was) { await refill(); if (!P.on) return; if (JR.on && !focusIn(LOG.list)) { const e = pick(); if (e) openEntry(e, false); } alertSync(); }
+    classes(); drawHead(); drawSheet(); SH.url(); logRender();
+  }
+  setInterval(() => poll(false), 30000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { poll(false); tickPing(); } });
+
+  // ---- traveller names, as rows in the list of flights
+  SH.who = (t) => { if (!P.on) return ''; const name = P.names[t] || '', many = new Set(P.fl.map((q) => q.t | 0)).size > 1;
+    if (canEdit()) return name || many ? `<li class="who"><button type="button" data-a="who" data-t="${t}" title="Name this traveller">${esc(name || 'Traveller ' + (t + 1))}</button></li>` : '';
+    return name ? `<li class="who"><span>${esc(name)}</span></li>` : ''; };
+  $('flLog').addEventListener('click', (ev) => {
+    const b = ev.target.closest('button[data-a="who"]'); if (!b || !P.on || !canEdit()) return; const t = +b.dataset.t | 0, li = b.parentNode, inp = document.createElement('input');
+    inp.maxLength = 24; inp.value = P.names[t] || ''; inp.placeholder = 'Traveller ' + (t + 1); inp.setAttribute('aria-label', 'Name of traveller ' + (t + 1)); li.replaceChild(inp, b); inp.focus();
+    let done = false; const end = async (save) => { if (done) return; done = true; const v = inp.value.trim().slice(0, 24); $('flLog').dataset.h = ''; if (save && v !== (P.names[t] || '')) await post([{ op: 'name', t, name: v }]); logRender(); };
+    inp.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') end(true); else if (e.key === 'Escape') end(false); }); inp.addEventListener('blur', () => end(true));
+  });
+  $('plTitle').addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter' || e.key === 'Escape') { if (e.key === 'Escape') e.target.value = P.title; e.target.blur(); } });
+  $('plTitle').addEventListener('change', async (e) => { const v = e.target.value.trim().slice(0, 60); if (!P.on || !canEdit() || v === P.title) return; await post([{ op: 'title', title: v }]); });
+
+  // ---- the share sheet
+  async function copy(text) {
+    try { await navigator.clipboard.writeText(text); return true; } catch { /* older browsers, or no permission */ }
+    try { const t = document.createElement('textarea'); t.value = text; t.setAttribute('readonly', ''); t.style.cssText = 'position:fixed;left:-99px;top:0;opacity:0'; document.body.appendChild(t); t.select(); const ok = document.execCommand('copy'); t.remove(); return !!ok; } catch { return false; }
+  }
+  const shortUrl = (u) => u.replace(/^https?:\/\//, '');
+  const sw = (key, on, label) => `<button type="button" class="shSw" role="switch" data-a="acc" data-key="${key}" aria-checked="${on ? 'true' : 'false'}" aria-label="${label}"></button>`;
+  function drawSheet() {
+    box.hidden = !P.open; panel.classList.toggle('sh', P.open); if (!P.open) { box.innerHTML = ''; return; }
+    const keepMsg = $('shMsg') ? $('shMsg').textContent : ''; let h = '';
+    if (!P.on) {
+      const n = LOG.list.length, name = $('shName') ? $('shName').value : '';
+      h += '<div class="k">Share a live link</div>';
+      if (n > 1) h += `<div class="seg" role="group" aria-label="What to share"><button type="button" data-a="which" data-w="one" class="${P.which === 'one' ? 'on' : ''}">This flight</button><button type="button" data-a="which" data-w="all" class="${P.which === 'all' ? 'on' : ''}">All ${n} flights</button></div>`;
+      h += `<input id="shName" maxlength="60" spellcheck="false" autocomplete="off" placeholder="Name it, if you like" aria-label="Name of this plan" value="${esc(name)}">`;
+      h += '<button type="button" class="ink" data-a="make">Create live link</button>';
+      h += '<p class="quiet">The link stays up to date: where the flight is now and whether it is running late. It is private. Only people you send it to can open it, and you can switch it off.</p>';
+      h += '<p><button type="button" class="lnk" data-a="plain">or share a plain link</button></p>';
+    } else {
+      const o = P.role === 'o', canSend = !!navigator.share;
+      h += `<div class="k">${o ? 'Share this plan' : 'Share'}</div>`;
+      if (P.acc.view || o) h += `<div class="shUrl"><span>${esc(shortUrl(viewUrl()))}</span><button type="button" data-a="copy" data-l="view">copy</button>${canSend ? '<button type="button" class="alt" data-a="send">send</button>' : ''}</div>`;
+      if (o) {
+        h += `<div class="shRow"><div><b>Anyone with the link can view</b><small>They follow the flights live. They cannot change anything.</small></div>${sw('view', P.acc.view, 'Anyone with the link can view')}</div>`;
+        h += `<div class="shRow"><div><b>Edit link</b><small>For people planning with you: they can add, change and remove flights.</small>${P.acc.edit ? '<button type="button" class="lnk" data-a="copy" data-l="edit">copy the edit link</button>' : ''}</div>${sw('edit', P.acc.edit, 'Edit link')}</div>`;
+        h += `<div class="shRow"><div><b>Public</b><small>Search engines may list the view link.</small></div>${sw('pub', P.acc.pub, 'Public')}</div>`;
+        if (P.ask === 'reset') h += '<div class="shFoot"><span>Make new links? The old ones stop working.</span><button type="button" class="lnk" data-a="reset2">make new links</button><button type="button" class="lnk" data-a="cancel">cancel</button></div>';
+        else if (P.ask === 'delete') h += '<div class="shFoot"><span>Delete this plan for everyone?</span><button type="button" class="lnk" data-a="delete2">delete it</button><button type="button" class="lnk" data-a="cancel">cancel</button></div>';
+        else h += '<div class="shFoot"><button type="button" class="lnk" data-a="reset">reset links</button><button type="button" class="lnk" data-a="copy" data-l="own">copy owner link</button><button type="button" class="lnk" data-a="delete">delete plan</button></div>';
+        h += '<p class="quiet">You own this plan from this browser. The owner link opens it with full control on another device, so keep it to yourself.</p>';
+      } else if (P.role === 'e') {
+        h += '<div class="shRow"><div><b>You can edit</b><small>Add, change and remove flights here. The owner decides who can open the plan.</small><button type="button" class="lnk" data-a="copy" data-l="edit">copy the edit link</button></div></div>';
+      } else h += '<p class="quiet">View only. The owner decides who can open and change this plan.</p>';
+    }
+    h += '<div id="shMsg" aria-live="polite"></div>';
+    box.innerHTML = h; if (keepMsg) $('shMsg').textContent = keepMsg;
+  }
+  SH.sheet = () => { P.open = !P.open; P.ask = ''; if (P.open && !P.on) P.which = 'one'; drawSheet(); if (P.open) { say(''); try { box.scrollIntoView({ block: 'nearest' }); } catch { /* nothing to scroll */ } } };
+  async function make() {
+    if (!JR.on || !JR.f) return; const btn = box.querySelector('[data-a="make"]'); if (btn) btn.disabled = true;
+    const one = { code: JR.f.code, date: JR.date, o: JR.route && JR.route.o ? JR.route.o.code : '', d: JR.route && JR.route.d ? JR.route.d.code : '', t: JR.t | 0 };
+    const all = LOG.list.map((e) => ({ code: e.code, date: e.date, o: e.o || '', d: e.d || '', t: e.t | 0 })), fl = P.which === 'all' && all.length > 1 ? all : [one];
+    const seed = P.which === 'all' && all.length > 1 ? LOG.list.slice() : JR.e ? [JR.e] : [];
+    const r = await api('', { title: ($('shName') ? $('shName').value : '').trim().slice(0, 60), fl });
+    if (r.s !== 200 || !r.j.plan) { if (btn) btn.disabled = false; say(r.s === 429 ? 'That is a lot of links in one hour. Try again later.' : r.s === 503 ? 'Live links are not switched on here yet.' : 'Could not make the link just now. Try again in a moment.'); return; }
+    ENT.clear(); for (const e of seed) ENT.set(fkey({ code: e.code, date: e.date, o: e.o, d: e.d, t: e.t }), e);
+    take(r.j, r.j.links.own); await refill(); classes(); drawHead(); SH.url(); drawList();
+    const ok = await copy(viewUrl()); drawSheet(); say(ok ? 'Live link copied. Send it to anyone who should follow along.' : 'Your live link is ready. Copy it above.', true); drawBell();
+  }
+  box.addEventListener('keydown', (e) => { if (e.target.id === 'shName') { e.stopPropagation(); if (e.key === 'Enter') make(); } });
+  box.addEventListener('click', async (ev) => {
+    const b = ev.target.closest('button[data-a]'); if (!b) return; const a = b.dataset.a;
+    if (a === 'which') { P.which = b.dataset.w === 'all' ? 'all' : 'one'; drawSheet(); return; }
+    if (a === 'make') return make();
+    if (a === 'plain') { const how = await shareFlight(); if (how === 'copied') say('Link copied.'); return; }
+    if (!P.on) return;
+    if (a === 'copy') { const l = b.dataset.l, u = `${location.origin}/t/${P.links[l] || ''}`; if (!P.links[l]) return; const ok = await copy(u);
+      say(ok ? (l === 'own' ? 'Owner link copied. Keep it to yourself.' : l === 'edit' ? 'Edit link copied. Whoever has it can change the plan.' : P.acc.view ? 'Link copied.' : 'Link copied. It will not open until you switch viewing on.') : u, !ok); return; }
+    if (a === 'send') { const n = P.fl.length, f = P.fl[0], title = P.title || (n > 1 ? `${n} flights` : f ? spacedCode(f.code) : 'A flight'); try { await navigator.share({ title, text: `Follow ${title} live on Grounded`, url: viewUrl() }); } catch { /* cancelled */ } return; }
+    if (P.role !== 'o') return;
+    if (a === 'acc') { const key = b.dataset.key, on = b.getAttribute('aria-checked') !== 'true'; b.setAttribute('aria-checked', on ? 'true' : 'false'); const r = await post([{ op: 'access', [key]: on }]);
+      if (r.s === 200 && r.j.plan) say(key === 'pub' ? (on ? 'Public. Search engines may list the link.' : 'No longer public.') : key === 'edit' ? (on ? 'The edit link works now. Copy it for the people planning with you.' : 'The edit link is off.') : on ? 'Anyone with the link can view.' : 'The link is off. Only you can open this plan.'); return; }
+    if (a === 'reset' || a === 'delete') { P.ask = a; drawSheet(); return; }
+    if (a === 'cancel') { P.ask = ''; drawSheet(); return; }
+    if (a === 'reset2') { P.ask = ''; const r = await post([{ op: 'reset' }]); if (r.s === 200 && r.j.plan) { drawSheet(); say('New links made. The old ones no longer work.'); alertSync(); } return; }
+    if (a === 'delete2') { P.ask = ''; await post([{ op: 'delete' }]); }
+  });
+
+  // ---- the plans this browser knows, listed when none is open
+  function drawList() {
+    const m = mine(), ids = Object.keys(m).sort((a, b) => (m[b].at || 0) - (m[a].at || 0)).slice(0, 12), show = !P.on && ids.length > 0; plist.hidden = !show; if (!show) { plist.innerHTML = ''; return; }
+    plist.innerHTML = '<li class="k">Live links</li>' + ids.map((id) => { const r = m[id], f = String(r.f || '').split(' '), name = r.title || (r.n > 1 ? `${r.n} flights` : f[0] ? spacedCode(f[0]) : 'A flight');
+      return `<li><button type="button" class="go" data-a="plan" data-id="${esc(id)}"><b>${esc(name)}</b><i>${r.role === 'o' ? 'yours' : r.role === 'e' ? 'can edit' : 'view'}</i></button>${r.role === 'o' ? '' : `<button type="button" class="rm" data-a="drop" data-id="${esc(id)}" aria-label="Remove ${esc(name)} from this device">${X}</button>`}</li>`; }).join('');
+  }
+  plist.addEventListener('click', (ev) => {
+    const b = ev.target.closest('button[data-a]'); if (!b) return; const m = mine(), r = m[b.dataset.id]; if (!r) return;
+    if (b.dataset.a === 'drop') { keepRec(b.dataset.id, null); drawList(); return; }
+    const token = r.view || r.k; if (TOKEN.test(token || '')) openPlan(token);
+  });
+
+  // ---- running late: against its usual time once it is seen flying, and what the FAA says about its two airports
+  const FAA = { t: 0, ap: {}, busy: false };
+  async function faa() { if (FAA.busy || Date.now() - FAA.t < 120000) return; FAA.busy = true; try { const r = await fetch('/api/alerts?do=delays'); const j = r.ok ? await r.json() : null; if (j && j.ap) { FAA.ap = j.ap; } } catch { /* next time */ } FAA.t = Date.now(); FAA.busy = false; drawDelay(); }
+  function drawDelay() {
+    let h = '';
+    if (JR.on && JR.route && JR.pts && JR.route.o && JR.route.d) {
+      const now = Date.now(), r = JR.route, sch = !!(r.tods && r.tods.length), flying = !!JR.live && now - JR.seenAt < 5 * 60000, min = Math.round(Math.abs(JR.delay) / 60000);
+      if (flying && sch && min >= 10) h += `<div><b>${JR.delay > 0 ? 'Running late' : 'Running early'}</b>: about ${esc(fmtSpan(Math.abs(JR.delay)))} ${JR.delay > 0 ? 'behind' : 'ahead of'} its usual time</div>`;
+      else if (!flying && !JR.gone && sch && r.o.country === 'US' && JR.polled && now - JR.polled < 90000 && now > JR.t0 + 20 * 60000 && now < JR.t1) h += `<div><b>Not in the air yet</b>: ${esc(fmtSpan(now - JR.t0))} past its usual departure, and not on the live feed</div>`;
+      if (now > JR.t0 - 6 * 3600000 && now < JR.t1 && !JR.gone) { faa();
+        const seen = new Set(), put = (ap, kinds) => { for (const it of FAA.ap[ap] || []) if (kinds.includes(it.k) && !seen.has(it.text)) { seen.add(it.text); h += `<div><b>${esc(it.title)}</b>: ${esc(it.text)} <span class="quiet">FAA</span></div>`; } };
+        if (!flying) put(r.o.code, ['dep']); put(r.d.code, flying ? ['arr'] : ['stop', 'gdp', 'arr']); }
+    }
+    if (delay.dataset.h !== h) { delay.dataset.h = h; delay.innerHTML = h; }
+  }
+  setInterval(drawDelay, 5000);
+
+  // ---- alerts
+  const AL = { ok: 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window, busy: false };
+  const alerts = () => { const a = jget(AKEY, {}); return { fl: Array.isArray(a.fl) ? a.fl : [], pid: a.pid || '' }; };
+  const watching = () => { const a = alerts(); return JR.on && JR.f ? a.fl.some((q) => q.code === JR.f.code && q.date === JR.date) : false; };
+  const asWatch = (e) => { const p = e && e.plan, r = e && e.route; if (!p || !r || !r.o || !r.d || !e.f || p.t1 < Date.now() - 2 * 3600000) return null; const w = { code: e.code, date: e.date, o: r.o.code, d: r.d.code, t0: p.t0, t1: p.t1, zd: offMin(r.d, p.t1), sch: !!(r.tods && r.tods.length) }; if (e.f.as) w.as = e.f.as; return w; };
+  const wanted = () => (P.on ? LOG.list : JR.on && JR.e ? [JR.e] : []).map(asWatch).filter(Boolean);
+  const b64 = (s) => { const p = s.replace(/-/g, '+').replace(/_/g, '/'), raw = atob(p + '==='.slice((p.length + 3) % 4)); return Uint8Array.from(raw, (c) => c.charCodeAt(0)); };
+  const tell = (t) => { alertMsg.textContent = t || ''; };
+  function drawBell() { const on = watching(); bell.classList.toggle('on', on); bell.textContent = on ? 'alerts on' : 'alerts'; bell.setAttribute('aria-pressed', on ? 'true' : 'false'); }
+  async function subscription(ask) {
+    const reg = await navigator.serviceWorker.register('/sw.js'); await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription(); if (sub || !ask) return sub;
+    const r = await fetch('/api/alerts?do=key'), j = r.ok ? await r.json() : null; if (!j || !j.key) throw new Error('key');
+    return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(j.key) });
+  }
+  async function alertPost(sub, add, del, hello) {
+    const body = { sub: sub.toJSON(), add, del, hello }; if (P.on && P.acc.view && P.links.view) body.k = P.links.view;
+    const r = await fetch('/api/alerts?do=sub', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }); const j = await r.json().catch(() => ({}));
+    if (r.ok && Array.isArray(j.fl)) store.set(AKEY, JSON.stringify({ fl: j.fl, pid: P.on ? P.id : alerts().pid }));
+    return r.ok && j.ok;
+  }
+  // a plan with alerts on: flights added to it are watched too, flights taken out are dropped
+  async function alertSync() {
+    const a = alerts(); if (!AL.ok || !P.on || a.pid !== P.id || !a.fl.length || Notification.permission !== 'granted') return;
+    try { const sub = await subscription(false); if (!sub) return; const add = wanted(), keep = new Set(P.fl.map((q) => q.code + '|' + q.date)), del = a.fl.filter((q) => !keep.has(q.code + '|' + q.date)); await alertPost(sub, add, del, false); drawBell(); } catch { /* next change */ }
+  }
+  bell.addEventListener('click', async () => {
+    if (AL.busy || !JR.on) return;
+    if (!AL.ok) { const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), home = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+      tell(ios && !home ? 'On an iPhone or iPad, add Grounded to your Home Screen first (Share, then Add to Home Screen). Open it from there and tap alerts again.' : 'This browser cannot show alerts.'); return; }
+    if (Notification.permission === 'denied') { tell('Alerts are blocked for this site in your browser settings.'); return; }
+    AL.busy = true;
+    try {
+      if (watching()) { const sub = await subscription(false), a = alerts(), del = P.on && a.pid === P.id ? a.fl.slice() : [{ code: JR.f.code, date: JR.date }];
+        if (sub) await alertPost(sub, [], del, false); else store.set(AKEY, JSON.stringify({ fl: [], pid: '' })); tell('Alerts are off.'); }
+      else {
+        const add = wanted(); if (!add.length) { tell(JR.route && JR.pts ? 'This flight has already landed.' : 'Alerts need the route. Pick the two airports first.'); AL.busy = false; return; }
+        const perm = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission(); if (perm !== 'granted') { tell('No alerts without your permission. Nothing was switched on.'); AL.busy = false; drawBell(); return; }
+        const sub = await subscription(true), ok = await alertPost(sub, add, [], true);
+        tell(ok ? `Alerts are on${add.length > 1 ? ` for ${add.length} flights` : ''}. You will hear if it is held up, when it takes off and when it is about to land.` : 'Could not switch alerts on just now. Try again in a moment.');
+      }
+    } catch { tell('Could not switch alerts on just now. Try again in a moment.'); }
+    AL.busy = false; drawBell(); tickPing();
+  });
+  // someone has to look at the flights for alerts to go out: an open page asks the server to, at most once a minute (the server
+  // itself looks no more often than that, and does nothing when nobody has asked for alerts)
+  let tickAt = 0;
+  function tickPing() { if (document.hidden || Date.now() - tickAt < 60000 || !(JR.on || alerts().fl.length)) return; tickAt = Date.now(); fetch('/api/alerts?do=tick').catch(() => {}); }
+  setInterval(tickPing, 20000);
+  setInterval(drawBell, 5000);
+
+  drawList(); drawBell();
+  window.__share = { state: () => ({ on: P.on, id: P.id, v: P.v, role: P.role, title: P.title, names: P.names.slice(), fl: P.fl.map((q) => ({ ...q })), acc: { ...P.acc }, links: Object.keys(P.links), open: P.open, known: Object.keys(mine()).length, alerts: alerts(), push: AL.ok, perm: AL.ok ? Notification.permission : 'none', delay: delay.textContent, sheet: box.textContent, head: head.hidden ? '' : `${$('plTitle').value} | ${$('plRole').textContent}`, msg: $('shMsg') ? $('shMsg').textContent : '' }), poll: () => poll(true), open: (t) => openPlan(t) };
+  return SH;
+}
