@@ -1,0 +1,17 @@
+# Flight alerts go out when something looks at the flights people asked about. An open page does that; this does it when no page
+# is open. It only asks the site to look (the site does nothing when nobody has alerts on) and never fails the run.
+name: Flight alerts
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: alerts
+  cancel-in-progress: true
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - run: curl -s -o /dev/null --max-time 90 "https://grounded.inchipala.com/api/alerts?do=tick&at=$(date +%s)" || true
