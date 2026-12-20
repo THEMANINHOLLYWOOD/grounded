@@ -131,7 +131,7 @@
   body.live #liveBtn, body:not(.live) #replayBtn { display: none; }
   body.live #toast { visibility: hidden; } body.live #play, body.live #speed, body.live #goBtn { display: none; } body.live.lhist #play, body.live.fv #play { display: grid; }
   #liveInfo { display: none; font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #liveInfo a { color: inherit; } #liveInfo b { color: var(--ink); font-weight: 600; }
-  body.live #liveInfo { display: block; position: absolute; left: 0; right: 0; bottom: calc(100% + 4px); text-align: center; pointer-events: auto; }
+  body.live #liveInfo, body.ev:not(.fv) #liveInfo { display: block; position: absolute; left: 0; right: 0; bottom: calc(100% + 4px); text-align: center; pointer-events: auto; }
   #toast { position: fixed; left: 50%; bottom: 86px; transform: translateX(-50%); z-index: 6; font-size: 11px; color: var(--muted); opacity: 0; transition: opacity .4s ease; pointer-events: none; white-space: nowrap; }
   #toast.on { opacity: 1; } #toast b { color: var(--ink); font-weight: 600; }
 
@@ -139,6 +139,17 @@
   #about p { margin: 0 0 8px; } #about p:last-child { margin: 0; } #about a { color: inherit; } #about b { color: var(--ink); font-weight: 600; }
   #goto { right: 22px; bottom: 84px; width: min(290px, calc(100vw - 44px)); padding: 14px 16px; font-size: 11.5px; transform-origin: 80% 100%; }
   #goto label { display: block; color: var(--muted); } #goto input { display: block; width: 100%; margin-top: 8px; padding: 5px 0; border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--ink); font: 500 13px/1.2 ui-sans-serif, system-ui, sans-serif; outline: none; border-radius: 0; }
+  #hist { right: 22px; bottom: 84px; width: min(380px, calc(100vw - 44px)); max-height: min(64vh, 560px); overflow: auto; overscroll-behavior: contain; padding: 14px 16px 14px; font-size: 12px; line-height: 1.5; color: var(--mid); transform-origin: 85% 100%; box-sizing: border-box; }
+  #hist .hNote { margin: 6px 0 10px; color: var(--muted); font-size: 11.5px; } #histList { list-style: none; margin: 0 -8px; padding: 0; }
+  #histList button { display: block; width: 100%; text-align: left; padding: 8px 8px; border-radius: 9px; } #histList button:hover { background: var(--faint); }
+  #histList b { display: block; color: var(--ink); font-weight: 600; font-size: 12.5px; line-height: 1.35; } #histList span { display: block; margin-top: 2px; color: var(--muted); font-size: 11px; } #histList span i { font-style: normal; color: var(--ink); }
+  #hist h3 { margin: 2px 22px 2px 0; font: 600 15px/1.3 ui-sans-serif, system-ui, sans-serif; color: var(--ink); letter-spacing: -.01em; text-wrap: balance; } #hist .hDate { color: var(--muted); font-size: 11.5px; }
+  #hist .hBack { margin: 0 0 8px -6px; padding: 3px 6px; border-radius: 8px; color: var(--muted); font-size: 11px; } #hist .hBack:hover { background: var(--faint); color: var(--ink); }
+  #hist .hSum { margin: 10px 0 0; color: var(--ink); } #hist .hGo { margin: 12px 0 2px; padding: 6px 13px; border-radius: 14px; background: var(--ink); color: #fff; font-weight: 600; font-size: 11.5px; }
+  #hist .hK { margin: 14px 0 6px; font-size: 9.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); } #hist ol, #hist dl { margin: 0; padding: 0; list-style: none; }
+  #hist ol li { display: grid; grid-template-columns: 68px 1fr; gap: 8px; padding: 4px 0; } #hist ol li time { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; } #hist ol li.seek { cursor: pointer; } #hist ol li.seek:hover time { text-decoration: underline; }
+  #hist dl div { display: flex; gap: 10px; justify-content: space-between; padding: 4px 0; border-top: 1px solid var(--faint); } #hist dl div:first-child { border-top: 0; } #hist dt { color: var(--muted); } #hist dd { margin: 0; color: var(--ink); text-align: right; max-width: 58%; }
+  #hist .hSrc a { color: var(--ink); } #hist .hFine { margin: 12px 0 0; color: var(--muted); font-size: 11px; }
   #layers { right: 22px; bottom: 84px; width: min(268px, calc(100vw - 44px)); padding: 14px 12px 12px; font-size: 11.5px; transform-origin: 80% 100%; }
   #layers .k { padding: 0 6px 6px; } #layerList { list-style: none; margin: 0; padding: 0; }
   #layerList button { display: flex; width: 100%; align-items: center; gap: 9px; padding: 7px 6px; border-radius: 8px; color: var(--mid); transition: background .15s, color .15s; }
@@ -233,7 +244,7 @@
   /* the flight view: the bar becomes this flight's own timeline; only this page changes */
   #fvOthers, #fvNow, #fvExit { display: none !important; }
   body.fv #fvOthers, body.fv #fvExit, body.fv #fvNow { display: inline-flex !important; align-items: center; gap: 6px; } body.fv #fvNow[hidden] { display: none !important; }
-  body.fv #speed, body.fv #goBtn, body.fv #liveBtn, body.fv #replayBtn, body.fv #aboutBtn, body.fv #liveInfo, body.fv #flScrubRow { display: none !important; }
+  body.fv #speed, body.fv #goBtn, body.fv #liveBtn, body.fv #replayBtn, body.fv #histBtn, body.fv #aboutBtn, body.fv #liveInfo, body.fv #flScrubRow { display: none !important; }
   #fvOthers i { width: 7px; height: 7px; border-radius: 50%; box-shadow: inset 0 0 0 1.3px currentColor; transition: background .2s; } #fvOthers.on i { background: currentColor; }
   #fvExit svg { display: block; } #fvNow { color: var(--go) !important; }
   #flLog { list-style: none; margin: 12px 0 0; padding: 9px 0 0; border-top: 1px solid var(--faint); display: grid; gap: 1px; }
@@ -260,7 +271,7 @@
     #find, #you, #people { right: 10px; left: 10px; top: 46px; width: auto; } #tourCard { width: 220px; }
     #card { left: 10px; right: 10px; top: auto; bottom: 86px; width: auto; max-height: 30vh; max-height: 30dvh; transform-origin: 50% 100%; }
     #caption { bottom: 92px; } #bar, #menu { left: 12px; right: 12px; } #bar { gap: 10px; } #tl { height: 56px; } #menu { min-height: 56px; padding-right: 98px; }
-    #goto, #about, #layers { right: 10px; bottom: 86px; max-height: 30vh; max-height: 30dvh; overflow: auto; overscroll-behavior: contain; } body.sel #caption { display: none; }
+    #hist { left: 10px; width: auto; } #goto, #about, #layers, #hist { right: 10px; bottom: 86px; max-height: 30vh; max-height: 30dvh; overflow: auto; overscroll-behavior: contain; } body.sel #caption { display: none; }
     body.menu .panel.on:not(#you):not(#people):not(#find) { opacity: 0; pointer-events: none; } /* the menu rises where the low cards sit */
     #liveInfo { font-size: 10.5px; }
   }
@@ -319,6 +330,7 @@
 <div id="about" class="panel"></div>
 <form id="goto" class="panel" autocomplete="off"><button type="button" id="gotoX" class="x" aria-label="Close"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button>
   <label>Go to (Eastern time)<input id="goWhen" type="datetime-local" min="2000-01-01T00:00" max="2099-12-31T23:59" value="2026-11-13T15:30"></label><button id="goGo" type="submit">Go</button><p id="goNote">Recorded: Nov 13, 1 PM to Nov 14, 7 PM ET. Any other time is modeled from typical schedules.</p></form>
+<div id="hist" class="panel" role="dialog" aria-label="History"><button type="button" id="histX" class="x" aria-label="Close"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button><div id="histBody"></div></div>
 <div id="layers" class="panel" role="dialog" aria-label="Layers"><button type="button" id="layersX" class="x" aria-label="Close"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button>
   <div class="k">On the ground</div><ul id="layerList"></ul><p class="lyNote">For the moment on screen. Radar, warnings and quakes come from NOAA, the National Weather Service and USGS archives, fires from NIFC. Volcano alerts are today's.</p></div>
 <div id="bar">
@@ -327,7 +339,7 @@
   <div id="liveInfo"></div>
   <button id="menuBtn" aria-expanded="false" aria-controls="menu" title="Menu"><i aria-hidden="true"></i><span>Menu</span></button>
 </div>
-<nav id="menu" aria-label="Menu"><button id="flightBtn" class="lead" title="Your flight: type a flight number, or read your boarding pass">your flight</button><button id="liveBtn" class="lead" title="The sky over the US right now">live now</button><button id="fvOthers" title="Show or hide the other planes" aria-pressed="false"><i></i>other planes</button><button id="fvNow" title="Back to now" hidden>now</button><button id="replayBtn" title="The FAA ground stop of November 13, 2026, as recorded">Nov 13 ground stop</button><button id="layersBtn" title="What the ground is doing: rain, storms, earthquakes, fires, volcanoes">layers</button><button id="goBtn" title="Go to a date and time">go to</button><button id="speed" title="Playback speed">5 min/s</button><button id="xrBtn" title="Step inside: a tabletop map, or fly your own plane" hidden>immersive</button><button id="aboutBtn">about</button><button id="fvExit" title="Back to everyone's map (Esc)" aria-label="Exit your flight"><svg width="9" height="9" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span>exit flight</span></button></nav>
+<nav id="menu" aria-label="Menu"><button id="flightBtn" class="lead" title="Your flight: type a flight number, or read your boarding pass">your flight</button><button id="liveBtn" class="lead" title="The sky over the US right now">live now</button><button id="fvOthers" title="Show or hide the other planes" aria-pressed="false"><i></i>other planes</button><button id="fvNow" title="Back to now" hidden>now</button><button id="histBtn" class="lead" title="Real ground stops and outages to watch again: the latest, 9/11, the airline outages">history</button><button id="replayBtn" title="The FAA ground stop of November 13, 2026, as recorded">Nov 13 ground stop</button><button id="layersBtn" title="What the ground is doing: rain, storms, earthquakes, fires, volcanoes">layers</button><button id="goBtn" title="Go to a date and time">go to</button><button id="speed" title="Playback speed">5 min/s</button><button id="xrBtn" title="Step inside: a tabletop map, or fly your own plane" hidden>immersive</button><button id="aboutBtn">about</button><button id="fvExit" title="Back to everyone's map (Esc)" aria-label="Exit your flight"><svg width="9" height="9" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span>exit flight</span></button></nav>
 
 <!-- everything the page needs is fetched at once, from this site, instead of one file revealing the next -->
 <script type="importmap">{ "imports": { "three": "./vendor/three/build/three.module.min.js", "three/addons/": "./vendor/three/examples/jsm/" } }</script>
@@ -508,7 +520,22 @@ const loadSchedule = () => schedP || (schedP = fetch('d/04e4d0457a/schedule.json
 const RAD = Math.PI / 180;
 function unprojectXY(x, y) { const n = (Math.sin(29.5 * RAD) + Math.sin(45.5 * RAD)) / 2, C = Math.cos(29.5 * RAD) ** 2 + 2 * n * Math.sin(29.5 * RAD), rho0 = Math.sqrt(C - 2 * n * Math.sin(37.5 * RAD)) / n, xs = x / 27.7, ys = y / 27.7, rho = Math.hypot(xs, rho0 - ys), th = Math.atan2(xs, rho0 - ys);
   return [Math.asin(clamp((C - (rho * n) ** 2) / (2 * n), -1, 1)) / RAD, -96 + th / n / RAD]; }
-function modelDay(S, t0) {
+// the rule an event puts on each scheduled flight: false (it does not fly), { t } (held at the gate, leaves at t), { cut } (ordered
+// down: it lands that many seconds after its departure, at the nearest airport), or nothing
+function evRules(EV, t0, AP, B) {
+  const { ev, m } = EV, s0 = m.t0 - t0, s1 = m.t1 - t0, al = new Set(ev.icao || []), aps = new Set(); for (const c of ev.airports || []) { const i = AP.findIndex((a) => a[0] === c); if (i >= 0) aps.add(i); }
+  const sL = m.land ? m.land - t0 : 0, rnd = (e, k) => (((e + 1) * 2654435761 + (k + 7) * 40503) >>> 0) / 4294967296;
+  // September 11: 700 aircraft were down within 4 minutes of the order, 2,800 within the hour, and the sky was clear in two and a half hours
+  const q = (f) => (f < 0.15 ? f / 0.15 * 240 : f < 0.62 ? 240 + (f - 0.15) / 0.47 * 3360 : 3600 + (f - 0.62) / 0.38 * 5400);
+  return (e, t, dur, k) => {
+    const o = B.o[e], d = B.d[e], us = o >= 0 && AP[o][7] === 'US', a3 = String(B.cs[e]).slice(0, 3);
+    if (ev.kind === 'land') { if (t >= s0) return false; const rem = t + dur - sL; return rem > 0 ? { cut: Math.max(180, (sL - t) + Math.min(rem, Math.max(200, q(clamp(rem / 16200, 0, 1))))) } : null; }
+    const hit = ev.kind === 'national' ? us : ev.kind === 'airline' ? al.has(a3) && (!aps.size || aps.has(o) || aps.has(d)) : ev.kind === 'regional' ? aps.has(o) || (us && aps.has(d)) : ev.kind === 'cancel' ? (al.size ? al.has(a3) : aps.has(o) || aps.has(d)) : false;
+    if (!hit) return null; if (m.cut) return rnd(e, k) < m.cut ? false : null;
+    return t >= s0 && t < s1 ? { t: s1 + 120 + (t - s0) * 0.45 + rnd(e, k) * 1500 } : null; // held, then released over the following while, first held first out
+  };
+}
+function modelDay(S, t0, EV) {
   const NS = 1441, ST = 60, TM = (NS - 1) * ST, box = { x0: -31, x1: 26, y0: -17, y1: 21 }, B = S.base, AP = S.airports, WP = 24;
   const routes = new Map(), wp = new Float32Array(WP * 2);
   const route = (e) => { // 24 points along the great circle, projected once per scheduled flight
@@ -522,21 +549,25 @@ function modelDay(S, t0) {
     routes.set(e, r); return r;
   };
   // every departure that is airborne at some point of the day (the schedule is by UTC time of day; take yesterday's, today's and tomorrow's copies)
-  const day0 = Math.floor(t0 / 86400) * 86400, occ = []; let dep = 0, total = 0;
+  const day0 = Math.floor(t0 / 86400) * 86400, occ = [], rule = EV ? evRules(EV, t0, AP, B) : null; let dep = 0, total = 0;
   for (let i = 0; i < S.day.b.length; i++) { dep += S.day.dep[i]; const e = S.day.b[i], dur = B.dur[e] * 10;
-    for (let k = -1; k <= 1; k++) { const t = day0 + k * 86400 + dep - t0; if (t < TM && t + dur > 0) { const s0 = Math.max(0, Math.ceil(t / ST)), s1 = Math.min(NS - 1, Math.floor((t + dur) / ST)); if (s1 > s0) { occ.push([e, t, dur, s0, s1]); total += s1 - s0 + 1; } } } }
+    for (let k = -1; k <= 1; k++) { let t = day0 + k * 86400 + dep - t0, cut = 0; if (rule) { const r = rule(e, t, dur, k); if (r === false) continue; if (r) { if (r.t != null) t = r.t; cut = r.cut || 0; } }
+      if (t < TM && t + (cut || dur) > 0) { const s0 = Math.max(0, Math.ceil(t / ST)), s1 = Math.min(NS - 1, Math.floor((t + (cut || dur)) / ST)); if (s1 > s0) { occ.push([e, t, dur, s0, s1, cut]); total += s1 - s0 + 1; } } } }
   const TX = new Float32Array(total), TY = new Float32Array(total), TZ = new Float32Array(total), fl = []; let w = 0;
-  for (const [e, t, dur, s0, s1] of occ) {
+  for (const [e, t, dur, s0, s1, cut] of occ) {
     const r = route(e), c = B.alt[e] * 200, a0 = B.a0[e] * 200, k = Math.min(1, dur * 0.92 / ((c - a0) / 36 + c / 30)), tc = (c - a0) / 36 * k, td = c / 30 * k, peak = a0 + (c - a0) * k;
+    const altAt = (tt) => (tt < tc ? a0 + (peak - a0) * smooth(0, tc, tt) : tt > dur - td ? peak * smooth(0, td, dur - tt) : peak), at = (tt) => { const f = clamp(tt / dur, 0, 1), q = f * (WP - 1), i = Math.min(WP - 2, Math.floor(q)), g = q - i; return [r[i * 2] + (r[i * 2 + 2] - r[i * 2]) * g, r[i * 2 + 1] + (r[i * 2 + 3] - r[i * 2 + 1]) * g]; };
+    // ordered down: it comes off its route over its last minutes and lands at the airport nearest to where it was
+    let dv = -1, dvx = 0, dvy = 0, tdc = 0, hc = 0; if (cut) { const [cx, cy] = at(cut); let bd = 1e9; for (let a = 0; a < AP.length; a++) { const q = (AP[a][4] - cx) ** 2 + (AP[a][5] - cy) ** 2; if (q < bd) { bd = q; dv = a; } } dvx = AP[dv][4]; dvy = AP[dv][5]; tdc = Math.min(cut * 0.7, Math.max(300, altAt(cut) / 30)); hc = altAt(cut - tdc); }
     let run0 = -1, best0 = 0, bestN = 0; const w0 = w;
     for (let s = s0; s <= s1; s++) {
-      const tt = s * ST - t, f = clamp(tt / dur, 0, 1), q = f * (WP - 1), i = Math.min(WP - 2, Math.floor(q)), g = q - i, x = r[i * 2] + (r[i * 2 + 2] - r[i * 2]) * g, y = r[i * 2 + 1] + (r[i * 2 + 3] - r[i * 2 + 1]) * g;
-      const alt = tt < tc ? a0 + (peak - a0) * smooth(0, tc, tt) : tt > dur - td ? peak * smooth(0, td, dur - tt) : peak;
+      const tt = s * ST - t; let [x, y] = at(tt), alt = altAt(tt);
+      if (cut && tt > cut - tdc) { const u = smooth(cut - tdc, cut, tt); x += (dvx - x) * u; y += (dvy - y) * u; alt = hc * (1 - u); }
       const j = w0 + s - s0; TX[j] = x; TZ[j] = -y; TY[j] = 0.02 + alt / 40000;
       const inBox = x > box.x0 && x < box.x1 && y > box.y0 && y < box.y1; // like the recordings, only what is over or near the US is drawn
       if (inBox && run0 < 0) run0 = s; if ((!inBox || s === s1) && run0 >= 0) { const end = inBox ? s : s - 1, n = end - run0 + 1; if (n > bestN) { bestN = n; best0 = run0; } run0 = -1; }
     }
-    if (bestN >= 2) { fl.push({ e, t, dur, s: best0, n: bestN, at: w0 + best0 - s0, cut: (best0 > s0 || B.o[e] < 0 ? 1 : 0) | (best0 + bestN - 1 < s1 ? 2 : 0) }); }
+    if (bestN >= 2) { fl.push({ e, t, dur: cut || dur, dv, s: best0, n: bestN, at: w0 + best0 - s0, cut: (best0 > s0 || B.o[e] < 0 ? 1 : 0) | (best0 + bestN - 1 < s1 ? 2 : 0) }); }
     w += s1 - s0 + 1;
   }
   fl.sort((a, b) => a.s - b.s); // the plane loop walks flights in order of their first sample
@@ -544,7 +575,7 @@ function modelDay(S, t0) {
   PX = new Float32Array(n); PY = new Float32Array(n); PZ = new Float32Array(n); let o = 0;
   const flights = fl.map((f) => { PX.set(TX.subarray(f.at, f.at + f.n), o); PY.set(TY.subarray(f.at, f.at + f.n), o); PZ.set(TZ.subarray(f.at, f.at + f.n), o); o += f.n;
     const land = f.t + f.dur <= TM ? Math.round(f.t + f.dur) : null;
-    return [B.cs[f.e], '', S.types[B.ty[f.e]], B.o[f.e], B.d[f.e], land != null ? 1 : 0, f.s, f.n, B.o[f.e] >= 0 ? Math.round(f.t) : null, land, f.cut]; });
+    return [B.cs[f.e], '', S.types[B.ty[f.e]], B.o[f.e], f.dv >= 0 ? f.dv : B.d[f.e], land != null ? 1 : 0, f.s, f.n, B.o[f.e] >= 0 ? Math.round(f.t) : null, land, f.cut]; });
   D = { t0, step: ST, ns: NS, box, total: n, airports: AP.map((a) => a.slice(0, 10)), flights, model: true, source: 'modeled from schedule.json (one typical day of real flights from adsb.lol, ODbL)' };
   // the parts of this day that were recorded: drawn solid on the timeline, and opened as the real thing
   REC_SEGS = [];
@@ -554,7 +585,11 @@ const recAt = (T) => REC_SEGS.find((r) => T >= r.T0 && T < r.T1);
 const recCount = (r, T) => r.w.v[clamp(Math.round((D.t0 + T - r.w.t0) / r.w.step), 0, r.w.v.length - 1)];
 const openAt = (sec) => { location.href = location.pathname + '?at=' + Math.round(sec); };
 async function load() {
-  if (MODEL) { $('loadMsg').textContent = 'modeling every flight'; modelDay(await loadSchedule(), etMidnight(AT)); ETOFF = tzOff(D.t0 + 43200); }
+  if (EVQ) { const ev = (await evLoad()).find((e) => e.id === EVQ), m = evModelOf(ev); // an event: its own day, held by its own timeline
+    if (m && (m.recorded || !MODEL)) { location.replace(evHref(ev)); await new Promise(() => {}); }
+    if (m && MODEL) EVT = { ev, m }; }
+  if (MODEL) { $('loadMsg').textContent = EVT ? 'modeling that day' : 'modeling every flight'; modelDay(await loadSchedule(), etMidnight(AT), EVT); ETOFF = tzOff(D.t0 + 43200);
+    if (EVT && !EVT.m.cut) { const m = EVT.m, a = clamp(m.t0 - D.t0, 0, (D.ns - 1) * D.step), b = clamp(m.t1 - D.t0, 0, (D.ns - 1) * D.step); EVB = { s0: a, s1: b, about: m.about, open: m.t1 - D.t0 > (D.ns - 1) * D.step, word: EVT.ev.kind === 'land' ? 'No takeoffs' : 'Held' }; } }
   else {
   const [meta, buf] = await Promise.all([
     fetch(DS ? 'd/04e4d0457a/day14.json' : 'd/04e4d0457a/flights.json').then(r => r.json()),
@@ -1377,6 +1412,24 @@ const WIN_A = [1794592800, 1794641400], WIN_B = [1794641400, 1794700800]; // 1 P
 const AT = Q.has('at') ? +Q.get('at') : NaN;
 // which sky: the shared Nov 13 recording, the Nov 14 recording, or a modeled day for any other date and time
 const DS = (() => { if ((AT >= WIN_B[0] && AT < WIN_B[1]) || Q.get('d') === 'b') return 'b'; if (AT > 946684800 && AT < 4102444800 && !(AT >= WIN_A[0] && AT < WIN_A[1])) return 'm'; return ''; })(), STORY = !DS, MODEL = DS === 'm';
+// a real event from the history list (?event=<id>&at=<its day>): a typical day of flights, held by that day's own timeline
+const EVQ = Q.get('event') || ''; let EVT = null, EVB = null, EVLIST = null, evP = null;
+const evLoad = () => evP || (evP = fetch('/d/k1/events.json').then((r) => r.json()).then((l) => (EVLIST = Array.isArray(l) ? l : [])).catch(() => (EVLIST = [])));
+// how an event is modeled: the hold's start and end from its own timeline. Where the reports give only "about" (or one end), the
+// table fills it from the event's own steps and it is shown as about; an event with no usable window is listed, not modeled.
+const evU = (y, mo, d, h, mi) => Date.UTC(y, mo - 1, d, h, mi) / 1000;
+const EV_FIX = { '2026-11-22-delta-weight-balance-outage': { t0: evU(2026, 11, 22, 11, 0) }, '2025-04-28-newark-radar-radio-outages': { t0: evU(2025, 4, 28, 17, 30), t1: evU(2025, 4, 28, 19, 30) },
+  '2022-12-21-southwest-holiday-meltdown': { cut: 0.71, day: evU(2022, 12, 26, 15, 0), note: 'Shown: December 26, the worst day, when Southwest cancelled 71% of its flights.' },
+  '2025-11-07-shutdown-flight-reductions': { cut: 0.04, day: evU(2025, 11, 7, 12, 0), note: 'Shown: November 7, the first day, with 4% of flights cut at the 40 airports.' },
+  '2017-01-29-delta-systems-outage': { t1: evU(2017, 1, 30, 2, 0), note: 'The stop lasted at least two and a half hours; its end was not reported.' },
+  '2014-09-26-chicago-center-fire': { t0: evU(2014, 9, 26, 11, 0), t1: evU(2014, 9, 26, 16, 0) }, '2013-04-16-american-airlines-reservations-outage': { t0: evU(2013, 4, 16, 18, 30) },
+  '2001-09-11-airspace-shutdown': { land: evU(2001, 9, 11, 13, 45), t1: evU(2001, 9, 12, 4, 0) } };
+function evModelOf(ev) {
+  if (!ev) return null; if (ev.recorded) return { recorded: true }; const F = EV_FIX[ev.id] || {}, t0 = F.t0 ?? ev.t0, t1 = F.t1 ?? ev.t1, cut = F.cut || 0;
+  if (!cut && !(t0 && t1 && t1 > t0)) return null;
+  return { t0: cut ? 0 : t0, t1: cut ? 0 : t1, cut, land: F.land || 0, about: !!(ev.approx || F.t0 || F.t1) && !F.land, at: Math.round(F.day || t0 - 2400), note: F.note || '' };
+}
+const evHref = (ev) => { const m = evModelOf(ev); return !m ? '' : m.recorded ? '/?replay' : `/?event=${encodeURIComponent(ev.id)}&at=${m.at}`; };
 const SOLO = !!DS || Q.has('at') || Q.has('solo') || Q.has('paused') || Q.has('t') || Q.has('og') || Q.has('shot') || Q.has('cine') || location.protocol === 'file:';
 const time = { T: 0, prev: 0, playing: true, speed: 300 };
 // the flight view (your flight, found): everything else lands, time glides to the flight, the bar becomes its timeline. Local to this
@@ -1408,7 +1461,7 @@ const allZoom = () => Math.min(1, camera.right / ALL.w, camera.top / ALL.h);
 function wide() { clearSel(); const atHome = Math.abs(camera.zoom - 1) < 0.05 && controls.target.distanceTo(HOME.target) < 0.5; if (atHome) flyTo(ALL.x, ALL.z, allZoom(), true); else flyTo(HOME.target.x, HOME.target.z, 1, true); }
 
 // ---------- panels: one open at a time; each flies open from the cursor and the cargo plane does it for everyone ----------
-const POPS = ['find', 'you', 'people', 'about', 'goto', 'layers'], TRIG = { find: 'findBtn', you: 'me', people: 'here', about: 'aboutBtn', goto: 'goBtn', layers: 'layersBtn' };
+const POPS = ['find', 'you', 'people', 'about', 'goto', 'layers', 'hist'], TRIG = { find: 'findBtn', you: 'me', people: 'here', about: 'aboutBtn', goto: 'goBtn', layers: 'layersBtn', hist: 'histBtn' };
 const ptr = { x: -99, y: -99, in: false, ui: 'off', u: 0, v: 0, el: null, sent: 0, last: '' };
 const isOpen = (id) => $(id).classList.contains('on');
 function openPop(id) {
@@ -1420,6 +1473,7 @@ function openPop(id) {
   if (id === 'find') { $('q').focus(); $('q').select(); runSearch(); }
   if (id === 'you') { $('meIn').value = myName; setTimeout(() => { $('meIn').focus(); $('meIn').select(); }, 30); }
   if (id === 'people') renderPeople();
+  if (id === 'hist') { histRender(EVT ? EVT.ev.id : ''); evLoad().then(() => { if (isOpen('hist') && !$('histBody').dataset.id) histRender(EVT ? EVT.ev.id : ''); }); }
   if (id === 'goto') { $('goNote').className = ''; $('goNote').textContent = 'Recorded: Nov 13, 1 PM to Nov 14, 7 PM ET. Any other date and time is modeled from typical schedules.'; }
 }
 function closePop(id, byHand) {
@@ -1430,7 +1484,27 @@ function closePop(id, byHand) {
 const closePops = () => { for (const p of POPS) closePop(p); };
 const togglePop = (id) => (isOpen(id) ? closePop(id, true) : openPop(id));
 $('findBtn').onclick = () => togglePop('find'); $('me').onclick = () => togglePop('you'); $('here').onclick = () => togglePop('people');
-$('aboutBtn').onclick = () => togglePop('about'); $('goBtn').onclick = () => togglePop('goto');
+$('aboutBtn').onclick = () => togglePop('about'); $('goBtn').onclick = () => togglePop('goto'); $('histBtn').onclick = () => togglePop('hist'); $('histX').onclick = () => closePop('hist', true);
+// ---------- history: real ground stops and outages. One is recorded; the others are modeled, and say so
+const evDate = (ev) => new Date(ev.date + 'T12:00:00Z').toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric', year: 'numeric' });
+const evWho = (ev) => (ev.kind === 'national' ? 'every US departure' : ev.kind === 'land' ? 'every aircraft in US airspace' : ev.airlines && ev.airlines.length ? ev.airlines.slice(0, 2).join(', ') + (ev.airlines.length > 2 ? ' and others' : '') : (ev.airports || []).slice(0, 4).join(', ') + ((ev.airports || []).length > 4 ? ' and others' : ''));
+function histRender(id) {
+  const B = $('histBody'), L = EVLIST, ev = id && L ? L.find((e) => e.id === id) : null; let h = '';
+  if (!L) h = '<div class="k">History</div><p class="hNote">Loading the list.</p>';
+  else if (!ev) h = `<div class="k">History</div><p class="hNote">Real ground stops and outages, newest first. November 13, 2026 is recorded minute by minute. The others are modeled: a typical day of flights, held by that day's real timeline.</p><ul id="histList">${L.map((e) => { const m = evModelOf(e); return `<li><button type="button" data-ev="${esc(e.id)}"><b>${esc(e.title)}</b><span>${esc(evDate(e))} · ${esc(evWho(e))} · <i>${m ? (m.recorded ? 'recorded' : 'modeled') : 'timeline only'}</i></span></button></li>`; }).join('')}</ul>`;
+  else { const m = evModelOf(ev), here = EVT && EVT.ev.id === ev.id, hereRec = !!m && m.recorded && STORY && !LIVE.on, D0 = here ? D.t0 : 0;
+    const when = (q) => (q.day ? new Date(q.t * 1000).toLocaleDateString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric' }) : (q.approx ? '~' : '') + fmtET.format(q.t * 1000));
+    h = `<button type="button" class="hBack" data-ev="">‹ all events</button><h3>${esc(ev.title)}</h3><div class="hDate">${esc(evDate(ev))} · ${esc(evWho(ev))}</div><p class="hSum">${esc(ev.summary)}</p>`;
+    if (m && !here && !hereRec) h += `<button type="button" class="hGo" data-go="${esc(evHref(ev))}">${m.recorded ? 'watch the recording' : 'watch it, modeled'}</button>`;
+    if (ev.steps && ev.steps.length) h += `<div class="hK">Timeline · Eastern time</div><ol>${ev.steps.map((q) => { const T = q.t - D0, can = here && !q.day && T >= 0 && T <= TMAX; return `<li${can ? ` class="seek" data-t="${Math.round(T)}"` : ''}><time>${esc(when(q))}</time><span>${esc(q.text)}</span></li>`; }).join('')}</ol>`;
+    if (ev.numbers && ev.numbers.length) h += `<div class="hK">In numbers</div><dl>${ev.numbers.map((n) => `<div><dt>${esc(n.label)}</dt><dd>${esc(n.value)}</dd></div>`).join('')}</dl>`;
+    if (ev.cause) h += `<div class="hK">Cause</div><div>${esc(ev.cause)}</div>`;
+    if (ev.sources && ev.sources.length) h += `<div class="hK">Sources</div><div class="hSrc">${ev.sources.map((q) => (/^https:\/\//.test(q.url || '') ? `<a href="${esc(q.url)}" target="_blank" rel="noopener noreferrer">${esc(q.name)}</a>` : esc(q.name))).join(' · ')}</div>`;
+    h += `<p class="hFine">${m && m.recorded ? 'Recorded: every plane is a real flight on that afternoon (adsb.lol, ODbL).' : m ? `Modeled, not recorded: a typical day of flights from 2026, held by this event's timeline. ${m.land ? 'Each aircraft in the air lands at the airport nearest to it, at the pace the FAA recorded.' : m.cut ? '' : 'Held flights leave after the stop lifts.'} ${esc(m.note)}${m.about ? ' Times marked ~ are approximate in the reports.' : ''}` : 'Its start or end was not reported precisely enough to model, so this one is its timeline only.'}</p>`; }
+  B.dataset.id = L ? '1' : ''; B.innerHTML = h; $('hist').scrollTop = 0;
+}
+$('hist').addEventListener('click', (e) => { const b = e.target.closest('[data-ev],[data-go],[data-t]'); if (!b) return; fx('press');
+  if (b.dataset.go != null) { location.href = b.dataset.go; return; } if (b.dataset.t != null) { seek(+b.dataset.t); return; } histRender(b.dataset.ev); });
 // the menu: the timeline sinks away and the options rise in its place; picking one brings the timeline back
 const menuOpen = () => document.body.classList.contains('menu');
 function setMenu(on) {
@@ -1738,8 +1812,8 @@ function tlBuild(W, H, dpr) {
   const top = TLG.top, base = H - TLG.bot, Y = (c) => base - c / maxAir * (base - top), X = (T) => tlX(T, W);
   const curve = (g) => { g.beginPath(); g.moveTo(0, Y(cnt[0])); for (let s = 1; s < D.ns - 1; s++) g.lineTo(X(s * STEP), Y(cnt[s])); };
   const [bc, g] = mk();
-  if (STORY) { // the exclusion: no departures allowed from the stop to the lift
-    const x0 = X(STOP_T), x1 = X(LIFT_T);
+  if (STORY || EVB) { // the exclusion: no departures allowed from the stop to the lift
+    const x0 = X(STORY ? STOP_T : EVB.s0), x1 = X(STORY ? LIFT_T : EVB.s1);
     g.fillStyle = `rgba(${STOPRGB},.06)`; g.fillRect(x0, top - 6, x1 - x0, base - top + 6);
     g.save(); g.beginPath(); g.rect(x0, top - 6, x1 - x0, base - top + 6); g.clip(); g.strokeStyle = `rgba(${STOPRGB},.2)`; g.lineWidth = 1;
     for (let x = x0 - (base - top); x < x1 + 10; x += 5) { g.beginPath(); g.moveTo(x, base); g.lineTo(x + (base - top) + 6, top - 6); g.stroke(); } g.restore();
@@ -1755,7 +1829,7 @@ function tlBuild(W, H, dpr) {
       if (x1 - x0 > 60) { g.fillStyle = `rgba(${INKRGB},.6)`; g.fillText('recorded', (x0 + x1) / 2, 9); } }
     let gs = 0, ge = TMAX, best = -1; const edges = [0, ...REC_SEGS.flatMap((r) => [r.T0, r.T1]), TMAX];
     for (let i = 0; i < edges.length; i += 2) if (edges[i + 1] - edges[i] > best) { best = edges[i + 1] - edges[i]; gs = edges[i]; ge = edges[i + 1]; }
-    TLM = { x0: X(gs), x1: X(ge), label: 'modeled from typical schedules' };
+    TLM = EVB ? null : { x0: X(gs), x1: X(ge), label: 'modeled from typical schedules' };
   }
   g.fillStyle = `rgba(${INKRGB},.14)`; g.fillRect(0, base, W, 1);
   g.font = '500 9.5px ui-sans-serif, system-ui, sans-serif'; g.textBaseline = 'alphabetic';
@@ -1780,10 +1854,11 @@ function drawTimeline() {
   // labels across the top: the playhead's time, and the ground stop with its start and end when there is room
   g.font = '600 10px ui-sans-serif, system-ui, sans-serif'; g.textBaseline = 'alphabetic';
   const now = ET(T), nw = g.measureText(now).width, nx = clamp(px, nw / 2 + 1, W - nw / 2 - 1);
-  if (STORY) { const x0 = tlX(STOP_T, W), x1 = tlX(LIFT_T, W), label = `Ground stop ${ET(STOP_T).replace(' PM', '')} – ${ET(LIFT_T)}`; g.font = '600 9.5px ui-sans-serif, system-ui, sans-serif';
+  if (STORY || EVB) { const x0 = tlX(STORY ? STOP_T : EVB.s0, W), x1 = tlX(STORY ? LIFT_T : EVB.s1, W); g.font = '600 9.5px ui-sans-serif, system-ui, sans-serif';
+    let label = STORY ? `Ground stop ${ET(STOP_T).replace(' PM', '')} – ${ET(LIFT_T)}` : `${EVB.word} ${EVB.about ? 'about ' : ''}${ET(EVB.s0)}${EVB.open ? ' on' : ' – ' + ET(EVB.s1)}`; if (!STORY && g.measureText(label).width > W * 0.6) label = EVB.word;
     const lw = g.measureText(label).width, lx = clamp((x0 + x1) / 2, lw / 2 + 2, W - lw / 2 - 2);
     if (Math.abs(lx - nx) > (lw + nw) / 2 + 8 && !(tlHover && Math.abs(tlX(tlHover.T, W) - lx) < lw / 2 + 80)) { g.fillStyle = `rgb(${STOPRGB})`; g.textAlign = 'center'; g.fillText(label, lx, 9); }
-    const ly = Y(LOW[1]), lxx = tlX(LOW[0], W); g.fillStyle = `rgb(${STOPRGB})`; g.beginPath(); g.arc(lxx, ly, 2, 0, 7); g.fill(); }
+    if (STORY) { const ly = Y(LOW[1]), lxx = tlX(LOW[0], W); g.fillStyle = `rgb(${STOPRGB})`; g.beginPath(); g.arc(lxx, ly, 2, 0, 7); g.fill(); } }
   if (TLM) { g.font = '500 9.5px ui-sans-serif, system-ui, sans-serif'; const lw = g.measureText(TLM.label).width, a = TLM.x0 + lw / 2 + 2, b = TLM.x1 - lw / 2 - 2; // in the modeled stretch, wherever the playhead is not
     const lx = b < a ? null : [(a + b) / 2, a, b].find((x) => Math.abs(x - nx) > (lw + nw) / 2 + 8 && !(tlHover && Math.abs(tlX(tlHover.T, W) - x) < lw / 2 + 80));
     if (lx != null) { g.fillStyle = `rgba(${INKRGB},.5)`; g.textAlign = 'center'; g.fillText(TLM.label, lx, 9); } }
@@ -3701,7 +3776,7 @@ load().then(() => {
   if (Q.has('at')) START_T = clamp(+Q.get('at') - D.t0, 0, TMAX - 1);
   if (Q.has('t')) { let [h, m] = Q.get('t').split(':').map(Number); if (h < 13) h += 24; START_T = clamp(at(h, m || 0), 0, TMAX - 1); }
   const inAir = (T) => cnt[clamp(Math.round(T / STEP), 0, D.ns - 2)];
-  BEATS = !STORY ? [] : [
+  BEATS = EVT ? EVT.ev.steps.filter((q) => !q.day && q.t >= D.t0 + 30 && q.t <= D.t0 + TMAX).map((q) => [q.t - D.t0, `<b>${q.approx ? 'About ' : ''}${ET(q.t - D.t0)} ET.</b> ${esc(q.text)}`]) : !STORY ? [] : [
     [60, `Friday afternoon. <b>${inAir(60).toLocaleString()}</b> flights in the air. Every airport burns with its traffic.`],
     [STOP_T, `<b>${ET(STOP_T)}.</b> Communications fail at air traffic control. The FAA stops every departure in the country.`],
     [STOP_T + 1500, `Nothing new takes off. The candles burn down as the last flights come in.`],
@@ -3721,7 +3796,7 @@ load().then(() => {
     <p><b>The flights.</b> ${F.toLocaleString()} real flights with airline-style callsigns that landed at, or were heading for, a US airport. Positions are the planes' own ADS-B broadcasts, collected by volunteers at <a href="https://adsb.lol" target="_blank" rel="noopener">adsb.lol</a> (ODbL), sampled once a minute. US takeoffs in the data fall below a tenth of the early-afternoon rate from ${ET(QUIET[0])} to ${ET(QUIET[1])}; a trickle still leaves (likely exempt flights such as cargo and medical). The sky never fully empties: the low is ${LOW[1].toLocaleString()} flights at ${ET(LOW[0])}.</p>
     <p><b>Limits.</b> Coverage has gaps over oceans and at small airports; a few origins and landings are missing, and some flights are lost mid-air. Airports and runways from <a href="https://github.com/davidmegginson/ourairports-data" target="_blank" rel="noopener">OurAirports</a>, outline from the US Census Bureau.</p>`;
   $('aboutX').onclick = () => closePop('about', true);
-  if (SOLO) net.clock = { playing: !Q.has('paused'), T: START_T, speed: 300, at: sNow(), set: 0 };
+  if (SOLO) net.clock = { playing: !Q.has('paused'), T: START_T, speed: EVT ? 120 : 300, at: sNow(), set: 0 };
   syncButtons(); time.T = clockT(); time.prev = time.T;
   for (let i = 0; i < apList.length; i++) cH[i] = traffic(apList[i], time.T) / TRMAX; // start lit at the right height
   ready = true; drawTimeline();
@@ -3773,10 +3848,12 @@ load().then(() => {
     runwayPixels() { if (!runways) return { on: 0, off: 0, diff: 0 }; const ctx = renderer.getContext(), w = ctx.drawingBufferWidth, h = ctx.drawingBufferHeight, buf = new Uint8Array(w * h * 4);
       const count = () => { renderer.render(scene, camera); ctx.readPixels(0, 0, w, h, ctx.RGBA, ctx.UNSIGNED_BYTE, buf); let n = 0; for (let i = 0; i < buf.length; i += 8) { const r = buf[i], g = buf[i + 1], b = buf[i + 2]; if (Math.max(r, g, b) - Math.min(r, g, b) < 16 && r > 50 && r < 225) n++; } return n; };
       const v = runways.visible; runways.visible = true; const on = count(); runways.visible = false; const off = count(); runways.visible = v; renderer.render(scene, camera); return { on, off, diff: on - off }; } };
+  if (EVT) { document.body.classList.add('ev'); const ev = EVT.ev; $('liveInfo').innerHTML = `<a href="#" data-hist="1"><b>${esc(ev.title)}</b></a> · ${esc(evDate(ev))} · modeled`;
+    $('liveInfo').addEventListener('click', (e) => { if (e.target.closest('[data-hist]')) { e.preventDefault(); openPop('hist'); } }); }
   $('fade').classList.add('gone');
   connect();
   // the sky right now is what the page opens on; the recorded afternoon, a modeled day, the film and the share image ask for themselves
-  if (Q.has('live') || !(DS || ['replay', 'at', 't', 'paused', 'og', 'shot', 'cine', 'd', 'solo', 'qa'].some((k) => Q.has(k)))) setLive(true); else setTimeout(livePrefetch, 2500);
+  if (Q.has('live') || !(DS || ['replay', 'at', 'event', 't', 'paused', 'og', 'shot', 'cine', 'd', 'solo', 'qa'].some((k) => Q.has(k)))) setLive(true); else setTimeout(livePrefetch, 2500);
   if (tourOK && (!Q.has('qa') || Q.has('tour')) && !store.get('grounded.tour')) setTimeout(startTour, 1400); // first visit; test pages only when they ask for it
 }).catch((err) => { console.error(err); $('loadMsg').textContent = 'could not load the flight data'; });
 </script>
