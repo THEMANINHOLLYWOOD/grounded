@@ -270,7 +270,7 @@
   body.fv #flight { padding: 12px 14px 10px; max-height: min(62vh, 520px); overscroll-behavior: contain; } body.fv .flHead { padding-right: 22px; flex-wrap: wrap; row-gap: 2px; }
   /* map, film or the view from the plane: one small switch, only while a flight is open */
   #views { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 7; display: none; padding: 3px; border-radius: 16px; background: var(--panel); box-shadow: var(--shadow); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); font-size: 11.5px; }
-  body.fv.fvready #views { display: flex; gap: 1px; } body.nolab #views, body.nolab #flCabin, body.nolab #landK, body.nolab #landList { display: none !important; } #views button { padding: 5px 11px; border-radius: 13px; color: var(--mid); transition: background .2s, color .2s; } #views button.on { background: var(--ink); color: #fff; font-weight: 600; }
+  body.fv.fvready #views { display: flex; gap: 1px; } body.nolab #flCabin, body.nolab #landK, body.nolab #landList { display: none !important; } #views button { padding: 5px 11px; border-radius: 13px; color: var(--mid); transition: background .2s, color .2s; } #views button.on { background: var(--ink); color: #fff; font-weight: 600; }
   @media (max-width: 640px) { #views { top: 54px; } } @media (pointer: coarse) { #views button { padding: 8px 13px; } }
   body.cine #cursors, body.cine #tip, body.cine #card, body.cine #caption, body.rec #views { display: none !important; } body.cine canvas { cursor: default; }
   #flInfo { margin-top: 10px; font-size: 11.5px; line-height: 1.5; color: var(--mid); } #flInfo:empty { display: none; } #flInfo .iK { margin: 12px 0 4px; font-size: 9.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); } #flInfo .iK:first-child { margin-top: 0; }
@@ -3052,7 +3052,7 @@ function jrBuild() {
 }
 let jrGlass = null, jrShadow = null;
 // on the map your plane is never a speck: at least about 30 pixels long, a little more as you zoom in
-const heroSize = () => { const b = planeSize() * 1.9; if (XR.on || CINE.on || REC.on || cine) return b; const z = camera.zoom, px = Math.min(64, 30 * Math.pow(Math.max(1, z), 0.25)); return Math.max(b, px * (camera.top - camera.bottom) / z / innerHeight); };
+const heroSize = () => { const b = planeSize() * 1.9; if (CINE.on && !REC.on) return b * (CINE.shot === 'wide' ? 3.2 : 1); if (XR.on || REC.on || cine) return b; const z = camera.zoom, px = Math.min(64, 30 * Math.pow(Math.max(1, z), 0.25)); return Math.max(b, px * (camera.top - camera.bottom) / z / innerHeight); };
 function glassOf(P) { // an even strip along the path (about every 6 km), two vertices a step: each knows its neighbours, so the shader can widen it on screen
   const sMax = P[P.length - 1].s || 1, n = clamp(Math.round(sMax / 6), 48, 900), c = new Float32Array(n * 3); let j = 0;
   for (let i = 0; i < n; i++) { const sw = sMax * i / (n - 1); while (j < P.length - 2 && P[j + 1].s < sw) j++; const A = P[j], B = P[j + 1], k = clamp((sw - A.s) / ((B.s - A.s) || 1), 0, 1); c[i * 3] = lerp(A.x, B.x, k); c[i * 3 + 1] = lerp(A.y, B.y, k); c[i * 3 + 2] = lerp(A.z, B.z, k); }
@@ -3763,26 +3763,36 @@ const REC = { on: false, t0: 0, ms: 6000, c: null, zoom: 1, saved: null };
 // driving game's cinematic mode): a wide establishing shot of the route, a chase from behind, a tracking shot off the wing, one from
 // ahead looking back, one straight down, a pass close by, and the view from the plane itself. Each runs a few seconds on a slow
 // move, then cuts. The plane is where it really is (live) or where the bar puts it; the camera does the moving.
-const CINE = { on: false, hold: '', cam: new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.004, 400), i: -1, shot: '', t0: 0, dur: 1, side: 1, list: ['wide', 'chase', 'wing', 'lead', 'top', 'pass', 'pov'] };
-const CINE_SEC = { wide: 4.4, chase: 5.6, wing: 5.2, lead: 4.6, top: 4.4, pass: 4.6, pov: 7 }, REC_SHOTS = [['wide', 0.2], ['chase', 0.5], ['wing', 0.75], ['pass', 1]];
+const CINE = { on: false, hold: '', cam: new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.004, 400), i: -1, shot: '', t0: 0, dur: 1, side: 1, auto: false, list: ['chase', 'wing', 'orbit', 'top', 'low', 'lead', 'pass', 'wide'], ground: ['orbit', 'wing', 'lead', 'top'] };
+const CINE_SEC = { wide: 3.8, chase: 5.6, wing: 5.2, orbit: 6.4, low: 4.6, lead: 4.6, top: 4.4, pass: 4.6, pov: 7 }, REC_SHOTS = [['wide', 0.2], ['chase', 0.5], ['wing', 0.75], ['pass', 1]];
 const _cd = new THREE.Vector3(), _cr = new THREE.Vector3(), _ca = new THREE.Vector3(), _cb = new THREE.Vector3();
+// CINE-SHOT-BEGIN
+// One frame of one shot: where the camera stands and what it looks at, around a plane at p flying along (dx, dz) and S long. u runs
+// 0 to 1 over the shot; sd (1 or -1) is the side it is filmed from. Distances are in plane lengths, so every shot holds at any zoom.
+function cineShot(shot, p, dx, dz, S, u, sd, t, P, asp, pos, tgt) {
+  const e = u * u * (3 - 2 * u), put = (v, f, sv, h) => v.set(p.x + (dx * f - dz * sv) * S, Math.max(0.03, p.y + h * S), p.z + (dz * f + dx * sv) * S); let fov = 45, roll = 0, down = false;
+  if (shot === 'chase') { put(pos, -4.5 + 1.3 * e, 0.9 * sd * (1 - e), 1.4 + 0.3 * e); put(tgt, 3, 0, 0.1); fov = 44; }                    // behind and above, closing in
+  else if (shot === 'wing') { put(pos, -1.9 + 3.4 * u, 4.6 * sd, 0.7); put(tgt, 0.4, 0, 0); fov = 31; }                                  // alongside, sliding from tail to nose
+  else if (shot === 'orbit') { const a = Math.PI + (0.2 + 0.55 * u) * Math.PI * sd; put(pos, Math.cos(a) * 5, Math.sin(a) * 5, 1.25 - 0.55 * e); put(tgt, 0, 0, 0.05); fov = 36; } // a slow turn around it, sinking to wing height
+  else if (shot === 'low') { put(pos, 3.4 - 1.8 * u, 2.1 * sd, -1.35); put(tgt, -0.1, 0, 0.2); fov = 44; roll = 0.07 * sd; }               // from under its nose, looking up as it comes over
+  else if (shot === 'lead') { put(pos, 4.1 + 1.0 * u, 1.7 * sd, 0.95 - 0.25 * u); put(tgt, 0, 0, 0.1); fov = 37; }                        // ahead of it, backing away
+  else if (shot === 'pass') { put(pos, 6.2 - 12.4 * u, 2.4 * sd, -0.6); put(tgt, 0, 0, 0); fov = 40; }                                   // it flies past a camera that stays where it is
+  else if (shot === 'top') { put(pos, -0.2, 0, 10 - 2.2 * e); put(tgt, 0.5 * u, 0, 0); roll = (0.5 - u) * 0.6 * sd; fov = 30; down = true; } // straight down, turning slowly
+  else if (shot === 'pov') { put(pos, -0.6, 0, 0.44); put(tgt, 6, 0, -0.55); fov = 74; pos.y += (Math.sin(t * 9.3) * 0.004 + Math.sin(t * 1.27) * 0.014) * S; roll = Math.sin(t * 0.71) * 0.014 + Math.sin(t * 0.23) * 0.01; }
+  else { const a = P[0], b = P[P.length - 1], cx = (a.x + b.x) / 2, cz = (a.z + b.z) / 2, span = Math.max(3, Math.hypot(b.x - a.x, b.z - a.z)), nx = -(b.z - a.z) / span, nz = (b.x - a.x) / span, far = asp < 1 ? 1.25 : 0.8; // the whole route, from high on one side
+    pos.set(cx + nx * span * far * sd, span * far * 0.8, cz + nz * span * far * sd); pos.x += (p.x - pos.x) * 0.14 * e; pos.y += (p.y - pos.y) * 0.14 * e; pos.z += (p.z - pos.z) * 0.14 * e; tgt.set(cx + (p.x - cx) * (0.3 + 0.3 * e), 0.25, cz + (p.z - cz) * (0.3 + 0.3 * e)); fov = 38; }
+  if (asp < 1 && shot !== 'pov' && shot !== 'wide') fov = Math.min(70, fov * 1.45); // a tall screen: wider, so the plane and its trail stay in frame
+  return { fov, roll, down };
+}
+// CINE-SHOT-END
 function cineFrame(now) {
   const p = REC.on ? recPose() : jrPose(); if (!p || !JR.pts) return false;
   const C = CINE; let u;
   if (REC.on) { const q = clamp((now - REC.t0) / REC.ms, 0, 0.9999); let a = 0, k = 0; while (q >= REC_SHOTS[k][1]) { a = REC_SHOTS[k][1]; k++; } C.shot = REC_SHOTS[k][0]; C.side = k % 2 ? -1 : 1; u = (q - a) / (REC_SHOTS[k][1] - a); }
-  else { if (!C.shot || (!C.hold && now - C.t0 > C.dur)) { C.i++; C.shot = C.hold || C.list[C.i % C.list.length]; C.t0 = now; C.dur = (CINE_SEC[C.shot] || 5) * 1000; C.side = C.i % 2 ? -1 : 1; } u = C.hold ? 0.5 : clamp((now - C.t0) / C.dur, 0, 1); }
-  const L = Math.hypot(p.dx, p.dz) || 1, dx = p.dx / L, dz = p.dz / L, e = u * u * (3 - 2 * u), S = planeSize() * 1.9, sd = C.side, t = now / 1000, cam = C.cam, pos = cam.position;
-  const put = (v, f, sv, h) => v.set(p.x + (dx * f - dz * sv) * S, Math.max(0.03, p.y + h * S), p.z + (dz * f + dx * sv) * S); let fov = 45, roll = 0, down = false;
-  if (C.shot === 'chase') { put(pos, -5.8 + 1.5 * e, 1.0 * sd * (1 - e), 1.7 + 0.35 * e); put(_ca, 3, 0, 0.1); fov = 44; }
-  else if (C.shot === 'wing') { put(pos, -1.9 + 3.4 * u, 4.6 * sd, 0.7); put(_ca, 0.4, 0, 0); fov = 31; }
-  else if (C.shot === 'lead') { put(pos, 5.4 + 1.2 * u, 2.0 * sd, 1.15 - 0.3 * u); put(_ca, 0, 0, 0.1); fov = 37; }
-  else if (C.shot === 'pass') { put(pos, 6.2 - 12.4 * u, 2.4 * sd, -0.6); put(_ca, 0, 0, 0); fov = 40; }
-  else if (C.shot === 'top') { put(pos, -0.2, 0, 10 - 2.2 * e); put(_ca, 0.5 * u, 0, 0); roll = (0.5 - u) * 0.6 * sd; fov = 30; down = true; }
-  else if (C.shot === 'pov') { put(pos, -0.66, 0, 0.5); put(_ca, 6, 0, -0.9); fov = 74; pos.y += (Math.sin(t * 9.3) * 0.004 + Math.sin(t * 1.27) * 0.014) * S; roll = Math.sin(t * 0.71) * 0.014 + Math.sin(t * 0.23) * 0.01; }
-  else { const P = JR.pts, a = P[0], b = P[P.length - 1], cx = (a.x + b.x) / 2, cz = (a.z + b.z) / 2, span = Math.max(3, Math.hypot(b.x - a.x, b.z - a.z)), nx = -(b.z - a.z) / span, nz = (b.x - a.x) / span, asp = innerWidth / innerHeight, far = asp < 1 ? 1.25 : 0.8; // the whole route, from high on one side
-    pos.set(cx + nx * span * far * sd, span * far * 0.8, cz + nz * span * far * sd).lerp(_cb.set(p.x, p.y, p.z), 0.14 * e); _ca.set(lerp(cx, p.x, 0.3 + 0.3 * e), 0.25, lerp(cz, p.z, 0.3 + 0.3 * e)); fov = 38; }
-  if (innerWidth < innerHeight && C.shot !== 'pov' && C.shot !== 'wide') fov = Math.min(70, fov * 1.45); // a tall screen: wider, so the plane and its strip stay in frame
-  const asp = innerWidth / innerHeight; if (cam.fov !== fov || cam.aspect !== asp) { cam.fov = fov; cam.aspect = asp; cam.updateProjectionMatrix(); }
+  else { if (!C.shot || (!C.hold && now - C.t0 > C.dur)) { C.i++; { const l = p.y < 0.06 ? C.ground : C.list; C.shot = C.hold || l[C.i % l.length]; } C.t0 = now; C.dur = (CINE_SEC[C.shot] || 5) * 1000; C.side = C.i % 2 ? -1 : 1; } u = C.hold ? 0.5 : clamp((now - C.t0) / C.dur, 0, 1); }
+  const L = Math.hypot(p.dx, p.dz) || 1, dx = p.dx / L, dz = p.dz / L, S = planeSize() * 1.9, t = now / 1000, cam = C.cam, asp = innerWidth / innerHeight;
+  let { fov, roll, down } = cineShot(C.shot, p, dx, dz, S, u, C.side, t, JR.pts, asp, cam.position, _ca);
+  if (cam.fov !== fov || cam.aspect !== asp) { cam.fov = fov; cam.aspect = asp; cam.updateProjectionMatrix(); }
   if (down) cam.up.set(dx * Math.cos(roll) - dz * Math.sin(roll), 0, dz * Math.cos(roll) + dx * Math.sin(roll)); else cam.up.set(-dz * Math.sin(roll), Math.cos(roll), dx * Math.sin(roll));
   cam.lookAt(_ca); return true;
 }
@@ -3793,7 +3803,7 @@ function setView(v) {
   if (on) { clearSel(); closePops(); } else if (FV.on && JR.pts) { FV.follow = !!JR.live && JR.scrub == null; }
 }
 $('views').addEventListener('click', (e) => { const b = e.target.closest('button[data-v]'); if (!b) return; fx('press'); setView(b.dataset.v); });
-let autoPov = false; // a shared link opened while its plane is in the air starts with the view from the plane
+let autoPov = false; // a shared link for today's flight opens as a film of it, in the air or waiting at its gate
 function recPose() { const p = clamp((performance.now() - REC.t0) / REC.ms, 0, 1), q = smooth(0, 1, p) * 0.04 + p * 0.96; jrFade = smooth(0, 0.07, p) * smooth(1, 0.93, p); const P = JR.pts, t = lerp(P[0].t, P[P.length - 1].t, q), a = jrAt(t); if (a && a.dx == null) { const i = Math.min(P.length - 2, a.i); a.dx = P[i + 1].x - P[i].x; a.dz = P[i + 1].z - P[i].z; } return a; }
 function recCamera() { // the video is filmed by the cinematic camera; the map camera only sets the scale things are drawn at
   if (camera.zoom !== REC.zoom) { camera.zoom = REC.zoom; camera.updateProjectionMatrix(); }
@@ -3867,7 +3877,7 @@ function fvEnter(fast) {
 function fvFocus(goal) {
   if (XR.on) return;
   const inAir = !JR.noTime && goal > JR.t0 && goal < JR.t1;
-  if (!inAir) { jrFrame(); FV.autoplay = true; autoPov = false; return; }
+  if (!inAir) { jrFrame(); FV.autoplay = !(autoPov && FV.goalNow); if (!FV.goalNow) autoPov = false; return; } // (another day: a quick preview of the trip instead)
   const p = JR.live && Date.now() - JR.seenAt < 5 * 60000 ? jrPose() : jrAt(goal); if (!p) { jrFrame(); return; }
   const f = jrFrameFit(JR.pts); JR.frameRect = f.rect;
   flyTo(p.x, p.z, clamp(Math.max(f.zoom * 1.6, 3), 0.2, 8), true); FV.follow = true;
@@ -3904,7 +3914,7 @@ function stepFV(dt) {
   if (FV.backAt && now > FV.backAt) { FV.backAt = 0; if (!FV.playing && !fvDrag && FV.phase === 'view') { JR.scrub = FV.goalNow || JR.noTime ? null : 0; fvTlKey = ''; } }
   // the rest of the sky at the flight's moment, when the loaded day has that moment (on this page only)
   if (JR.pts && D && !LIVE.on) { const tw = fvShownT() / 1000 - D.t0; FV.worldT = tw >= 0 && tw < TMAX ? tw : MODEL ? clamp(((tw % 86400) + 86400) % 86400, 0, TMAX - 1) : null; } else FV.worldT = null;
-  if (autoPov && FV.phase === 'view' && JR.live && JR.scrub == null && !FV.playing && !CINE.on && !XR.on && now - FV.ps > 900) { autoPov = false; setView('pov'); toast('The view from the plane. Tap the map to take the camera back.'); }
+  if (autoPov && FV.phase === 'view' && JR.pts && (JR.live || FV.goalNow) && JR.scrub == null && !FV.playing && !fvDrag && !CINE.on && !XR.on && !isOpen('find') && now - FV.ps > 1400) { autoPov = false; setView('film'); CINE.auto = true; toast('Tap anywhere to take the camera back'); }
   const nb = $('fvNow'), showNow = FV.phase === 'view' && !!JR.pts && JR.scrub != null && !JR.noTime && !FV.playing && Math.abs(Date.now() - (JR.t0 + JR.t1) / 2) < (JR.t1 - JR.t0) / 2 + 6 * 3600000; if (nb.hidden === showNow) nb.hidden = !showNow;
 }
 
@@ -4159,7 +4169,7 @@ load().then(() => {
   for (let i = 0; i < apList.length; i++) cH[i] = traffic(apList[i], time.T) / TRMAX; // start lit at the right height
   ready = true; drawTimeline();
   { const link = /^\/f\//.test(location.pathname), plan = /^\/t\/[\w-]{16,40}$/.test(location.pathname), trip = link && Q.has('trip');
-    autoPov = LAB && (link || plan) && !trip && !calmMotion && !['og', 'shot', 'cine', 'paused', 'at', 't', 'replay', 'qa', 'map'].some((k) => Q.has(k));
+    autoPov = !NOGL && (link || plan) && !trip && !calmMotion && !['og', 'shot', 'cine', 'paused', 'at', 't', 'replay', 'qa', 'map'].some((k) => Q.has(k));
     if (plan) shReady.then(() => (PLN.boot ? PLN.boot() : false)).catch(() => false).then((ok) => { if (!ok && !LOG.list.length) logLoad().catch(() => {}); }); // a live link: the plan it names, not the flights kept here
     else { if (!trip) logLoad().then(() => { if (!link) autoLive(); }).catch(() => {}); flFromPath(); } }
   if (cine) {
