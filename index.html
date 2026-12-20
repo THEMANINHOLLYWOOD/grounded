@@ -3159,8 +3159,8 @@ function flStatus() {
   if (!JR.on) return;
   const now = Date.now(), r = JR.route; let st = '';
   // today's flight, before the live feed has answered once: nothing is claimed about where it is yet
-  const key = JR.f ? JR.f.cs + '|' + JR.date : ''; if (jrAsk.key !== key) { jrAsk.key = key; jrAsk.at = now; jrAsk.ans = false; setTimeout(flStatus, 9100); }
-  if (!JR.live && !jrAsk.ans && JR.f && JR.f.cs && JR.date === todayISO() && now - jrAsk.at < 9000) st = '<b>Finding it</b> on the live feed';
+  const key = JR.f ? JR.f.cs + '|' + JR.date : ''; if (jrAsk.key !== key) { jrAsk.key = key; jrAsk.at = now; jrAsk.ans = false; setTimeout(flStatus, 25100); }
+  if (!JR.live && !jrAsk.ans && JR.f && JR.f.cs && JR.date === todayISO() && now - jrAsk.at < 25000) st = '<b>Finding it</b> on the live feed';
   else if (JR.live && now - JR.seenAt < 5 * 60000) {
     const L = JR.live, where = overWhat(L.lat, L.lon), left = r ? gcKm(L.lat, L.lon, r.d.lat, r.d.lon) : 0, eta = r && L.gs > 60 ? left / (L.gs * 1.852) * 3600000 : 0;
     st = `<b>In the air</b>${where ? ': ' + where : ''}${eta ? `, ${fmtSpan(eta)} to go` : ''} <i>· live</i>`;
@@ -3900,7 +3900,8 @@ function setView(v) {
   if (on) { clearSel(); closePops(); } else if (FV.on && JR.pts) { FV.follow = !!JR.live && JR.scrub == null; }
 }
 $('views').addEventListener('click', (e) => { const b = e.target.closest('button[data-v]'); if (!b) return; fx('press'); setView(b.dataset.v); });
-let autoPov = false; // a shared link for today's flight opens as a film of it, in the air or waiting at its gate
+let autoPov = false; // a shared link for today's flight opens as a film of it once the live feed shows it in the air; at its gate it is a still map
+const jrAloft = () => { const p = jrPose(); return !!p && p.y >= 0.06; };
 function recPose() { const p = clamp((performance.now() - REC.t0) / REC.ms, 0, 1), q = smooth(0, 1, p) * 0.04 + p * 0.96; jrFade = smooth(0, 0.07, p) * smooth(1, 0.93, p); const P = JR.pts, t = lerp(P[0].t, P[P.length - 1].t, q), a = jrAt(t); if (a && a.dx == null) { const i = Math.min(P.length - 2, a.i); a.dx = P[i + 1].x - P[i].x; a.dz = P[i + 1].z - P[i].z; } return a; }
 function recCamera() { // the video is filmed by the cinematic camera; the map camera only sets the scale things are drawn at
   if (camera.zoom !== REC.zoom) { camera.zoom = REC.zoom; camera.updateProjectionMatrix(); }
@@ -3974,7 +3975,7 @@ function fvEnter(fast) {
 function fvFocus(goal) {
   if (XR.on) return;
   const inAir = !JR.noTime && goal > JR.t0 && goal < JR.t1;
-  if (!inAir) { jrFrame(); FV.autoplay = !(autoPov && FV.goalNow); autoPov = false; return; } // a shared link for a flight still at its gate (or landed): the whole trip framed and still, the plane where it is. (Another day: a quick preview of the trip instead)
+  if (!inAir) { jrFrame(); FV.autoplay = !FV.goalNow; if (!FV.goalNow) autoPov = false; return; } // today's flight, not in the air by what is known so far: the whole trip framed and still, the plane where it is, and no preview of a trip it has not made. (Another day: a quick preview of the trip.)
   const p = JR.live && Date.now() - JR.seenAt < 5 * 60000 ? jrPose() : jrAt(goal); if (!p) { jrFrame(); return; }
   const f = jrFrameFit(JR.pts); JR.frameRect = f.rect;
   flyTo(p.x, p.z, clamp(Math.max(f.zoom * 1.6, 3), 0.2, 8), true); FV.follow = true;
@@ -4011,7 +4012,7 @@ function stepFV(dt) {
   if (FV.backAt && now > FV.backAt) { FV.backAt = 0; if (!FV.playing && !fvDrag && FV.phase === 'view') { JR.scrub = FV.goalNow || JR.noTime ? null : 0; fvTlKey = ''; } }
   // the rest of the sky at the flight's moment, when the loaded day has that moment (on this page only)
   if (JR.pts && D && !LIVE.on) { const tw = fvShownT() / 1000 - D.t0; FV.worldT = tw >= 0 && tw < TMAX ? tw : MODEL ? clamp(((tw % 86400) + 86400) % 86400, 0, TMAX - 1) : null; } else FV.worldT = null;
-  if (autoPov && FV.phase === 'view' && JR.pts && (JR.live || FV.goalNow) && JR.scrub == null && !FV.playing && !fvDrag && !CINE.on && !XR.on && !isOpen('find') && now - FV.ps > 1400) { autoPov = false; setView('film'); CINE.auto = true; toast('Tap anywhere to take the camera back'); }
+  if (autoPov && FV.phase === 'view' && JR.pts && JR.live && jrAloft() && JR.scrub == null && !FV.playing && !fvDrag && !CINE.on && !XR.on && !isOpen('find') && now - FV.ps > 1400) { autoPov = false; setView('film'); CINE.auto = true; toast('Tap anywhere to take the camera back'); }
   const nb = $('fvNow'), showNow = FV.phase === 'view' && !!JR.pts && JR.scrub != null && !JR.noTime && !FV.playing && Math.abs(Date.now() - (JR.t0 + JR.t1) / 2) < (JR.t1 - JR.t0) / 2 + 6 * 3600000; if (nb.hidden === showNow) nb.hidden = !showNow;
 }
 
