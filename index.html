@@ -268,6 +268,11 @@
   /* the flight view's card is small: the number, the route, one line of what it is doing, and a few actions. "details" opens the rest */
   body.fv #flight > .k, body.fv #flForm, body.fv .flUp { display: none; } body.fv #flOut { margin-top: 0; padding-top: 0; border-top: 0; }
   body.fv #flight { padding: 12px 14px 10px; max-height: min(62vh, 520px); overscroll-behavior: contain; } body.fv .flHead { padding-right: 22px; flex-wrap: wrap; row-gap: 2px; }
+  /* map, film or the view from the plane: one small switch, only while a flight is open */
+  #views { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 7; display: none; padding: 3px; border-radius: 16px; background: var(--panel); box-shadow: var(--shadow); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); font-size: 11.5px; }
+  body.fv.fvready #views { display: flex; gap: 1px; } #views button { padding: 5px 11px; border-radius: 13px; color: var(--mid); transition: background .2s, color .2s; } #views button.on { background: var(--ink); color: #fff; font-weight: 600; }
+  @media (max-width: 640px) { #views { top: 54px; } } @media (pointer: coarse) { #views button { padding: 8px 13px; } }
+  body.cine #cursors, body.cine #tip, body.cine #card, body.cine #caption, body.rec #views { display: none !important; } body.cine canvas { cursor: default; }
   #flInfo { margin-top: 10px; font-size: 11.5px; line-height: 1.5; color: var(--mid); } #flInfo:empty { display: none; } #flInfo .iK { margin: 12px 0 4px; font-size: 9.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); } #flInfo .iK:first-child { margin-top: 0; }
   #flInfo b { color: var(--ink); font-weight: 600; } #flInfo .iPh { display: block; margin: 2px 0 6px; color: var(--muted); font-size: 10px; text-decoration: none; } #flInfo .iPh img { display: block; width: 100%; aspect-ratio: 3 / 2; object-fit: cover; border-radius: 8px; background: var(--faint); margin-bottom: 3px; }
   #flInfo ol { list-style: none; margin: 0; padding: 0; } #flInfo ol li { display: grid; grid-template-columns: 62px 1fr; gap: 8px; padding: 2px 0; } #flInfo ol li time { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; } #flInfo ol li.on span { color: var(--ink); font-weight: 600; }
@@ -329,13 +334,14 @@
     <div id="flLegs" hidden></div>
     <div id="flManual" hidden><div class="row">from <span class="ap"><input id="flO" placeholder="city or code" maxlength="40" spellcheck="false" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="apList" aria-label="From airport"></span> to <span class="ap"><input id="flD" placeholder="city or code" maxlength="40" spellcheck="false" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="apList" aria-label="To airport"></span><button type="button" id="flSet">Map it</button></div><div id="flNear" hidden></div></div>
     <div id="flScrubRow"><input id="flScrub" type="range" min="0" max="1000" value="0" aria-label="Along the journey"><div><span id="flScrubT"></span><button type="button" id="flNow">now</button></div></div>
-    <div id="flAct"><button type="button" id="flShare">share</button><button type="button" id="flObj" title="The journey as a 3D model (OBJ + MTL)">obj</button><button type="button" id="flVid" title="A short looping video of the flight">video</button><button type="button" id="flPng" title="A still picture">png</button><button type="button" id="flMore" aria-expanded="false" title="Everything else about this flight">details</button></div>
+    <div id="flAct"><button type="button" id="flShare">share</button><button type="button" id="flObj" title="The journey as a 3D model (OBJ + MTL)">obj</button><button type="button" id="flVid" title="A short looping video of the flight">video</button><button type="button" id="flPng" title="A still picture">png</button><button type="button" id="flCabin" title="Walk through this flight's cabin and see how full it is likely to be">step inside</button><button type="button" id="flMore" aria-expanded="false" title="Everything else about this flight">details</button></div>
   </div>
   <ul id="flLog" hidden aria-label="Your flights"></ul>
 </div>
 <div id="cursors"><canvas id="trails" aria-hidden="true"></canvas><div id="lays" aria-hidden="true"></div><div id="ftags" aria-live="polite"></div><svg id="tows" aria-hidden="true"></svg></div>
 <div id="tour" aria-live="polite"><div id="tourRing"></div><div id="tourShip"></div><div id="tourCard"><p id="tourText"></p><div id="tourFoot"><span id="tourDots"></span><button id="tourSkip">skip</button><button id="tourNext">next</button></div></div></div>
 <div id="caption"></div>
+<div id="views" role="group" aria-label="View"><button type="button" data-v="map" class="on" aria-pressed="true">map</button><button type="button" data-v="film" aria-pressed="false" title="A film of the flight: the camera cuts between shots">film</button><button type="button" data-v="pov" aria-pressed="false" title="The view from the plane">from the plane</button></div>
 <div id="tip"></div>
 <div id="toast"></div>
 <div id="drop" aria-hidden="true"><div><b>Drop it to find your flight</b><span>boarding pass, ticket or email · read on this device, never uploaded</span></div></div>
@@ -1368,7 +1374,7 @@ function letGo(e) {
 }
 gl.addEventListener('pointerup', letGo); gl.addEventListener('pointercancel', letGo);
 
-gl.addEventListener('pointerdown', (e) => { downAt = { x: e.clientX, y: e.clientY, t: performance.now() }; follow && e.isPrimary && (follow = false); if (e.isPrimary) FV.follow = false; userMoved(); closePops(); });
+gl.addEventListener('pointerdown', (e) => { if (CINE.on && !REC.on) { setView('map'); toast('Back on the map'); } downAt = { x: e.clientX, y: e.clientY, t: performance.now() }; follow && e.isPrimary && (follow = false); if (e.isPrimary) FV.follow = false; userMoved(); closePops(); });
 gl.addEventListener('pointerup', (e) => {
   if (!downAt || !D) return; const moved = Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y), dt = performance.now() - downAt.t; downAt = null;
   if (moved > 6 || dt > 500) return;
@@ -2026,6 +2032,7 @@ function doAsk(q) {
   if (q.kind === 'stats' || q.kind === 'stat') { done(); openStats(q.id || ''); return true; }
   if (q.kind === 'when') { openAt(q.at); return true; }
   if (q.kind === 'layer') { done(); if (q.id === 'planes') { if (FV.on) fvShowOthers(!!q.on); } else if (q.id in HZ.on) { HZ.on[q.id] = !!q.on; store.set('grounded.layers', JSON.stringify(HZ.on)); renderLayers(); } else if (PLN.layer) PLN.layer(q.id, !!q.on); else openPop('layers'); return true; }
+  if (q.kind === 'view' && (q.id === 'cine' || q.id === 'pov' || q.id === 'cabin')) { done(); if (!JR.on) { flToggle(true); toast('Open a flight first'); } else if (q.id === 'cabin') cabinOpen(); else if (FV.on && JR.pts) setView(q.id === 'pov' ? 'pov' : 'film'); return true; }
   if (q.kind === 'view') { done(); const id = q.id;
     if (id === 'live') { if (DS) location.href = '/'; else setLive(true); } else if (id === 'home') flyTo(HOME.target.x, HOME.target.z, 1, true); else if (id === 'all') flyTo(ALL.x, ALL.z, allZoom(), true);
     else if (id === 'alaska') flyTo(-17, -14.5, Math.min(2.2, camera.right / 9), true); else if (id === 'hawaii') flyTo(-25.7, 4.3, Math.min(5, camera.right / 2.4), true);
@@ -2967,7 +2974,8 @@ function jrRedraw() {
 }
 const jrNow = () => (JR.scrub != null && JR.pts ? lerp(JR.t0, JR.t1, JR.scrub) : JR.noTime && JR.pts ? JR.t0 : Date.now()); // (times unknown: it waits at its gate)
 function jrPose() { // the plane: live where it is, else where the plan puts it at the chosen moment
-  if (JR.live && JR.scrub == null) { const L = JR.live, [x, y] = placeLL(L.lat, L.lon), r = L.trk * Math.PI / 180; return { x, z: -y, y: 0.02 + clamp(L.alt, 0, 45000) / 40000, dx: Math.sin(r), dz: -Math.cos(r), alt: L.alt, lat: L.lat, lon: L.lon }; }
+  if (JR.live && JR.scrub == null) { const L = JR.live, r = L.trk * Math.PI / 180, dt = clamp((Date.now() - JR.seenAt) / 1000, 0, 150), k = 1 - smooth(0, 5, dt), x = L.x != null ? L.x + L.vx * dt + L.cx * k : placeLL(L.lat, L.lon)[0], z = L.x != null ? L.z + L.vz * dt + L.cz * k : -placeLL(L.lat, L.lon)[1]; // flown on by its speed and heading between fixes
+    return { x, z, y: 0.02 + clamp(L.alt, 0, 45000) / 40000, dx: Math.sin(r), dz: -Math.cos(r), alt: L.alt, lat: L.lat, lon: L.lon }; }
   const p = jrAt(jrNow()); if (!p) return null; if (p.dx == null) { const P = JR.pts, i = Math.min(P.length - 2, p.i); p.dx = P[i + 1].x - P[i].x; p.dz = P[i + 1].z - P[i].z; } return p;
 }
 let jrFade = 1; const _gv = new THREE.Vector2();
@@ -3088,6 +3096,23 @@ function infoRender() {
   }
   if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; }
 }
+// ---- step inside: the cabin of this airline's aircraft, walked through, with seats filled to an estimate of how full it will be
+// (cabin.js). The aircraft is the one seen flying it; before it is seen, the airline's most common aircraft stands in, and says so.
+let CABIN = null;
+function cabinOpts() {
+  if (!CAB || !JR.on || !JR.f) return null; const icao = JR.f.icao || (JR.f.cs || '').slice(0, 3), L = JR.live, P = INFO.plane; let tk = cabType((L && L.type) || (P && P.t)), stand = false;
+  if (!tk) { const wide = (JR.D || 0) > 6500; let best = null; for (const k in CAB.configs) { if (!k.startsWith(icao + ':')) continue; const t = k.slice(icao.length + 1), ty = CAB.types[t], c = CAB.configs[k][0]; if (!ty || !c || (ty.body === 'wide') !== wide) continue; if (!best || (c.fleet || 0) > (best.c.fleet || 0)) best = { t, c }; } if (best) { tk = best.t; stand = true; } }
+  const ty = tk ? CAB.types[tk] : null; if (!ty) return null;
+  const cfg = (CAB.configs[icao + ':' + tk] || [])[0] || null, ld = CAB.load[icao], al = CAB.airlines[icao], r = JR.route;
+  return { THREE, type: ty, config: cfg, loadPct: ld ? ld.pct : null, seed: `${JR.f.code}:${JR.date}`, title: `${spacedCode(JR.f.code)}${r && r.o.code ? ` · ${r.o.code} → ${r.d.code}` : ''}`, sub: `${ty.name}${L && L.r ? ' · ' + L.r : ''}`,
+    loadNote: [stand ? `The aircraft is assigned on the day. Until it is seen flying, this is ${al ? al.name + "'s" : 'the airline’s'} most common ${ty.body === 'wide' ? 'widebody' : 'aircraft'}.` : '', ld ? `How full is an estimate: ${al ? al.name : 'the airline'} fills ${ld.pct}% of its seats on average (US DOT, ${ld.period}). The count for one flight is not public.` : 'How full this flight is has not been published.'].filter(Boolean).join(' '), key: tk + ':' + stand };
+}
+async function cabinOpen() {
+  await cabLoad(); const o = cabinOpts(); if (!o) { toast('No cabin for this aircraft yet'); return; }
+  try { const m = await import('/cabin.js'); CABIN = await m.openCabin(o); CABIN.key = o.key; } catch (e) { console.warn('cabin', e); CABIN = null; toast('The cabin could not be drawn on this device'); }
+}
+flEl('flCabin').onclick = () => { fx('press'); cabinOpen(); };
+setInterval(() => { if (!CABIN) return; if (!document.getElementById('cabin')) { CABIN = null; return; } const o = cabinOpts(); if (o && o.key !== CABIN.key) { CABIN.key = o.key; CABIN.update(o); } }, 4000); // the real aircraft, once it is seen
 // ---- your flights: the log. Kept on this device only (localStorage grounded.flights): per flight its number, date, origin and
 // destination, and which traveller's thread it is on (a number). A shared link carries the same set in its address (?trip=).
 const LOG = { list: [], shared: false, ver: 0 }, LOG_KEY = 'grounded.flights';
@@ -3364,7 +3389,10 @@ async function jrPoll(force) {
   const dayOk = JR.date === todayISO() || (JR.date === yest && new Date(now).getHours() < 6) || (!!JR.pts && !JR.noTime && now > JR.t0 - 3 * 3600000 && now < JR.t1 + 3 * 3600000);
   const row = !dayOk ? null : d.ac.find((a) => a[1] === JR.f.cs) || (JR.f.as ? d.ac.find((a) => a[1] === JR.f.as) : null);
   if (row) {
-    const [hex, , lat, lon, alt, gs, trk, type, , reg] = row; JR.live = { hex, lat, lon, alt, gs, trk, type: type || '', r: reg || '' }; JR.seenAt = now; JR.gone = false;
+    const [hex, , lat, lon, alt, gs, trk, type, , reg] = row, drawn = JR.live && JR.scrub == null ? jrPose() : null;
+    { const [x0, y0] = placeLL(lat, lon), rad = trk * Math.PI / 180, dn = gs / 60, [x1, y1] = placeLL(lat + Math.cos(rad) * dn * NMDEG, lon + Math.sin(rad) * dn * NMDEG / Math.cos(lat * Math.PI / 180));
+      JR.live = { hex, lat, lon, alt, gs, trk, type: type || '', r: reg || '', x: x0, z: -y0, vx: (x1 - x0) / 60, vz: -(y1 - y0) / 60, cx: 0, cz: 0 }; JR.seenAt = now; JR.gone = false;
+      if (drawn) { JR.live.cx = drawn.x - x0; JR.live.cz = drawn.z + y0; if (Math.hypot(JR.live.cx, JR.live.cz) > 0.6) JR.live.cx = JR.live.cz = 0; } } // it glides from where it was drawn into the new fix
     const [x, y] = placeLL(lat, lon), last = JR.track[JR.track.length - 1], pt = { x, z: -y, y: 0.02 + clamp(alt, 0, 45000) / 40000, t: now };
     if (!last || Math.hypot(last.x - pt.x, last.z - pt.z) > 0.004) JR.track.push(pt);
     if (!JR.route) JR.src = 'live';
@@ -3580,10 +3608,43 @@ const stillPNG = () => new Promise((res) => { pngWant = res; });
 function takeStill() { if (!pngWant) return; const done = pngWant; pngWant = null; renderer.domElement.toBlob((b) => done(b), 'image/png'); }
 // a seamless loop: the camera circles the journey once while the plane flies it, fading out at the end and in at the start
 const REC = { on: false, t0: 0, ms: 6000, c: null, zoom: 1, saved: null };
+// ---------- film and the view from the plane. A perspective camera that covers the journey's plane the way a film does (or a
+// driving game's cinematic mode): a wide establishing shot of the route, a chase from behind, a tracking shot off the wing, one from
+// ahead looking back, one straight down, a pass close by, and the view from the plane itself. Each runs a few seconds on a slow
+// move, then cuts. The plane is where it really is (live) or where the bar puts it; the camera does the moving.
+const CINE = { on: false, hold: '', cam: new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.004, 400), i: -1, shot: '', t0: 0, dur: 1, side: 1, list: ['wide', 'chase', 'wing', 'lead', 'top', 'pass', 'pov'] };
+const CINE_SEC = { wide: 4.4, chase: 5.6, wing: 5.2, lead: 4.6, top: 4.4, pass: 4.6, pov: 7 }, REC_SHOTS = [['wide', 0.2], ['chase', 0.5], ['wing', 0.75], ['pass', 1]];
+const _cd = new THREE.Vector3(), _cr = new THREE.Vector3(), _ca = new THREE.Vector3(), _cb = new THREE.Vector3();
+function cineFrame(now) {
+  const p = REC.on ? recPose() : jrPose(); if (!p || !JR.pts) return false;
+  const C = CINE; let u;
+  if (REC.on) { const q = clamp((now - REC.t0) / REC.ms, 0, 0.9999); let a = 0, k = 0; while (q >= REC_SHOTS[k][1]) { a = REC_SHOTS[k][1]; k++; } C.shot = REC_SHOTS[k][0]; C.side = k % 2 ? -1 : 1; u = (q - a) / (REC_SHOTS[k][1] - a); }
+  else { if (!C.shot || (!C.hold && now - C.t0 > C.dur)) { C.i++; C.shot = C.hold || C.list[C.i % C.list.length]; C.t0 = now; C.dur = (CINE_SEC[C.shot] || 5) * 1000; C.side = C.i % 2 ? -1 : 1; } u = C.hold ? 0.5 : clamp((now - C.t0) / C.dur, 0, 1); }
+  const L = Math.hypot(p.dx, p.dz) || 1, dx = p.dx / L, dz = p.dz / L, e = u * u * (3 - 2 * u), S = planeSize() * 1.9, sd = C.side, t = now / 1000, cam = C.cam, pos = cam.position;
+  const put = (v, f, sv, h) => v.set(p.x + (dx * f - dz * sv) * S, Math.max(0.03, p.y + h * S), p.z + (dz * f + dx * sv) * S); let fov = 45, roll = 0, down = false;
+  if (C.shot === 'chase') { put(pos, -5.8 + 1.5 * e, 1.0 * sd * (1 - e), 1.7 + 0.35 * e); put(_ca, 3, 0, 0.1); fov = 44; }
+  else if (C.shot === 'wing') { put(pos, -1.9 + 3.4 * u, 4.6 * sd, 0.7); put(_ca, 0.4, 0, 0); fov = 31; }
+  else if (C.shot === 'lead') { put(pos, 5.4 + 1.2 * u, 2.0 * sd, 1.15 - 0.3 * u); put(_ca, 0, 0, 0.1); fov = 37; }
+  else if (C.shot === 'pass') { put(pos, 6.2 - 12.4 * u, 2.4 * sd, -0.6); put(_ca, 0, 0, 0); fov = 40; }
+  else if (C.shot === 'top') { put(pos, -0.2, 0, 10 - 2.2 * e); put(_ca, 0.5 * u, 0, 0); roll = (0.5 - u) * 0.6 * sd; fov = 30; down = true; }
+  else if (C.shot === 'pov') { put(pos, -0.66, 0, 0.5); put(_ca, 6, 0, -0.9); fov = 74; pos.y += (Math.sin(t * 9.3) * 0.004 + Math.sin(t * 1.27) * 0.014) * S; roll = Math.sin(t * 0.71) * 0.014 + Math.sin(t * 0.23) * 0.01; }
+  else { const P = JR.pts, a = P[0], b = P[P.length - 1], cx = (a.x + b.x) / 2, cz = (a.z + b.z) / 2, span = Math.max(3, Math.hypot(b.x - a.x, b.z - a.z)), nx = -(b.z - a.z) / span, nz = (b.x - a.x) / span, asp = innerWidth / innerHeight, far = asp < 1 ? 1.25 : 0.8; // the whole route, from high on one side
+    pos.set(cx + nx * span * far * sd, span * far * 0.8, cz + nz * span * far * sd).lerp(_cb.set(p.x, p.y, p.z), 0.14 * e); _ca.set(lerp(cx, p.x, 0.3 + 0.3 * e), 0.25, lerp(cz, p.z, 0.3 + 0.3 * e)); fov = 38; }
+  if (innerWidth < innerHeight && C.shot !== 'pov' && C.shot !== 'wide') fov = Math.min(70, fov * 1.45); // a tall screen: wider, so the plane and its strip stay in frame
+  const asp = innerWidth / innerHeight; if (cam.fov !== fov || cam.aspect !== asp) { cam.fov = fov; cam.aspect = asp; cam.updateProjectionMatrix(); }
+  if (down) cam.up.set(dx * Math.cos(roll) - dz * Math.sin(roll), 0, dz * Math.cos(roll) + dx * Math.sin(roll)); else cam.up.set(-dz * Math.sin(roll), Math.cos(roll), dx * Math.sin(roll));
+  cam.lookAt(_ca); return true;
+}
+function setView(v) {
+  if (!FV.on || !JR.pts) v = 'map'; const on = v !== 'map';
+  CINE.on = on; CINE.hold = v === 'pov' ? 'pov' : ''; CINE.shot = ''; CINE.i = -1; document.body.classList.toggle('cine', on); controls.enabled = !on && !XR.on;
+  for (const b of $('views').children) { const k = b.dataset.v === v; b.classList.toggle('on', k); b.setAttribute('aria-pressed', String(k)); }
+  if (on) { clearSel(); closePops(); } else if (FV.on && JR.pts) { FV.follow = !!JR.live && JR.scrub == null; }
+}
+$('views').addEventListener('click', (e) => { const b = e.target.closest('button[data-v]'); if (!b) return; fx('press'); setView(b.dataset.v); });
+let autoPov = false; // a shared link opened while its plane is in the air starts with the view from the plane
 function recPose() { const p = clamp((performance.now() - REC.t0) / REC.ms, 0, 1), q = smooth(0, 1, p) * 0.04 + p * 0.96; jrFade = smooth(0, 0.07, p) * smooth(1, 0.93, p); const P = JR.pts, t = lerp(P[0].t, P[P.length - 1].t, q), a = jrAt(t); if (a && a.dx == null) { const i = Math.min(P.length - 2, a.i); a.dx = P[i + 1].x - P[i].x; a.dz = P[i + 1].z - P[i].z; } return a; }
-function recCamera(nowMs) {
-  const p = clamp((nowMs - REC.t0) / REC.ms, 0, 1), a = HOME.yaw + p * Math.PI * 2, el = 0.82, c = REC.c;
-  camera.position.set(c.x + Math.sin(a) * Math.cos(el) * HOME.dist, Math.sin(el) * HOME.dist, c.z + Math.cos(a) * Math.cos(el) * HOME.dist); camera.lookAt(c);
+function recCamera() { // the video is filmed by the cinematic camera; the map camera only sets the scale things are drawn at
   if (camera.zoom !== REC.zoom) { camera.zoom = REC.zoom; camera.updateProjectionMatrix(); }
 }
 // MP4 where the browser records it (it plays everywhere, phones included), WebM otherwise; if one comes back empty, the next is tried
@@ -3630,7 +3691,7 @@ function fvPhase(p) {
   FV.phase = p; FV.ps = performance.now(); FV.log.push({ p, at: Date.now(), shown: Math.round(fvShownT()), planes: act.n }); fvTlKey = '';
   if (p === 'glide') tl.classList.remove('swap');
   if (p === 'reveal') JR.scrub = FV.goalNow ? null : 0;
-  if (p === 'view') { FV.reveal = 1; capUntil = performance.now() + 2600; if (FV.autoplay) { FV.autoplay = false; fvPlay(true); } }
+  if (p === 'view') { document.body.classList.add('fvready'); FV.reveal = 1; capUntil = performance.now() + 2600; if (FV.autoplay) { FV.autoplay = false; fvPlay(true); } }
 }
 // straight to the flight: the camera sets off for it at once while the clock rolls to its moment. In the air at that moment, the
 // camera goes to the plane and stays with it; on the ground (earlier, later, another day), the whole route is framed and the flight
@@ -3655,13 +3716,13 @@ function fvEnter(fast) {
 function fvFocus(goal) {
   if (XR.on) return;
   const inAir = !JR.noTime && goal > JR.t0 && goal < JR.t1;
-  if (!inAir) { jrFrame(); FV.autoplay = true; return; }
+  if (!inAir) { jrFrame(); FV.autoplay = true; autoPov = false; return; }
   const p = JR.live && Date.now() - JR.seenAt < 5 * 60000 ? jrPose() : jrAt(goal); if (!p) { jrFrame(); return; }
   const f = jrFrameFit(JR.pts); JR.frameRect = f.rect;
   flyTo(p.x, p.z, clamp(Math.max(f.zoom * 1.6, 3), 0.2, 8), true); FV.follow = true;
 }
 function fvLeave() {
-  if (!FV.on) return;
+  if (!FV.on) return; if (CINE.on) setView('map'); document.body.classList.remove('fvready');
   Object.assign(FV, { on: false, phase: '', playing: false, follow: false, autoplay: false, worldT: null, reveal: 1, others: false, landFrom: FV.land, landGoal: 0, landT0: performance.now(), landDur: FV.land > 0.01 ? 1.6 * (calmMotion ? 0.3 : 1) : 0.01 });
   document.body.classList.remove('fv'); tl.classList.add('swap'); setTimeout(() => tl.classList.remove('swap'), 320); $('fvNow').hidden = true;
   tlDirty = true; tlLast = ''; liveTlKey = ''; fvHover = null; fvDrag = false; $('tlRead').classList.remove('on'); $('caption').classList.remove('on'); capUntil = 0; syncButtons();
@@ -3692,6 +3753,7 @@ function stepFV(dt) {
   if (FV.backAt && now > FV.backAt) { FV.backAt = 0; if (!FV.playing && !fvDrag && FV.phase === 'view') { JR.scrub = FV.goalNow || JR.noTime ? null : 0; fvTlKey = ''; } }
   // the rest of the sky at the flight's moment, when the loaded day has that moment (on this page only)
   if (JR.pts && D && !LIVE.on) { const tw = fvShownT() / 1000 - D.t0; FV.worldT = tw >= 0 && tw < TMAX ? tw : MODEL ? clamp(((tw % 86400) + 86400) % 86400, 0, TMAX - 1) : null; } else FV.worldT = null;
+  if (autoPov && FV.phase === 'view' && JR.live && JR.scrub == null && !FV.playing && !CINE.on && !XR.on && now - FV.ps > 900) { autoPov = false; setView('pov'); toast('The view from the plane. Tap the map to take the camera back.'); }
   const nb = $('fvNow'), showNow = FV.phase === 'view' && !!JR.pts && JR.scrub != null && !JR.noTime && !FV.playing && Math.abs(Date.now() - (JR.t0 + JR.t1) / 2) < (JR.t1 - JR.t0) / 2 + 6 * 3600000; if (nb.hidden === showNow) nb.hidden = !showNow;
 }
 
@@ -3829,7 +3891,7 @@ $('fvExit').onclick = () => { flClose(); fx('press'); };
 flEl('flShare').onclick = () => (PLN.sheet ? PLN.sheet() : shareFlight());
 flEl('flObj').onclick = () => downloadOBJ();
 flEl('flPng').onclick = async () => { const b = await stillPNG(); if (b) download(b, `${JR.f.code}-${JR.date}.png`); };
-flEl('flVid').onclick = async () => { flEl('flVid').textContent = 'recording…'; const b = await recordLoop(6000); flEl('flVid').textContent = 'video'; if (b && b.size) download(b, `${JR.f.code}-${JR.date}.${b.type.includes('mp4') ? 'mp4' : 'webm'}`); };
+flEl('flVid').onclick = async () => { flEl('flVid').textContent = 'recording…'; const b = await recordLoop(9000); flEl('flVid').textContent = 'video'; if (b && b.size) download(b, `${JR.f.code}-${JR.date}.${b.type.includes('mp4') ? 'mp4' : 'webm'}`); };
 // paste from the clipboard with a tap (phones: there is nothing to drop onto); the browser asks first
 $('flPaste').onclick = async () => {
   try { const C = navigator.clipboard;
@@ -3889,11 +3951,12 @@ function frame(now, xrFrame) {
   XRF = xrFrame || null;
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
   if (!innerWidth || !innerHeight || cine) return;
+  if (CABIN && document.body.classList.contains('cabin-open')) { last = now; return; } // inside the cabin: the map rests
   if (!ready) { renderer.render(scene, XR.on ? xrCam : camera); return; }
   time.playing = net.clock.playing; time.speed = net.clock.speed; time.T = scrub ? scrub.T : FV.on && FV.worldT != null ? FV.worldT : clockT();
   const pf0 = step(dt, now / 1000), pf1 = performance.now();
   if (REC.on) recCamera(now); for (const P of PM) P.visible = !REC.on; if (trails) trails.visible = !REC.on; // the video: only the journey
-  renderer.render(scene, XR.on ? xrCam : camera); takeStill(); if (REC.on && REC.track && REC.track.requestFrame) REC.track.requestFrame();
+  renderer.render(scene, XR.on ? xrCam : (CINE.on || REC.on) && !cine && cineFrame(now) ? CINE.cam : camera); takeStill(); if (REC.on && REC.track && REC.track.requestFrame) REC.track.requestFrame();
   perf.upd += pf1 - pf0; perf.ren += performance.now() - pf1; perf.n++; perf.dt += dt;
 }
 
@@ -3944,6 +4007,7 @@ load().then(() => {
   for (let i = 0; i < apList.length; i++) cH[i] = traffic(apList[i], time.T) / TRMAX; // start lit at the right height
   ready = true; drawTimeline();
   { const link = /^\/f\//.test(location.pathname), plan = /^\/t\/[\w-]{16,40}$/.test(location.pathname), trip = link && Q.has('trip');
+    autoPov = (link || plan) && !trip && !calmMotion && !['og', 'shot', 'cine', 'paused', 'at', 't', 'replay', 'qa', 'map'].some((k) => Q.has(k));
     if (plan) shReady.then(() => (PLN.boot ? PLN.boot() : false)).catch(() => false).then((ok) => { if (!ok && !LOG.list.length) logLoad().catch(() => {}); }); // a live link: the plan it names, not the flights kept here
     else { if (!trip) logLoad().then(() => { if (!link) autoLive(); }).catch(() => {}); flFromPath(); } }
   if (cine) {
