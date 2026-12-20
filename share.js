@@ -44,7 +44,7 @@ const CSS = `
 #flLog li.who button:hover { color: var(--ink); } #flLog li.who input { width: 150px; padding: 1px 0; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; outline: none; color: var(--ink); }
 body.plv #flForm, body.plv .flUp, body.plv #flLog .rm { display: none; } body.plv #flLog .dot { pointer-events: none; }
 @media (pointer: coarse) { #plTitle, #shName, #flLog li.who input { font-size: 16px !important; } }
-@media (max-width: 640px) { body.fv #flight.sh { max-height: 62vh; } body.fv #plHead { margin-top: 0; margin-bottom: 8px; } }
+@media (max-width: 640px) { body.fv #flight.sh { max-height: 30vh; max-height: 30dvh; } body.fv #plHead { margin-top: 0; margin-bottom: 8px; } }
 `;
 
 export default function init(G) {
@@ -274,7 +274,7 @@ export default function init(G) {
       const now = Date.now(), r = JR.route, sch = !!(r.tods && r.tods.length), flying = !!JR.live && now - JR.seenAt < 5 * 60000, min = Math.round(Math.abs(JR.delay) / 60000);
       if (flying && sch && min >= 10) h += `<div><b>${JR.delay > 0 ? 'Running late' : 'Running early'}</b>: about ${esc(fmtSpan(Math.abs(JR.delay)))} ${JR.delay > 0 ? 'behind' : 'ahead of'} its usual time</div>`;
       else if (!flying && !JR.gone && sch && r.o.country === 'US' && JR.polled && now - JR.polled < 90000 && now > JR.t0 + 20 * 60000 && now < JR.t1) h += `<div><b>Not in the air yet</b>: ${esc(fmtSpan(now - JR.t0))} past its usual departure, and not on the live feed</div>`;
-      if (now > JR.t0 - 6 * 3600000 && now < JR.t1 && !JR.gone) { faa();
+      if ((JR.noTime ? Math.abs(Date.parse(JR.date + 'T12:00:00') - now) < 18 * 3600000 : now > JR.t0 - 6 * 3600000 && now < JR.t1) && !JR.gone) { faa();
         const seen = new Set(), put = (ap, kinds) => { for (const it of FAA.ap[ap] || []) if (kinds.includes(it.k) && !seen.has(it.text)) { seen.add(it.text); h += `<div><b>${esc(it.title)}</b>: ${esc(it.text)} <span class="quiet">FAA</span></div>`; } };
         if (!flying) put(r.o.code, ['dep']); put(r.d.code, flying ? ['arr'] : ['stop', 'gdp', 'arr']); }
     }
@@ -286,7 +286,10 @@ export default function init(G) {
   const AL = { ok: 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window, busy: false };
   const alerts = () => { const a = jget(AKEY, {}); return { fl: Array.isArray(a.fl) ? a.fl : [], pid: a.pid || '' }; };
   const watching = () => { const a = alerts(); return JR.on && JR.f ? a.fl.some((q) => q.code === JR.f.code && q.date === JR.date) : false; };
-  const asWatch = (e) => { const p = e && e.plan, r = e && e.route; if (!p || !r || !r.o || !r.d || !e.f || p.t1 < Date.now() - 2 * 3600000) return null; const w = { code: e.code, date: e.date, o: r.o.code, d: r.d.code, t0: p.t0, t1: p.t1, zd: offMin(r.d, p.t1), sch: !!(r.tods && r.tods.length) }; if (e.f.as) w.as = e.f.as; return w; };
+  const asWatch = (e) => { const p = e && e.plan, r = e && e.route; if (!p || !r || !r.o || !r.d || !e.f) return null;
+    // a flight whose times are not known is watched across its whole day (5 AM at its origin, for 18 hours), with no usual time to be late against
+    const nt = !!p.noTime, d0 = nt ? Date.parse(e.date + 'T05:00:00Z') - offMin(r.o, Date.parse(e.date + 'T12:00:00Z')) * 60000 : p.t0, d1 = nt ? d0 + 18 * 3600000 : p.t1; if (d1 < Date.now() - 2 * 3600000) return null;
+    const w = { code: e.code, date: e.date, o: r.o.code, d: r.d.code, t0: d0, t1: d1, zd: offMin(r.d, d1), sch: !nt && !!(r.tods && r.tods.length) }; if (e.f.as) w.as = e.f.as; return w; };
   const wanted = () => (P.on ? LOG.list : JR.on && JR.e ? [JR.e] : []).map(asWatch).filter(Boolean);
   const b64 = (s) => { const p = s.replace(/-/g, '+').replace(/_/g, '/'), raw = atob(p + '==='.slice((p.length + 3) % 4)); return Uint8Array.from(raw, (c) => c.charCodeAt(0)); };
   const tell = (t) => { alertMsg.textContent = t || ''; };

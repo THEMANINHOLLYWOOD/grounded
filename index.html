@@ -252,6 +252,7 @@
   body.fv #flight:not(.more) :is(#flCities, #flSrc, #flNear, #flObj, #flVid, #flPng, #flLog, #plList, #plRole) { display: none !important; }
   body.fv #flight:not(.more):not(.pick) #flLegs, body.fv #flight:not(.more) #flManual { display: none !important; }
   body:not(.fv) #flMore { display: none; } #flMore { margin-left: auto; }
+  body.fv #flAct { position: sticky; bottom: -10px; margin: 8px -14px -10px; padding: 8px 14px 10px; background: var(--panel); border-radius: 0 0 12px 12px; z-index: 1; }
   #flLegs span.q { color: var(--ink); font-weight: 600; flex-basis: 100%; }
   @media (max-width: 640px) {
     #flight, body.fv #flight { left: 10px; right: 10px; top: auto; bottom: 86px; width: auto; max-height: 30vh; max-height: 30dvh; transform-origin: 50% 100%; }
@@ -2076,8 +2077,9 @@ function liveHud(n) {
   const at = LIVE.at != null ? new Date(LIVE.at) : null;
   if (n !== lastCount) { lastCount = n; $('count').innerHTML = LIVE.list.length ? `<b>${n.toLocaleString()}</b> in the air ${at ? 'then' : 'now'}` : '–'; }
   const age = LIVE.got ? Math.round((Date.now() - LIVE.srcNow) / 1000) : 0;
-  const dl = (at ? `<b>${n.toLocaleString()}</b> airline flights over the US at ${fmtET.format(at)} ET${fmtDay.format(at) !== fmtDay.format(now) ? ' yesterday' : ''} · recorded · <a href="#" data-live="1">back to live</a>`
-    : LIVE.status || `<b>${n.toLocaleString()}</b> airline flights over the US right now · ${fmtET.format(now)} ET · positions ${age < 10 ? 'a few' : age} seconds old`) + ` · <a href="https://adsb.fi" target="_blank" rel="noopener">adsb.fi</a>`;
+  const slim = innerWidth < 560; // a phone: the count and the source, on one line that fits
+  const dl = (at ? `<b>${n.toLocaleString()}</b> ${slim ? 'flights' : 'airline flights over the US'} at ${fmtET.format(at)} ET${fmtDay.format(at) !== fmtDay.format(now) ? ' yesterday' : ''} · ${slim ? '' : 'recorded · '}<a href="#" data-live="1">back to live</a>`
+    : LIVE.status || (slim ? `<b>${n.toLocaleString()}</b> flights over the US right now` : `<b>${n.toLocaleString()}</b> airline flights over the US right now · ${fmtET.format(now)} ET · positions ${age < 10 ? 'a few' : age} seconds old`)) + ` · <a href="https://adsb.fi" target="_blank" rel="noopener">adsb.fi</a>`;
   if (dl !== lastDown) { lastDown = dl; $('down').innerHTML = dl; $('liveInfo').innerHTML = dl; }
   const ck = fmtET.format(now); if (ck !== lastClock) { lastClock = ck; const [t, ap_] = ck.split(' '); $('clock').innerHTML = `${t}<small>${ap_} ET</small>`; $('date').textContent = fmtDay.format(now); }
   if (lastPhase !== 'live') { lastPhase = 'live'; const e = $('phase'); e.className = 'on go'; e.textContent = 'Live'; }
@@ -2837,9 +2839,8 @@ function flStatus() {
   else if (JR.noTime) st = `<b>${JR.date === todayISO() ? 'Not in the air right now' : esc(new Date(JR.date + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }))}</b>. About ${fmtSpan(JR.t1 - JR.t0)} gate to gate. Its schedule is not public: it shows here live from takeoff.`;
   else if (now < JR.t0) { const b = boardLead(), bt = b ? JR.t0 - b * 60000 : 0, day = JR.date === todayISO() ? {} : { month: 'short', day: 'numeric' };
     st = bt && now >= bt ? `<b>Boarding about now</b>: departs about ${esc(fmtAt(JR.t0, r.o))} <i>· usual times</i>` : `<b>Departs about ${esc(fmtAt(JR.t0, r.o, JR.date === todayISO() ? {} : { weekday: 'short', ...day }))}</b>, in ${fmtSpan(JR.t0 - now)}${bt ? `. Boards about ${esc(fmtAt(bt, r.o))}` : ''} <i>· usual times</i>`; }
-  else if (now < JR.t1) { const p = jrAt(now), where = p ? overWhat(p.lat, p.lon) : ''; st = `<b>Should be in the air</b>${where ? ': ' + where : ''}, ${fmtSpan(JR.t1 - now)} to go <i>· by its usual times, not seen live yet</i>`; }
+  else if (now < JR.t1) st = `<b>Usually in the air by now</b> <i>· departs about ${esc(fmtAt(JR.t0, r.o))}, not on the live feed yet</i>`;
   else st = `<b>Should have landed</b> about ${esc(fmtAt(JR.t1, r.d))} <i>· by its usual times</i>`;
-  if (JR.e && JR.e.unsure && JR.pts && !JR.live) st += ` <i>· one of ${JR.e.legs.filter((l) => l.o && l.d).length} legs this number flies</i>`;
   if (flEl('flStatus').dataset.s !== st) { flEl('flStatus').dataset.s = st; flEl('flStatus').innerHTML = st; }
   flFacts();
   if (JR.pts) { const t = jrNow(), p = jrAt(t), txt = JR.noTime && JR.scrub == null ? 'at the gate' : JR.noTime ? `${fmtSpan(Math.max(0, t - JR.t0))} in · ${p ? Math.round(p.alt / 100) * 100 : 0} ft` : JR.scrub == null && t < JR.t0 ? 'now: not yet departed' : JR.scrub == null && t > JR.t1 ? 'now: arrived' : `${fmtLocal(t)} · ${p ? Math.round(p.alt / 100) * 100 : 0} ft${JR.scrub == null ? ' · now' : ''}`; if (flEl('flScrubT').textContent !== txt) flEl('flScrubT').textContent = txt; if (JR.scrub == null) flEl('flScrub').value = String(JR.noTime ? 0 : Math.round(clamp((now - JR.t0) / (JR.t1 - JR.t0), 0, 1) * 1000)); }
@@ -3521,8 +3522,8 @@ function drawFlightTimeline() {
   g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, tlc.width, tlc.height); g.drawImage(fvCache.base, 0, 0);
   if (px > 0) { const w = Math.ceil(Math.min(W, px) * dpr); g.drawImage(fvCache.played, 0, 0, w, tlc.height, 0, 0, w, tlc.height); }
   g.setTransform(dpr, 0, 0, dpr, 0, 0); g.textBaseline = 'alphabetic';
-  const ph = fvPhaseAt(t); let lab = JR.noTime ? (live ? 'not in the air yet' : t <= S.t0 ? 'at the gate' : t >= S.t1 ? 'arrived' : `${fmtSpan(t - S.t0)} in${ph ? ' · ' + ph : ''}`) : inside ? `${fmtClock(t)}${ph ? ' · ' + ph : ''}${live ? ' · now' : ''}` : fmtLocal(t, { month: 'short', day: 'numeric' }); // gliding in from another day: the date too
-  g.font = '600 10px ui-sans-serif, system-ui, sans-serif'; if (g.measureText(lab).width > W - 8 && !JR.noTime && inside) lab = fmtClock(t) + (live ? ' · now' : ''); const lw = g.measureText(lab).width, lx = clamp(px, lw / 2 + 1, W - lw / 2 - 1);
+  const ph = fvPhaseAt(t); let lab = JR.noTime ? (live ? 'not in the air yet' : t <= S.t0 ? 'at the gate' : t >= S.t1 ? 'arrived' : `${fmtSpan(t - S.t0)} in${ph ? ' · ' + ph : ''}`) : inside ? (live ? `${ph || 'flight'} · now` : t > S.t0 && t < S.t1 ? `${fmtSpan(t - S.t0)} in${ph ? ' · ' + ph : ''}` : ph || 'gate') : FV.phase === 'glide' ? fmtLocal(t, { month: 'short', day: 'numeric' }) : live ? (t < S.A ? `departs in ${fmtSpan(S.t0 - t)}` : 'landed') : t < S.A ? 'gate' : 'landed'; // gliding in from another day: the date
+  g.font = '600 10px ui-sans-serif, system-ui, sans-serif'; const lw = g.measureText(lab).width, lx = clamp(px, lw / 2 + 1, W - lw / 2 - 1);
   g.font = '500 9.5px ui-sans-serif, system-ui, sans-serif'; g.textAlign = 'center';
   for (const [name, a, b] of S.segs) { const cx = (X(a) + X(b)) / 2, w = g.measureText(name).width; if (X(b) - X(a) < w + 6 || Math.abs(cx - lx) < (w + lw) / 2 + 8 || (fvHover != null && Math.abs(X(fvHover) - cx) < w / 2 + 70)) continue; g.fillStyle = `rgba(${INKRGB},${name === ph ? 0.75 : 0.4})`; g.fillText(name, cx, 9); }
   if (nowMs >= S.A && nowMs <= S.B && !live && !JR.noTime) { const nx = X(nowMs); g.fillStyle = `rgba(${GORGB},.75)`; g.fillRect(nx - 0.5, top - 6, 1, base - top + 6); }
@@ -3534,7 +3535,7 @@ function drawFlightTimeline() {
 }
 function fvReadout(t, x) {
   const r = $('tlRead'), p = t >= JR.t0 && t <= JR.t1 ? jrAt(t) : null, ph = fvPhaseAt(t), up = p && p.alt > 500, where = up ? overWhat(p.lat, p.lon) : '';
-  r.innerHTML = `<b>${esc(JR.noTime ? (t <= JR.t0 ? 'gate' : fmtSpan(t - JR.t0) + ' in') : fmtClock(t))}</b>${esc(ph)}${up ? ` · ${(Math.round(p.alt / 100) * 100).toLocaleString()} ft` : ''}${where ? `<em>${esc(where)}</em>` : ''}`;
+  r.innerHTML = `<b>${esc(t <= JR.t0 ? 'before departure' : t >= JR.t1 ? 'after landing' : fmtSpan(t - JR.t0) + ' in')}</b>${esc(t > JR.t0 && t < JR.t1 ? ph : '')}${up ? ` · ${(Math.round(p.alt / 100) * 100).toLocaleString()} ft` : ''}${where ? `<em>${esc(where)}</em>` : ''}`;
   r.style.left = clamp(x, 60, tl.clientWidth - 60) + 'px'; r.classList.add('on');
 }
 
@@ -3657,8 +3658,8 @@ $('flLog').addEventListener('click', async (ev) => {
 const shReady = import('/share.js').then((m) => m.default({ $, esc, store, LOG, JR, FV, SH: PLN, flOpen, flToggle, flUrl, entryResolve, logLoad, logRender, spacedCode, fmtSpan, shareFlight, offMin })).catch((e) => { console.warn('share', e); });
 // coming back with one of your flights in the air: the map opens on right now, where it is
 function autoLive() {
-  if (DS || LIVE.on || JR.on || ['at', 't', 'paused', 'og', 'cine', 'shot', 'd'].some((k) => Q.has(k)) || (Q.has('qa') && !Q.has('autolive'))) return;
-  const now = Date.now(), air = LOG.list.filter((e) => e.plan && now > e.plan.t0 && now < e.plan.t1); if (!air.length) return;
+  if (DS || LIVE.on || JR.on || ['replay', 'at', 't', 'paused', 'og', 'cine', 'shot', 'd'].some((k) => Q.has(k)) || (Q.has('qa') && !Q.has('autolive'))) return;
+  const now = Date.now(), air = LOG.list.filter((e) => e.plan && !e.plan.noTime && now > e.plan.t0 && now < e.plan.t1); if (!air.length) return;
   setLive(true); toast(`<b>${esc(air.map((e) => spacedCode(e.code)).join(', '))}</b> in the air now`);
 }
 
