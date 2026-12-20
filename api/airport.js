@@ -87,18 +87,21 @@ async function osm(id) {
   const A = BY.get(id), F = FIELDS[id] || [null, '', []], { mlat, mlon } = scaleAt(A[4]);
   const far = Math.max(0, ...F[2].flatMap((r) => [Math.hypot((r[3] - A[5]) * mlon, (r[2] - A[4]) * mlat), Math.hypot((r[5] - A[5]) * mlon, (r[4] - A[4]) * mlat)]));
   const body = 'data=' + encodeURIComponent(query(A[4], A[5], Math.round(Math.min(9000, Math.max(3000, far + 1500)))));
+  const tried = [];
   for (const u of OVERPASS) {
-    try { const r = await fetch(u, { method: 'POST', headers: { 'user-agent': UA, 'content-type': 'application/x-www-form-urlencoded' }, body, signal: AbortSignal.timeout(22000) });
-      if (!r.ok) continue; const j = await r.json(); if (j && Array.isArray(j.elements) && !/error|timed out/i.test(j.remark || '')) return j.elements; } catch { /* the next server */ }
+    const host = new URL(u).host;
+    try { const r = await fetch(u, { method: 'POST', headers: { 'user-agent': UA, 'content-type': 'application/x-www-form-urlencoded', accept: 'application/json' }, body, signal: AbortSignal.timeout(13000) });
+      if (!r.ok) { tried.push([host, r.status]); continue; } const j = await r.json(); if (j && Array.isArray(j.elements) && !/error|timed out/i.test(j.remark || '')) return { els: j.elements, tried };
+      tried.push([host, 'remark: ' + String((j && j.remark) || 'no elements').slice(0, 80)]); } catch (e) { tried.push([host, String((e && e.name) || 'error')]); }
   }
-  return null;
+  return { els: null, tried };
 }
 const MEM = new Map(); // per instance
 async function field(id) {
   if (MEM.has(id)) return MEM.get(id);
   const key = 'g:apt:2:' + id;
   if (kvOn()) { try { const [v] = await kv([['GET', key]]); if (v) { const o = JSON.parse(v); MEM.set(id, o); return o; } } catch { /* build it */ } }
-  const els = await osm(id), o = layout(id, els); o.at = Date.now(); o.fresh = !!els;
+  const { els, tried } = await osm(id), o = layout(id, els); o.at = Date.now(); o.fresh = !!els; if (!els) o.tried = tried;
   if (els) { MEM.set(id, o); if (MEM.size > 60) MEM.delete(MEM.keys().next().value); if (kvOn()) { try { await kv([['SET', key, JSON.stringify(o), 'EX', String(45 * 86400)]]); } catch { /* next time */ } } }
   return o;
 }
