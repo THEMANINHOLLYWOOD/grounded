@@ -3164,7 +3164,7 @@ function flRender() {
   const r = JR.route; flEl('flNum').textContent = spacedCode(JR.f.code);
   flEl('flRoute').innerHTML = r ? `${esc(r.o.code)} <span>→</span> ${esc(r.d.code)}` : '';
   flEl('flCities').textContent = r ? `${r.o.city || r.o.name} to ${r.d.city || r.d.name}${JR.pts ? ` · ${Math.round(JR.D).toLocaleString()} km · ${fmtSpan(JR.t1 - JR.t0)}` : ''}` : '';
-  flEl('flSrc').textContent = { schedule: JR.e && JR.e.vrs ? 'route checked today against the public route list (VRS standing data); times as it flew on Nov 13–14, 2026' : 'route and times as recorded on Nov 13–14, 2026 (adsb.lol, ODbL)', vrs: 'route from the public route list for this flight number (VRS standing data, checked today). Airlines do not publish schedules openly, so its times show once it is in the air', partner: `route as ${JR.f.op || 'its regional partner'} flew ${spacedCode(JR.f.as || '')} on Nov 13–14, 2026; you chose it`, given: 'route from the link; times estimated', pass: 'route from your boarding pass; times from recorded schedules where known', ticket: 'route from your ticket; times from recorded schedules where known', saved: 'route saved on this device; times from recorded schedules where known', shared: 'route from the shared link; times from recorded schedules where known', you: 'route you entered', guess: `${JR.route && JR.e && JR.e.legs.some((l) => !l.o && l.d) ? 'where it left from' : 'where it went'} is a guess: the airport that lines up with where receivers ${JR.e && JR.e.legs.some((l) => !l.o && l.d) ? 'first' : 'last'} heard it. "other airports?" to change`, live: 'position live from adsb.fi', recorded: 'the recorded track (adsb.lol, ODbL)' }[JR.src] || '';
+  flEl('flSrc').textContent = { schedule: JR.e && JR.e.vrs ? 'route checked today against the public route list (VRS standing data); times as it flew on Nov 13–14, 2026' : 'route and times as recorded on Nov 13–14, 2026 (adsb.lol, ODbL)', vrs: 'route from the public route list for this flight number (VRS standing data, checked today); exact times show once it is in the air', partner: `route as ${JR.f.op || 'its regional partner'} flew ${spacedCode(JR.f.as || '')} on Nov 13–14, 2026; you chose it`, given: 'route from the link; times estimated', pass: 'route from your boarding pass; times from recorded schedules where known', ticket: 'route from your ticket; times from recorded schedules where known', saved: 'route saved on this device; times from recorded schedules where known', shared: 'route from the shared link; times from recorded schedules where known', you: 'route you entered', guess: `${JR.route && JR.e && JR.e.legs.some((l) => !l.o && l.d) ? 'where it left from' : 'where it went'} is a guess: the airport that lines up with where receivers ${JR.e && JR.e.legs.some((l) => !l.o && l.d) ? 'first' : 'last'} heard it. "other airports?" to change`, live: 'position live from adsb.fi', recorded: 'the recorded track (adsb.lol, ODbL)' }[JR.src] || '';
   if (!r || JR.src === 'you') flEl('flManual').hidden = false; else if (!JR.editing) flEl('flManual').hidden = true;
   flChoices();
   flEl('flScrubRow').hidden = !JR.pts; flEl('flAct').hidden = !JR.pts && !JR.live;
@@ -3178,7 +3178,7 @@ async function tailLoad() {
   if (!JR.on || !JR.f || !JR.f.cs || JR.live || document.hidden) return; const key = JR.f.cs + '|' + JR.date, now = Date.now();
   if (TAIL.key !== key) Object.assign(TAIL, { key, at: 0, d: null }); if (TAIL.busy || now - TAIL.at < 45000) return; TAIL.busy = true; TAIL.at = now;
   const d = await fetch('/api/info?do=tail&cs=' + encodeURIComponent(JR.f.cs)).then((r) => (r.ok ? r.json() : null)).catch(() => null); TAIL.busy = false;
-  if (TAIL.key !== key || !JR.on) return; if (d) TAIL.d = d; flStatus();
+  if (TAIL.key !== key || !JR.on) return; if (d) TAIL.d = d; flStatus(); if ($('flight').classList.contains('more')) infoLoad();
 }
 const apCity = (code) => { const a = code ? apByIata(code) : null, o = a ? apObj(a) : null; return o ? o.city || o.name || code : code || ''; };
 const typeName = (t, desc) => { const k = cabType(t), ty = k && CAB ? CAB.types[k] : null; return ty && ty.name ? ty.name : desc ? String(desc).toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase()).replace(/^Boeing|^Airbus/i, (m) => m[0].toUpperCase() + m.slice(1).toLowerCase()) : t || ''; };
@@ -3231,8 +3231,10 @@ function tailFlown() {
   return `<b>Took off at ${off}</b>. The receivers lost it in the air${L.t1 ? ' at ' + esc(fmtAt(L.t1 * 1000, r.d)) : ''}${tw}`;
 }
 const INFO = { key: '', at: 0, plane: null, trace: null, ap: null };
+// before it leaves: the airframe the receivers saw flying this number today, only when the card is already saying where it is
+const tailHex = () => (!JR.live && JR.f && JR.date === todayISO() && TAIL.key === JR.f.cs + '|' + JR.date && TAIL.d && TAIL.d.hex && (tailLine() || tailFlown()) ? TAIL.d.hex : '');
 async function infoLoad(force) {
-  if (!JR.on || !JR.f) return; const hex = (JR.live && JR.live.hex) || '', r = JR.route, key = `${JR.f.code}:${JR.date}:${hex}:${r && r.o.code ? r.o.code + r.d.code : ''}`;
+  if (!JR.on || !JR.f) return; const hex = (JR.live && JR.live.hex) || tailHex(), r = JR.route, key = `${JR.f.code}:${JR.date}:${hex}:${r && r.o.code ? r.o.code + r.d.code : ''}`;
   if (INFO.key === key && Date.now() - INFO.at < (force ? 20000 : 150000)) { infoRender(); return; }
   if (INFO.key !== key) { INFO.plane = INFO.trace = INFO.ap = null; } INFO.key = key; INFO.at = Date.now(); infoRender();
   const get = (q) => fetch('/api/info?' + q).then((x) => (x.ok ? x.json() : null)).catch(() => null), jobs = [];
@@ -3271,11 +3273,11 @@ function infoRender() {
       const E = JR.e, list = E ? E.legs.filter((l) => l.o && l.d) : [], k = r && r.o.code ? list.findIndex((l) => l.o.code === r.o.code && l.d.code === r.d.code) : -1, nx = k >= 0 ? list[k + 1] : null;
       h += `<div>${nx && E.vrs ? `Next under this flight number: ${esc(nx.o.code)} → ${esc(nx.d.code)}.` : 'Where this aircraft goes next is not published ahead of time. It shows here when it leaves again.'}</div>`; }
     if (al) h += `<div class="iK">The airline</div><div><b>${esc(al.name)}</b>${al.founded ? ` · flying since ${esc(al.founded)}` : ''}${al.alliance ? ` · ${esc(al.alliance)}` : ''}</div><div>${al.fleet ? `${Number(al.fleet).toLocaleString()} aircraft${al.as_of ? ` (${esc(al.as_of)})` : ''}` : ''}${al.hubs && al.hubs.length ? `${al.fleet ? ' · ' : ''}hubs ${al.hubs.map(esc).join(', ')}` : ''}</div>`;
-    if (A && A.ap && r && r.o.code) { let w = ''; for (const c of [r.o.code, r.d.code]) { const x = A.ap[c]; if (!x) continue; const wx = x.wx, f = (x.faa || []).map((q) => q.text).filter(Boolean);
+    if (A && A.ap && r && r.o.code) { let w = ''; for (const c of [r.o.code, r.d.code]) { const x = A.ap[c]; if (!x) continue; const wx = x.wx, f = (x.faa || []).filter((q) => q.k !== 'closed' || !/NON.?SKED|TRANSIENT|\bGA\b|\bPPR\b|\bEXC\b|\bMIL\b|\bHEL/i.test(q.reason || q.text || '')).map((q) => (q.k === 'closed' ? `The FAA lists ${c} as closed${q.until ? ' until ' + String(q.until).replace(/\.+$/, '') : ''}.` : q.text)).filter(Boolean);
         const line = wx ? [wx.temp_c != null ? `${Math.round(wx.temp_c * 9 / 5 + 32)}°F` : '', wx.wind_kt != null ? (wx.wind_kt < 3 ? 'calm' : `wind ${Math.round(wx.wind_kt)} kt${wx.gust_kt ? `, gusts ${Math.round(wx.gust_kt)}` : ''}`) : '', wx.sky || '', wx.wx || '', wx.vis_sm != null ? `${wx.vis_sm} mi visibility` : ''].filter(Boolean).join(', ') : '';
         if (line || f.length) w += `<div class="${f.length ? 'iW' : ''}"><b>${esc(c)}</b>${line ? ' ' + esc(line) : ''}${f.length ? ' · ' + f.map(esc).join(' ') : ''}</div>`; }
       if (w) h += `<div class="iK">The airports now</div>${w}`; }
-    if (h) h += `<div class="iFine">Aircraft and position: adsb.fi and adsb.lol (ODbL). Cabins: the airline's own seat maps. Airports: FAA and the National Weather Service. Gates, the schedule and who is aboard are not public.</div>`;
+    if (h) h += `<div class="iFine">Aircraft and position: adsb.fi and adsb.lol (ODbL). Cabins: the airline's own seat maps. Airports: FAA and the National Weather Service. Passenger and crew names are never shown.</div>`;
   }
   if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; }
 }
