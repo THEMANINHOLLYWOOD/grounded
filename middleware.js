@@ -1,9 +1,17 @@
 // air.inchipala.com keeps the original Grounded (planes only, before the hazard layers): same data, same API, its own page.
 // ?v=air shows it on any host, for checking a preview.
-export const config = { matcher: ['/', '/index.html'] };
+export const config = { matcher: ['/', '/index.html', '/manifest.webmanifest'] };
 export default function middleware(req) {
   const url = new URL(req.url);
   const host = (req.headers.get('host') || '').toLowerCase();
+  // Add to Home Screen from a flight or a shared plan: the app opens there. Only this site's own flight and plan paths are accepted.
+  if (url.pathname === '/manifest.webmanifest') {
+    const s = url.searchParams.get('s') || '';
+    if (!/^\/(?:f\/[A-Za-z0-9]{2,8}(?:\/\d{4}-\d\d-\d\d)?|t\/[\w-]{6,80})$/.test(s)) return;
+    const m = { id: '/', name: 'Grounded', short_name: 'Grounded', description: 'Every flight over America as it flies, and your own flights live.', start_url: s, scope: '/', display: 'standalone', background_color: '#ffffff', theme_color: '#ffffff',
+      icons: [{ src: '/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' }, { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' }, { src: '/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }] };
+    return new Response(JSON.stringify(m), { headers: { 'content-type': 'application/manifest+json; charset=utf-8', 'cache-control': 'public, max-age=300' } });
+  }
   if (host.startsWith('air.') || url.searchParams.get('v') === 'air') {
     return new Response(null, { headers: { 'x-middleware-rewrite': new URL('/air.html' + url.search, url).toString() } });
   }

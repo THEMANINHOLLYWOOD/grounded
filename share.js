@@ -43,7 +43,9 @@ const CSS = `
 #flLog li.who { padding: 3px 0 1px 4px; } #flLog li.who button, #flLog li.who span, #flLog li.who input { font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 #flLog li.who button:hover { color: var(--ink); } #flLog li.who input { width: 150px; padding: 1px 0; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; outline: none; color: var(--ink); }
 body.plv #flForm, body.plv .flUp, body.plv #flLog .rm { display: none; } body.plv #flLog .dot { pointer-events: none; }
-@media (pointer: coarse) { #plTitle, #shName, #flLog li.who input { font-size: 16px !important; } }
+@media (pointer: coarse) { #plTitle, #shName, #flLog li.who input { font-size: 16px !important; }
+  #shBox .seg { border-radius: 17px; } #shBox .seg button { padding: 8px 13px; border-radius: 15px; } .shUrl { border-radius: 17px; } .shUrl button { padding: 8px 13px; border-radius: 14px; } #shBox .ink { padding: 9px 16px; border-radius: 18px; }
+  .shSw::before { content: ''; position: absolute; inset: -12px -8px; } .shFoot { gap: 4px 14px; } .shFoot button, #shBox .lnk { padding: 7px 0; } #plList .go { padding: 9px 6px; } #plList .rm { width: 32px; height: 32px; } #flLog li.who button { padding: 7px 0; } }
 @media (max-width: 640px) { body.fv #flight.sh { max-height: 30vh; max-height: 30dvh; } body.fv #plHead { margin-top: 0; margin-bottom: 8px; } }
 `;
 
@@ -291,7 +293,8 @@ export default function init(G) {
     const w = { code: e.code, date: e.date, o: r.o.code, d: r.d.code, t0: d0, t1: d1, zd: offMin(r.d, d1), sch: !nt && !!(r.tods && r.tods.length) }; if (e.f.as) w.as = e.f.as; return w; };
   const wanted = () => (P.on ? LOG.list : JR.on && JR.e ? [JR.e] : []).map(asWatch).filter(Boolean);
   const b64 = (s) => { const p = s.replace(/-/g, '+').replace(/_/g, '/'), raw = atob(p + '==='.slice((p.length + 3) % 4)); return Uint8Array.from(raw, (c) => c.charCodeAt(0)); };
-  const tell = (t) => { alertMsg.textContent = t || ''; };
+  // on a phone the card is short and this line sits under its buttons, so it is brought into view when it speaks
+  const tell = (t) => { alertMsg.textContent = t || ''; if (t) requestAnimationFrame(() => { try { alertMsg.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch { /* an old browser */ } }); };
   function drawBell() { const on = watching(); bell.classList.toggle('on', on); bell.textContent = on ? 'alerts on' : 'alerts'; bell.setAttribute('aria-pressed', on ? 'true' : 'false'); }
   async function subscription(ask) {
     const reg = await navigator.serviceWorker.register('/sw.js'); await navigator.serviceWorker.ready;
@@ -313,7 +316,7 @@ export default function init(G) {
   bell.addEventListener('click', async () => {
     if (AL.busy || !JR.on) return;
     if (!AL.ok) { const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), home = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
-      tell(ios && !home ? 'On an iPhone or iPad, add Grounded to your Home Screen first (Share, then Add to Home Screen). Open it from there and tap alerts again.' : 'This browser cannot show alerts.'); return; }
+      tell(ios && !home ? 'On an iPhone, alerts come from the Home Screen app. Tap Share, then Add to Home Screen. It opens on this flight: tap alerts there.' : 'This browser cannot show alerts.'); return; }
     if (Notification.permission === 'denied') { tell('Alerts are blocked for this site in your browser settings.'); return; }
     AL.busy = true;
     try {
@@ -334,6 +337,11 @@ export default function init(G) {
   function tickPing() { if (document.hidden || Date.now() - tickAt < 60000 || !(JR.on || alerts().fl.length)) return; tickAt = Date.now(); fetch('/api/alerts?do=tick').catch(() => {}); }
   setInterval(tickPing, 20000);
   setInterval(drawBell, 5000);
+
+  // opened from the Home Screen with a flight and alerts never asked for: one line says what the button does (it never asks on its own)
+  let nudged = false;
+  function nudge() { if (nudged || !AL.ok || !JR.on || !JR.f || watching() || Notification.permission !== 'default') return; if (!(navigator.standalone || matchMedia('(display-mode: standalone)').matches)) return; nudged = true; if (!alertMsg.textContent) alertMsg.textContent = 'Tap alerts to hear when this flight is held up, takes off and is about to land.'; }
+  setInterval(nudge, 3000);
 
   drawList(); drawBell();
   window.__share = { state: () => ({ on: P.on, id: P.id, v: P.v, role: P.role, title: P.title, names: P.names.slice(), fl: P.fl.map((q) => ({ ...q })), acc: { ...P.acc }, links: Object.keys(P.links), open: P.open, known: Object.keys(mine()).length, alerts: alerts(), push: AL.ok, perm: AL.ok ? Notification.permission : 'none', delay: delay.textContent, sheet: box.textContent, head: head.hidden ? '' : `${$('plTitle').value} | ${$('plRole').textContent}`, msg: $('shMsg') ? $('shMsg').textContent : '' }), poll: () => poll(true), open: (t) => openPlan(t) };
