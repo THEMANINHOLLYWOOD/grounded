@@ -2731,6 +2731,7 @@ function departAt(date, o, tods) {
   return Date.UTC(y, m - 1, dd) + (local - off) * 60000;
 }
 // a route with no recorded time of day at either end: its path and length are known, its clock times are not (and are never made up)
+const fmtAt = (ms, ap, o = {}) => (ap && ap.lat != null ? new Date(ms + offMin(ap, ms) * 60000).toLocaleString('en-US', { timeZone: 'UTC', hour: 'numeric', minute: '2-digit', ...o }) : new Date(ms).toLocaleString('en-US', { hour: 'numeric', minute: '2-digit', ...o }));
 const routeTimed = (r) => !!(r && ((r.tods && r.tods.length) || (r.arrs && r.arrs.length)));
 // the plan for a route on a date: from its recorded departure time; or, for a leg only seen arriving, back from its recorded arrival
 function planFor(date, r) {
@@ -2757,16 +2758,19 @@ function jrBuild() {
         vec2 d = (b.xy / b.w - a.xy / a.w) * res; d = length(d) > 1e-5 ? normalize(d) : vec2(1.0, 0.0);
         c.xy += vec2(-d.y, d.x) * side * w * 2.0 / res * c.w; vV = side; vU = u; gl_Position = c; }`,
     fragmentShader: `uniform float prog; uniform float time; uniform float rev; uniform float fade; uniform vec3 ink; varying float vV; varying float vU;
-      void main() { if (vU > rev) discard; float e = abs(vV);
-        float edge = smoothstep(0.74, 0.9, e) * (1.0 - smoothstep(0.9, 1.0, e));           // the rim, a hairline just inside each side
-        float body = 1.0 - smoothstep(0.86, 1.0, e);
-        float hi = smoothstep(0.18, 0.42, vV) * (1.0 - smoothstep(0.42, 0.7, vV));         // a highlight along the upper side
-        float flown = 1.0 - smoothstep(prog - 0.003, prog + 0.003, vU);
-        float s = fract(vU * 2.4 - time * 0.11); s = pow(max(0.0, 1.0 - abs(s - 0.5) * 2.0), 9.0); // the sheen
-        float tip = smoothstep(rev - 0.04, rev, vU) * step(rev, 0.999);                    // the leading end while it draws in
-        vec3 col = mix(vec3(1.0), ink, edge * 0.85);
-        float a = body * mix(0.10, 0.30, flown) + edge * mix(0.20, 0.42, flown) + hi * mix(0.16, 0.5, flown) + s * body * 0.42 + tip * 0.5;
-        gl_FragColor = vec4(col, clamp(a, 0.0, 0.9) * fade); }` }));
+      void main() { if (vU > rev) discard; float e = abs(vV), core = 0.56;
+        float body = 1.0 - smoothstep(core - 0.05, core + 0.03, e);                         // the glass itself
+        float rim = smoothstep(core - 0.2, core - 0.04, e) * body;                          // light caught along both edges
+        float line = smoothstep(core - 0.02, core + 0.04, e) * (1.0 - smoothstep(core + 0.04, core + 0.16, e)); // a hairline where it meets the map
+        float shade = (1.0 - smoothstep(core, 1.0, e)) * (1.0 - body) * (vV < 0.0 ? 1.0 : 0.45); // its soft shadow, heavier below
+        float hi = smoothstep(0.02, 0.2, vV) * (1.0 - smoothstep(0.2, 0.44, vV));           // a highlight along the upper half
+        float flown = 1.0 - smoothstep(prog - 0.002, prog + 0.002, vU);
+        float s = fract(vU * 2.2 - time * 0.1); s = pow(max(0.0, 1.0 - abs(s - 0.5) * 2.0), 10.0); // the sheen, streaming toward the destination
+        float tip = smoothstep(rev - 0.05, rev, vU) * step(rev, 0.999);
+        float glass = body * mix(0.22, 0.5, flown) + rim * mix(0.3, 0.46, flown) + hi * body * mix(0.18, 0.4, flown) + s * body * 0.5 + tip * body * 0.4;
+        float dark = line * mix(0.16, 0.3, flown) + shade * mix(0.07, 0.13, flown);
+        float a = clamp(glass + dark, 0.0, 0.94); vec3 col = mix(ink, vec3(1.0), clamp(glass / max(a, 1e-4), 0.0, 1.0));
+        gl_FragColor = vec4(col, a * fade); }` }));
   jrGlass.frustumCulled = false; jrGlass.renderOrder = 6; scene.add(jrGlass);
 }
 let jrGlass = null;
@@ -2812,7 +2816,7 @@ function updateJourney() {
   const rv = FV.on && !REC.on ? FV.reveal : 1, p = REC.on ? recPose() : jrPose(); jrPlane.visible = !!p && rv > 0.45;
   const zoomK = 1 / Math.pow(vz(), 0.8); jrDash.material.dashSize = 0.08 * zoomK; jrDash.material.gapSize = 0.07 * zoomK;
   const er = 0.06 * zoomK; jrEnds.forEach((m, i) => { const e = i ? smooth(0.62, 0.86, rv) : smooth(0, 0.22, rv); m.scale.setScalar(er * Math.max(1e-4, e * (1 + 0.5 * Math.sin(Math.PI * e)))); m.visible = !!JR.pts && e > 0.01; });
-  jrGlass.visible = !!JR.pts; if (JR.pts) { const U = jrGlass.material.uniforms, sz = renderer.getSize(_gv); U.res.value.set(sz.x, sz.y); U.w.value = (coarse ? 4 : 5) * (REC.on ? 1.3 : 1); U.time.value = performance.now() / 1000; U.rev.value = rv >= 1 ? 1 : smooth(0, 0.82, rv); U.fade.value = REC.on ? Math.max(0.001, jrFade) : 1;
+  jrGlass.visible = !!JR.pts; if (JR.pts) { const U = jrGlass.material.uniforms, sz = renderer.getSize(_gv); U.res.value.set(sz.x, sz.y); U.w.value = (coarse ? 8 : 9) * (REC.on ? 1.3 : 1); U.time.value = performance.now() / 1000; U.rev.value = rv >= 1 ? 1 : smooth(0, 0.82, rv); U.fade.value = REC.on ? Math.max(0.001, jrFade) : 1;
     U.prog.value = !p ? 0 : p.s != null && !(JR.live && JR.scrub == null && !REC.on) ? p.s / (JR.pts[JR.pts.length - 1].s || 1) : jrAlong(p.x, p.z); }
   if (!p) return;
   const L = Math.hypot(p.dx, p.dz) || 1, dx = p.dx / L, dz = p.dz / L, s = planeSize() * 1.9, m = jrPlane.matrix.elements;
@@ -2832,9 +2836,9 @@ function flStatus() {
   else if (JR.gone && now > JR.t0) st = `<b>Landed</b> <i>· last seen live near ${esc(r ? r.d.code : '')}</i>`;
   else if (JR.noTime) st = `<b>${JR.date === todayISO() ? 'Not in the air right now' : esc(new Date(JR.date + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }))}</b>. About ${fmtSpan(JR.t1 - JR.t0)} gate to gate. Its schedule is not public: it shows here live from takeoff.`;
   else if (now < JR.t0) { const b = boardLead(), bt = b ? JR.t0 - b * 60000 : 0, day = JR.date === todayISO() ? {} : { month: 'short', day: 'numeric' };
-    st = bt && now >= bt ? `<b>Boarding about now</b>: departs about ${esc(fmtLocal(JR.t0))} <i>· usual times</i>` : `<b>Departs about ${esc(fmtLocal(JR.t0, day))}</b>, in ${fmtSpan(JR.t0 - now)}${bt ? `. Boards about ${esc(fmtLocal(bt))}` : ''} <i>· usual times</i>`; }
+    st = bt && now >= bt ? `<b>Boarding about now</b>: departs about ${esc(fmtAt(JR.t0, r.o))} <i>· usual times</i>` : `<b>Departs about ${esc(fmtAt(JR.t0, r.o, JR.date === todayISO() ? {} : { weekday: 'short', ...day }))}</b>, in ${fmtSpan(JR.t0 - now)}${bt ? `. Boards about ${esc(fmtAt(bt, r.o))}` : ''} <i>· usual times</i>`; }
   else if (now < JR.t1) { const p = jrAt(now), where = p ? overWhat(p.lat, p.lon) : ''; st = `<b>Should be in the air</b>${where ? ': ' + where : ''}, ${fmtSpan(JR.t1 - now)} to go <i>· by its usual times, not seen live yet</i>`; }
-  else st = `<b>Should have landed</b> about ${esc(fmtLocal(JR.t1))} <i>· by its usual times</i>`;
+  else st = `<b>Should have landed</b> about ${esc(fmtAt(JR.t1, r.d))} <i>· by its usual times</i>`;
   if (JR.e && JR.e.unsure && JR.pts && !JR.live) st += ` <i>· one of ${JR.e.legs.filter((l) => l.o && l.d).length} legs this number flies</i>`;
   if (flEl('flStatus').dataset.s !== st) { flEl('flStatus').dataset.s = st; flEl('flStatus').innerHTML = st; }
   flFacts();
@@ -2996,7 +3000,7 @@ async function flOpen(code, date, hint, opt = {}) {
   const e = await entryResolve({ code, date: date || todayISO(), o: hint && hint.o, d: hint && hint.d, src: hint && hint.src, weak: hint && hint.weak, t: opt.t ?? (hint && hint.t) ?? 0 });
   if (!e || e.net) { flEl('flNote').textContent = e ? 'Could not reach the route lookup just now. Try again in a moment.' : 'That does not look like a flight number. Try something like UA1880, UAL1880 or United 1880.'; return false; }
   await loadAirports().catch(() => {});
-  Object.assign(JR, { on: true, f: e.f, e, date: e.date, t: e.t, route: e.route, src: e.src, pts: null, track: [], live: null, scrub: null, rec: -1, gone: false, seenAt: 0, why: '', delay: 0, ph: null, editing: false, noTime: false, est: false });
+  Object.assign(JR, { on: true, f: e.f, e, date: e.date, t: e.t, route: e.route, src: e.src, pts: null, track: [], live: null, scrub: null, rec: -1, gone: false, seenAt: 0, why: '', delay: 0, ph: null, editing: false, noTime: false, est: false, matched: false, base: null });
   flEl('flNote').textContent = ''; flEl('flManual').hidden = !!e.route; flPrefill(); apClose(); cabLoad(); $('flight').classList.remove('more'); $('flMore').setAttribute('aria-expanded', 'false'); $('flMore').textContent = 'details';
   if (e.route) jrPlan(); else JR.why = flWhy(e);
   jrRecorded();
@@ -3062,7 +3066,16 @@ function marksSend(force) {
 }
 setInterval(() => { marksSend(false); if (LOG.list.length) logRender(); }, 8000);
 function jrPlan() {
-  const p = planFor(JR.date, JR.route); JR.pts = p.pts; JR.D = p.D; JR.t0 = p.t0; JR.t1 = p.t1; JR.noTime = !!p.noTime; JR.ph = null;
+  const p = planFor(JR.date, JR.route); JR.pts = p.pts; JR.D = p.D; JR.t0 = p.t0; JR.t1 = p.t1; JR.noTime = !!p.noTime; JR.ph = null; JR.base = p.pts.map((q) => [q.x, q.y, q.z]);
+}
+// seen live off its planned line (airways are not great circles): the path is bent to pass through the plane, easing back to both
+// airports, so the plane rides on its strip
+function jrBend() {
+  const L = JR.live, P = JR.pts, B = JR.base; if (!L || !P || !B || B.length !== P.length || P.length < 4) return;
+  const [lx, ly] = placeLL(L.lat, L.lon), lz = -ly, lh = 0.02 + clamp(L.alt, 0, 45000) / 40000; let bi = 1, bd = 1e9;
+  for (let i = 1; i < B.length - 1; i++) { const d = (B[i][0] - lx) ** 2 + (B[i][2] - lz) ** 2; if (d < bd) { bd = d; bi = i; } }
+  const ox = lx - B[bi][0], oz = lz - B[bi][2], oy = lh - B[bi][1], sc = P[bi].s, sMax = P[P.length - 1].s || 1;
+  for (let i = 0; i < P.length; i++) { const sv = P[i].s, w = sv <= sc ? smooth(0, sc, sv) : smooth(sMax, sc, sv); P[i].x = B[i][0] + ox * w; P[i].z = B[i][2] + oz * w; P[i].y = Math.max(0.02, B[i][1] + oy * w); const [la, lo] = unplaceXY(P[i].x, -P[i].z); P[i].lat = la; P[i].lon = lo; }
 }
 // inside a recorded window: the real track replaces the plan
 function jrRecorded() {
@@ -3079,7 +3092,7 @@ function jrRecorded() {
   // the plan follows the recorded track, minute by minute
   JR.pts = track.map((p) => { const [lat, lon] = unplaceXY(p.x, -p.z); return { ...p, lat, lon, alt: (p.y - 0.02) * 40000, s: 0 }; });
   let s = 0; for (let i = 1; i < JR.pts.length; i++) { s += Math.hypot(JR.pts[i].x - JR.pts[i - 1].x, JR.pts[i].z - JR.pts[i - 1].z) * KM_PER_UNIT; JR.pts[i].s = s; } JR.D = s;
-  JR.t0 = JR.pts[0].t; JR.t1 = JR.pts[JR.pts.length - 1].t; JR.track = []; JR.noTime = false;
+  JR.t0 = JR.pts[0].t; JR.t1 = JR.pts[JR.pts.length - 1].t; JR.track = []; JR.noTime = false; JR.base = null;
 }
 // frame the whole journey: every point of the path as the camera will see it from its home angle (the arc rises with its height, so
 // it is fitted on screen, not on the ground), into the part of the screen the panel, the bar and the caption leave free, with a margin
@@ -3134,8 +3147,9 @@ async function jrPoll(force) {
     const [x, y] = placeLL(lat, lon), last = JR.track[JR.track.length - 1], pt = { x, z: -y, y: 0.02 + clamp(alt, 0, 45000) / 40000, t: now };
     if (!last || Math.hypot(last.x - pt.x, last.z - pt.z) > 0.004) JR.track.push(pt);
     if (!JR.route) JR.src = 'live';
-    const first = JR.track.length === 1, was = JR.noTime || !!(JR.e && JR.e.unsure);
+    const first = !JR.matched, was = JR.noTime || !!(JR.e && JR.e.unsure); JR.matched = true;
     if (JR.pts && JR.rec < 0 && first) jrMatchLive(); // first sighting: line the plan up with where it really is
+    if (JR.pts && JR.rec < 0) jrBend();
     jrRedraw(); flRender(); if (first && was && FV.on && JR.pts) { fvPlay(false); JR.scrub = null; fvEnter(true); } else if (first && (!FV.on || FV.phase === 'view')) jrFrame();
   } else if (JR.live) { JR.live = null; JR.gone = true; flRender(); }
 }
@@ -3486,8 +3500,9 @@ function fvBuild(S, W, H, dpr, X, Y, top, base) {
   g.font = '500 9.5px ui-sans-serif, system-ui, sans-serif'; g.textBaseline = 'alphabetic';
   const h0 = new Date(S.A); h0.setMinutes(0, 0, 0); for (let q = h0.getTime() + 3600000; q < S.B; q += 3600000) { g.fillStyle = `rgba(${INKRGB},.22)`; g.fillRect(X(q) - 0.5, base + 1, 1, 3); }
   const r = JR.route, oc = r && r.o.code ? r.o.code : '', dc = r && r.d.code ? r.d.code : '', span = fmtSpan(S.t1 - S.t0), ab = JR.est ? '~' : '';
-  let dep = JR.noTime ? oc || 'departure' : `${ab}${fmtClock(S.t0)}${oc ? ' ' + oc : ''}`, arr = JR.noTime ? `${dc ? dc + ' · ' : ''}about ${span}` : `${ab}${fmtClock(S.t1)}${dc ? ' ' + dc : ''}`;
-  if (g.measureText(dep).width + g.measureText(arr).width + 14 > W) { dep = JR.noTime ? oc : fmtClock(S.t0).replace(/ ?[AP]M$/i, ''); arr = JR.noTime ? dc || span : fmtClock(S.t1).replace(/ ?[AP]M$/i, ''); } // a narrow bar: the short forms
+  const ct0 = fmtAt(S.t0, r && r.o), ct1 = fmtAt(S.t1, r && r.d); // each end in its own airport's time, as on a boarding pass
+  let dep = JR.noTime ? oc || 'departure' : `${ab}${ct0}${oc ? ' ' + oc : ''}`, arr = JR.noTime ? `${dc ? dc + ' · ' : ''}about ${span}` : `${ab}${ct1}${dc ? ' ' + dc : ''}`;
+  if (g.measureText(dep).width + g.measureText(arr).width + 14 > W) { dep = JR.noTime ? oc : ct0.replace(/ ?[AP]M$/i, ''); arr = JR.noTime ? dc || span : ct1.replace(/ ?[AP]M$/i, ''); } // a narrow bar: the short forms
   const dw = g.measureText(dep).width, aw = g.measureText(arr).width, dx = clamp(X(S.t0) - 2, 0, Math.max(0, W - dw - aw - 12)), ax = clamp(X(S.t1) + 2, Math.min(W, dx + dw + 12 + aw), W);
   g.fillStyle = `rgba(${INKRGB},.6)`; g.textAlign = 'left'; g.fillText(dep, dx, H - 1); g.textAlign = 'right'; g.fillText(arr, ax, H - 1);
   if (late) { const t = `+${late} min`, lx = dx + dw + 6; g.textAlign = 'left'; g.fillStyle = `rgb(${STOPRGB})`; if (lx + g.measureText(t).width < ax - aw - 6) g.fillText(t, lx, H - 1); }
