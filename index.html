@@ -76,6 +76,8 @@
   #res button b { font-weight: 600; letter-spacing: .02em; } #res button span { color: var(--mid); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #res button em { font-style: normal; font-size: 10.5px; color: var(--muted); }
   #res button em.air { color: var(--flame); }
   #res button.hi, #res button:hover { background: var(--faint); }
+  #res button.ask { grid-template-columns: 1fr auto; text-align: left; } #res button.ask span { color: var(--ink); white-space: normal; line-height: 1.35; } #res li.note { padding: 8px 10px; color: var(--muted); font-size: 11.5px; }
+  #findHint button { display: inline-block; margin: 4px 4px 0 0; padding: 4px 9px; border-radius: 11px; background: var(--faint); color: var(--mid); font-size: 11px; } #findHint button:hover { color: var(--ink); }
   #findHint { padding: 6px 10px 6px; color: var(--muted); font-size: 11px; }
 
   #card { right: 18px; top: 50px; width: 268px; padding: 14px 16px 15px; z-index: 7; max-height: calc(100vh - 170px); overflow: auto; transform-origin: 90% 0; }
@@ -139,6 +141,12 @@
   #about p { margin: 0 0 8px; } #about p:last-child { margin: 0; } #about a { color: inherit; } #about b { color: var(--ink); font-weight: 600; }
   #goto { right: 22px; bottom: 84px; width: min(290px, calc(100vw - 44px)); padding: 14px 16px; font-size: 11.5px; transform-origin: 80% 100%; }
   #goto label { display: block; color: var(--muted); } #goto input { display: block; width: 100%; margin-top: 8px; padding: 5px 0; border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--ink); font: 500 13px/1.2 ui-sans-serif, system-ui, sans-serif; outline: none; border-radius: 0; }
+  #stats { right: 22px; bottom: 84px; width: min(330px, calc(100vw - 44px)); max-height: min(64vh, 560px); overflow: auto; overscroll-behavior: contain; padding: 14px 10px 10px; font-size: 12px; color: var(--mid); transform-origin: 85% 100%; box-sizing: border-box; }
+  #stats .k { padding: 0 6px 8px; } #stats .hNote { margin: 0 6px 6px; color: var(--muted); font-size: 11.5px; line-height: 1.45; } #statList, #statList ol { list-style: none; margin: 0; padding: 0; }
+  #statList > li > button { display: grid; grid-template-columns: 1fr auto; gap: 1px 10px; width: 100%; text-align: left; padding: 8px 8px; border-radius: 9px; } #statList button:hover, #statList li.open > button { background: var(--faint); }
+  #statList > li > button span { color: var(--muted); font-size: 11px; } #statList > li > button span i { font-style: normal; opacity: .8; } #statList > li > button b { grid-column: 1; color: var(--ink); font-weight: 600; font-size: 13px; line-height: 1.3; } #statList > li > button em { grid-column: 1 / -1; font-style: normal; color: var(--mid); font-size: 11.5px; line-height: 1.4; }
+  #statList ol { margin: 2px 0 6px 8px; padding-left: 8px; border-left: 1px solid var(--faint); } #statList ol button { display: flex; justify-content: space-between; gap: 10px; width: 100%; padding: 5px 8px; border-radius: 8px; color: var(--ink); font-size: 11.5px; } #statList ol em { font-style: normal; color: var(--muted); white-space: nowrap; }
+  #statList p { margin: 0 8px 8px 17px; color: var(--muted); font-size: 11px; line-height: 1.4; }
   #hist { right: 22px; bottom: 84px; width: min(380px, calc(100vw - 44px)); max-height: min(64vh, 560px); overflow: auto; overscroll-behavior: contain; padding: 14px 16px 14px; font-size: 12px; line-height: 1.5; color: var(--mid); transform-origin: 85% 100%; box-sizing: border-box; }
   #hist .hNote { margin: 6px 0 10px; color: var(--muted); font-size: 11.5px; } #histList { list-style: none; margin: 0 -8px; padding: 0; }
   #histList button { display: block; width: 100%; text-align: left; padding: 8px 8px; border-radius: 9px; } #histList button:hover { background: var(--faint); }
@@ -244,7 +252,7 @@
   /* the flight view: the bar becomes this flight's own timeline; only this page changes */
   #fvOthers, #fvNow, #fvExit { display: none !important; }
   body.fv #fvOthers, body.fv #fvExit, body.fv #fvNow { display: inline-flex !important; align-items: center; gap: 6px; } body.fv #fvNow[hidden] { display: none !important; }
-  body.fv #speed, body.fv #goBtn, body.fv #liveBtn, body.fv #replayBtn, body.fv #histBtn, body.fv #aboutBtn, body.fv #liveInfo, body.fv #flScrubRow { display: none !important; }
+  body.fv #speed, body.fv #goBtn, body.fv #liveBtn, body.fv #replayBtn, body.fv #histBtn, body.fv #statsBtn, body.fv #aboutBtn, body.fv #liveInfo, body.fv #flScrubRow { display: none !important; }
   #fvOthers i { width: 7px; height: 7px; border-radius: 50%; box-shadow: inset 0 0 0 1.3px currentColor; transition: background .2s; } #fvOthers.on i { background: currentColor; }
   #fvExit svg { display: block; } #fvNow { color: var(--go) !important; }
   #flLog { list-style: none; margin: 12px 0 0; padding: 9px 0 0; border-top: 1px solid var(--faint); display: grid; gap: 1px; }
@@ -271,7 +279,7 @@
     #find, #you, #people { right: 10px; left: 10px; top: 46px; width: auto; } #tourCard { width: 220px; }
     #card { left: 10px; right: 10px; top: auto; bottom: 86px; width: auto; max-height: 30vh; max-height: 30dvh; transform-origin: 50% 100%; }
     #caption { bottom: 92px; } #bar, #menu { left: 12px; right: 12px; } #bar { gap: 10px; } #tl { height: 56px; } #menu { min-height: 56px; padding-right: 98px; }
-    #hist { left: 10px; width: auto; } #goto, #about, #layers, #hist { right: 10px; bottom: 86px; max-height: 30vh; max-height: 30dvh; overflow: auto; overscroll-behavior: contain; } body.sel #caption { display: none; }
+    #hist, #stats { left: 10px; width: auto; } #goto, #about, #layers, #hist, #stats { right: 10px; bottom: 86px; max-height: 30vh; max-height: 30dvh; overflow: auto; overscroll-behavior: contain; } body.sel #caption { display: none; }
     body.menu .panel.on:not(#you):not(#people):not(#find) { opacity: 0; pointer-events: none; } /* the menu rises where the low cards sit */
     #liveInfo { font-size: 10.5px; }
   }
@@ -301,7 +309,7 @@
 <div id="people" class="panel" role="dialog" aria-label="Who is here"><div class="k">Here now</div><ul id="peopleList"></ul></div>
 <form id="find" class="panel" autocomplete="off" role="search">
   <div class="row"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10.4 10.4L14 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
-    <input id="q" placeholder="Flight or airport" aria-label="Find a flight or airport" spellcheck="false"><button type="button" id="findX" class="x" aria-label="Close search"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button></div>
+    <input id="q" placeholder="Ask or search: UA 1930, Dulles to San Diego" aria-label="Ask in plain words, or find a flight or airport" spellcheck="false" enterkeyhint="search"><button type="button" id="findX" class="x" aria-label="Close search"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button></div>
   <ul id="res"></ul><div id="findHint">A flight like <b>UA1</b> or <b>UAL1</b>, or an airport like <b>ATL</b></div>
 </form>
 <div id="card" class="panel" aria-live="polite"></div>
@@ -330,6 +338,7 @@
 <div id="about" class="panel"></div>
 <form id="goto" class="panel" autocomplete="off"><button type="button" id="gotoX" class="x" aria-label="Close"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button>
   <label>Go to (Eastern time)<input id="goWhen" type="datetime-local" min="2000-01-01T00:00" max="2099-12-31T23:59" value="2026-11-13T15:30"></label><button id="goGo" type="submit">Go</button><p id="goNote">Recorded: Nov 13, 1 PM to Nov 14, 7 PM ET. Any other time is modeled from typical schedules.</p></form>
+<div id="stats" class="panel" role="dialog" aria-label="Right now"><button type="button" id="statsX" class="x" aria-label="Close"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button><div id="statsBody"></div></div>
 <div id="hist" class="panel" role="dialog" aria-label="History"><button type="button" id="histX" class="x" aria-label="Close"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button><div id="histBody"></div></div>
 <div id="layers" class="panel" role="dialog" aria-label="Layers"><button type="button" id="layersX" class="x" aria-label="Close"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button>
   <div class="k">On the ground</div><ul id="layerList"></ul><p class="lyNote">For the moment on screen. Radar, warnings and quakes come from NOAA, the National Weather Service and USGS archives, fires from NIFC. Volcano alerts are today's.</p></div>
@@ -339,7 +348,7 @@
   <div id="liveInfo"></div>
   <button id="menuBtn" aria-expanded="false" aria-controls="menu" title="Menu"><i aria-hidden="true"></i><span>Menu</span></button>
 </div>
-<nav id="menu" aria-label="Menu"><button id="flightBtn" class="lead" title="Your flight: type a flight number, or read your boarding pass">your flight</button><button id="liveBtn" class="lead" title="The sky over the US right now">live now</button><button id="fvOthers" title="Show or hide the other planes" aria-pressed="false"><i></i>other planes</button><button id="fvNow" title="Back to now" hidden>now</button><button id="histBtn" class="lead" title="Real ground stops and outages to watch again: the latest, 9/11, the airline outages">history</button><button id="replayBtn" title="The FAA ground stop of November 13, 2026, as recorded">Nov 13 ground stop</button><button id="layersBtn" title="What the ground is doing: rain, storms, earthquakes, fires, volcanoes">layers</button><button id="goBtn" title="Go to a date and time">go to</button><button id="speed" title="Playback speed">5 min/s</button><button id="xrBtn" title="Step inside: a tabletop map, or fly your own plane" hidden>immersive</button><button id="aboutBtn">about</button><button id="fvExit" title="Back to everyone's map (Esc)" aria-label="Exit your flight"><svg width="9" height="9" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span>exit flight</span></button></nav>
+<nav id="menu" aria-label="Menu"><button id="flightBtn" class="lead" title="Your flight: type a flight number, or read your boarding pass">your flight</button><button id="liveBtn" class="lead" title="The sky over the US right now">live now</button><button id="fvOthers" title="Show or hide the other planes" aria-pressed="false"><i></i>other planes</button><button id="fvNow" title="Back to now" hidden>now</button><button id="statsBtn" class="lead" title="The fastest, the highest, the biggest, the most people aboard, the longest in the air: right now">right now</button><button id="histBtn" class="lead" title="Real ground stops and outages to watch again: the latest, 9/11, the airline outages">history</button><button id="replayBtn" title="The FAA ground stop of November 13, 2026, as recorded">Nov 13 ground stop</button><button id="layersBtn" title="What the ground is doing: rain, storms, earthquakes, fires, volcanoes">layers</button><button id="goBtn" title="Go to a date and time">go to</button><button id="speed" title="Playback speed">5 min/s</button><button id="xrBtn" title="Step inside: a tabletop map, or fly your own plane" hidden>immersive</button><button id="aboutBtn">about</button><button id="fvExit" title="Back to everyone's map (Esc)" aria-label="Exit your flight"><svg width="9" height="9" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span>exit flight</span></button></nav>
 
 <!-- everything the page needs is fetched at once, from this site, instead of one file revealing the next -->
 <script type="importmap">{ "imports": { "three": "./vendor/three/build/three.module.min.js", "three/addons/": "./vendor/three/examples/jsm/" } }</script>
@@ -1461,7 +1470,7 @@ const allZoom = () => Math.min(1, camera.right / ALL.w, camera.top / ALL.h);
 function wide() { clearSel(); const atHome = Math.abs(camera.zoom - 1) < 0.05 && controls.target.distanceTo(HOME.target) < 0.5; if (atHome) flyTo(ALL.x, ALL.z, allZoom(), true); else flyTo(HOME.target.x, HOME.target.z, 1, true); }
 
 // ---------- panels: one open at a time; each flies open from the cursor and the cargo plane does it for everyone ----------
-const POPS = ['find', 'you', 'people', 'about', 'goto', 'layers', 'hist'], TRIG = { find: 'findBtn', you: 'me', people: 'here', about: 'aboutBtn', goto: 'goBtn', layers: 'layersBtn', hist: 'histBtn' };
+const POPS = ['find', 'you', 'people', 'about', 'goto', 'layers', 'hist', 'stats'], TRIG = { find: 'findBtn', you: 'me', people: 'here', about: 'aboutBtn', goto: 'goBtn', layers: 'layersBtn', hist: 'histBtn', stats: 'statsBtn' };
 const ptr = { x: -99, y: -99, in: false, ui: 'off', u: 0, v: 0, el: null, sent: 0, last: '' };
 const isOpen = (id) => $(id).classList.contains('on');
 function openPop(id) {
@@ -1470,7 +1479,8 @@ function openPop(id) {
   const el = $(id), r = el.getBoundingClientRect();
   if (ptr.in) el.style.transformOrigin = `${clamp(ptr.x - r.left, 0, r.width).toFixed(0)}px ${clamp(ptr.y - r.top, 0, r.height).toFixed(0)}px`;
   el.classList.add('on'); const t = $(TRIG[id]); if (t) t.classList.add('on'); fx('open', id);
-  if (id === 'find') { $('q').focus(); $('q').select(); runSearch(); }
+  if (id === 'find') { $('q').focus(); $('q').select(); askLoad(); runSearch(); }
+  if (id === 'stats') { statsRender(); statsLoad().then(() => { if (isOpen('stats')) statsRender(); }); statsLongest(); }
   if (id === 'you') { $('meIn').value = myName; setTimeout(() => { $('meIn').focus(); $('meIn').select(); }, 30); }
   if (id === 'people') renderPeople();
   if (id === 'hist') { histRender(EVT ? EVT.ev.id : ''); evLoad().then(() => { if (isOpen('hist') && !$('histBody').dataset.id) histRender(EVT ? EVT.ev.id : ''); }); }
@@ -1955,8 +1965,15 @@ function searchFor(raw) {
 }
 function runSearch() {
   const v = $('q').value; results = searchFor(v); resQ = v; resHi = 0; $('q').classList.remove('miss');
+  if (askRows && askRows.q === v) results = askRows.rows; // the flights found for a route asked in words
+  else { askRows = null; if (ASK && v.trim()) { let it = []; try { it = ASK.parseAsk(v, askCtx()).intents; } catch { it = []; }
+    it = it.filter((q) => q.kind !== 'search' && !(q.kind === 'flight' && q.date === todayISO() && results.some((r) => r.kind === 'j')) && !(q.kind === 'airport' && results.some((r) => r.kind === 'a')));
+    results = [...it.map((q) => ({ kind: 'q', q, s: -1 })), ...results].slice(0, 8); } }
   const T = time.T;
   $('res').innerHTML = results.map((r, i) => {
+    if (r.kind === 'note') return `<li class="note">${esc(r.text)}</li>`;
+    if (r.kind === 'q') return `<li><button type="button" id="r${i}" data-i="${i}" class="ask"><span>${esc(r.q.say)}</span><em>${{ flight: 'your flight', route: 'flights', airport: 'airport', event: 'history', history: 'history', stat: 'right now', stats: 'right now', layer: 'layer', view: 'view', when: 'go to', plan: 'trip' }[r.q.kind] || ''}</em></button></li>`;
+    if (r.kind === 'rf') return `<li><button type="button" id="r${i}" data-i="${i}"><b>${esc(spacedCode(r.code))}</b><span>${esc(r.o)} → ${esc(r.d)}${r.min != null ? ' · about ' + esc(fmtMin(r.min)) : ''}</span><em>${r.min != null ? 'usual time' : 'time not public'}</em></button></li>`;
     if (r.kind === 'a') { const A = D.airports[r.id]; return `<li><button type="button" id="r${i}" data-i="${i}"><b>${A[0]}</b><span>${esc(A[2] || A[1])}${A[3] ? ', ' + A[3] : ''}</span><em>airport</em></button></li>`; }
     if (r.kind === 'j') return `<li><button type="button" id="r${i}" data-i="${i}"><b>${esc(r.code.toUpperCase())}</b><span>today, where it is now</span><em class="air">your flight</em></button></li>`;
     if (r.kind === 'l') { const a = LIVE.list[r.id]; return `<li><button type="button" id="r${i}" data-i="${i}"><b>${esc(a.cs)}</b><span>${TYPES[a.type] || esc(a.type || 'aircraft')}</span><em class="air">live</em></button></li>`; }
@@ -1964,12 +1981,14 @@ function runSearch() {
     return `<li><button type="button" id="r${i}" data-i="${i}"><b>${esc(D.flights[k][0])}</b><span>${o ? o[0] : '···'} → ${d ? d[0] : '···'}</span><em class="${on ? 'air' : ''}">${on ? 'in the air' : ET(FS[k] * STEP)}</em></button></li>`;
   }).join('');
   $('findHint').style.display = v.trim() ? (results.length ? 'none' : 'block') : 'block';
-  $('findHint').innerHTML = v.trim() ? 'Nothing by that name in this window' : 'A flight like <b>UA1</b> or <b>UAL1</b>, or an airport like <b>ATL</b>';
+  $('findHint').innerHTML = v.trim() ? 'Nothing by that name. Try a flight number, two cities, or a date.' : 'Say it in plain words. Try:<br>' + (ASK ? ASK.chips(askCtx()) : ['UA 1930', 'United from Dulles to San Diego today', 'the ground stop', 'fastest plane right now']).slice(0, 7).map((c) => `<button type="button" data-try="${esc(c)}">${esc(c)}</button>`).join('');
   hiResult();
 }
 const hiResult = () => $('res').querySelectorAll('button').forEach((b, i) => b.classList.toggle('hi', i === resHi));
 function goResult(r) {
-  if (!r) return false;
+  if (!r || r.kind === 'note') return false;
+  if (r.kind === 'q') return doAsk(r.q);
+  if (r.kind === 'rf') { closePop('find'); fx('press'); flToggle(true, true); flEl('flCode').value = r.code; flEl('flDate').value = r.date; flOpen(r.code, r.date, { o: r.o, d: r.d, src: 'leg' }); return true; }
   if (r.kind === 'a') { const A = D.airports[r.id]; selectAirport(r.id); flyTo(A[4], -A[5], Math.max(camera.zoom, 6)); }
   else if (r.kind === 'j') { closePop('find'); fx('press'); flToggle(true, true); flEl('flCode').value = r.code; flEl('flDate').value = todayISO(); flOpen(r.code, todayISO()); return true; }
   else if (r.kind === 'l') { const a = LIVE.byHex.get(r.hex) || LIVE.list[r.id]; if (a) { selectLive(a.hex); follow = true; const p = liveAt(a, lnow()); flyTo(p.x, p.z, Math.max(camera.zoom, 5)); } } // and the camera stays with it
@@ -1977,6 +1996,67 @@ function goResult(r) {
   closePop('find'); fx('press'); return true;
 }
 $('q').addEventListener('input', runSearch);
+$('findHint').addEventListener('click', (e) => { const b = e.target.closest('[data-try]'); if (!b) return; $('q').value = b.dataset.try; $('q').focus(); runSearch(); });
+// ---------- ask: plain words in the search box ("united from dulles to san diego today", "the ground stop", "fastest plane right
+// now", "hide the rain"). Read on this device by ask.js: no model and nothing sent anywhere; a route is then looked up at /api/route.
+let ASK = null, askP = null, askRows = null;
+const askLoad = () => askP || (askP = Promise.all([import('/ask.js'), loadAirports().catch(() => []), evLoad()]).then(([m]) => { ASK = m; if (isOpen('find')) runSearch(); return m; }).catch((e) => { console.warn('ask', e); return null; }));
+const askCtx = () => ({ airports: AIRPORTS || [], events: EVLIST || [], now: Date.now(), tz: Intl.DateTimeFormat().resolvedOptions().timeZone });
+const fmtMin = (m) => { const h = Math.floor(m / 60) % 24; return `${((h + 11) % 12) + 1}:${String(Math.round(m % 60)).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`; };
+async function askRoute(q) {
+  const v = $('q').value; askRows = { q: v, rows: [{ kind: 'note', text: 'Looking up the flights on that route.' }] }; runSearch();
+  const u = new URLSearchParams({ o: q.o.slice(0, 5).join(','), d: q.d.slice(0, 5).join(',') }); if (q.al) u.set('al', q.al);
+  const j = await fetch('/api/route?' + u).then((r) => (r.ok ? r.json() : null)).catch(() => null); if ($('q').value !== v || !isOpen('find')) return;
+  const date = q.date || todayISO(), inTod = (m) => !q.tod || (q.tod.from <= q.tod.to ? m >= q.tod.from && m <= q.tod.to : m >= q.tod.from || m <= q.tod.to);
+  const rows = ((j && j.flights) || []).map((f) => { const o = apByIata(f.o), min = f.tods && f.tods.length && o ? (((f.tods[0] + offMin(apObj(o), REC_DAY)) % 1440) + 1440) % 1440 : null; return { kind: 'rf', code: f.code, o: f.o, d: f.d, date, min }; })
+    .filter((r) => r.min == null || inTod(r.min)).sort((a, b) => (a.min == null) - (b.min == null) || a.min - b.min).slice(0, 12);
+  askRows = { q: v, rows: rows.length ? rows : [{ kind: 'note', text: j ? 'No nonstop flights found between those airports.' : 'Could not reach the route lookup. Try again in a moment.' }] }; runSearch();
+}
+function doAsk(q) {
+  const done = () => { closePop('find'); fx('press'); return true; };
+  if (q.kind === 'flight') { done(); flToggle(true, true); flEl('flCode').value = q.code; flEl('flDate').value = q.date || todayISO(); flOpen(q.code, q.date || todayISO()); return true; }
+  if (q.kind === 'route') { askRoute(q); return true; }
+  if (q.kind === 'plan') { const l = q.legs && q.legs[0]; if (l && l.o && l.d) askRoute({ al: l.al, o: l.o, d: l.d, date: l.date }); else { done(); flToggle(true); } return true; }
+  if (q.kind === 'airport') { const i = D.airports.findIndex((A) => A && A[0] === q.code); done(); if (i >= 0) { const A = D.airports[i]; selectAirport(i); flyTo(A[4], -A[5], Math.max(camera.zoom, 6)); } else { const a = apByIata(q.code); if (a) { const [x, y] = placeLL(a[4], a[5]); flyTo(x, -y, Math.max(camera.zoom, 5)); } } return true; }
+  if (q.kind === 'event' || q.kind === 'history') { done(); openPop('hist'); if (q.id) evLoad().then(() => histRender(q.id)); return true; }
+  if (q.kind === 'stats' || q.kind === 'stat') { done(); openStats(q.id || ''); return true; }
+  if (q.kind === 'when') { openAt(q.at); return true; }
+  if (q.kind === 'layer') { done(); if (q.id === 'planes') { if (FV.on) fvShowOthers(!!q.on); } else if (q.id in HZ.on) { HZ.on[q.id] = !!q.on; store.set('grounded.layers', JSON.stringify(HZ.on)); renderLayers(); } else if (PLN.layer) PLN.layer(q.id, !!q.on); else openPop('layers'); return true; }
+  if (q.kind === 'view') { done(); const id = q.id;
+    if (id === 'live') { if (DS) location.href = '/'; else setLive(true); } else if (id === 'home') flyTo(HOME.target.x, HOME.target.z, 1, true); else if (id === 'all') flyTo(ALL.x, ALL.z, allZoom(), true);
+    else if (id === 'alaska') flyTo(-17, -14.5, Math.min(2.2, camera.right / 9), true); else if (id === 'hawaii') flyTo(-25.7, 4.3, Math.min(5, camera.right / 2.4), true);
+    else if (id === 'about') openPop('about'); else if (id === 'immersive') { if (!$('xrBtn').hidden) $('xrBtn').click(); else toast('Immersive needs a headset or a phone that supports it'); }
+    else if (id === 'share') { if (JR.on) $('flShare').click(); else flToggle(true); } else if (id === 'alerts') { const b = $('flBell'); if (JR.on && b) b.click(); else flToggle(true); }
+    else if (PLN.view) PLN.view(id); else if (!JR.on) flToggle(true);
+    return true; }
+  return false;
+}
+// ---------- right now: things worth a look in the live sky, worked out here from the planes on screen (stats.js). Estimates say so.
+let STATS = null, statsP = null, statsLong = null, statsLongAt = 0, statsSel = '';
+const statsLoad = () => statsP || (statsP = Promise.all([import('/stats.js'), cabLoad()]).then(([m]) => (STATS = m)).catch((e) => { console.warn('stats', e); return null; }));
+async function statsLongest() { if (Date.now() - statsLongAt < 300000) return; statsLongAt = Date.now(); try { const j = await fetch('/api/info?do=longest').then((r) => (r.ok ? r.json() : null)); if (j && Array.isArray(j.list)) { statsLong = j; if (isOpen('stats')) statsRender(); } } catch { /* the stat is left out */ } }
+function statsRender() {
+  const B = $('statsBody'), top = $('stats').scrollTop;
+  if (!STATS || !LIVE.on || !LIVE.list.length) { B.innerHTML = `<div class="k">Right now</div><p class="hNote">${LIVE.on ? 'Reading the sky.' : 'Opening the live sky.'}</p>`; return; }
+  const tr = liveTr ? apList.map((a, i) => ({ code: D.airports[a][0], n: liveTr[i] })) : [];
+  let L = []; try { L = STATS.liveStats(LIVE.list, { cab: CAB || {}, typeNames: TYPES, where: overWhat, apTraffic: tr, longest: statsLong ? statsLong.list : [], now: Date.now() }); } catch (e) { console.warn('stats', e); }
+  const hexAttr = (o) => `${o.hex ? ` data-hex="${esc(o.hex)}"` : ''}${o.ap ? ` data-ap="${esc(o.ap)}"` : ''}`;
+  B.innerHTML = `<div class="k">Right now · ${LIVE.list.filter((a) => !a.goneT).length.toLocaleString()} flights</div><ul id="statList">${L.map((q) => { const open = q.id === statsSel, sub = q.id === 'busiest' ? String(q.sub || '').replace(/flights? right now/, 'aircraft low and near it') : q.sub;
+    return `<li class="${open ? 'open' : ''}"><button type="button" data-s="${esc(q.id)}"${hexAttr(q)}><span>${esc(q.title)}${q.est ? ' · <i>estimate</i>' : ''}</span><b>${esc(q.value)}</b>${sub ? `<em>${esc(sub)}</em>` : ''}</button>${open && q.top && q.top.length > 1 ? `<ol>${q.top.slice(0, 5).map((t) => `<li><button type="button"${hexAttr(t)}><span>${esc(t.label)}</span><em>${esc(t.value)}</em></button></li>`).join('')}</ol>` : ''}${open && q.note ? `<p>${esc(q.note)}</p>` : ''}</li>`; }).join('')}</ul><p class="hNote" style="margin-top:8px">From the aircraft on screen (adsb.fi). Tap one to fly to it.</p>`;
+  $('stats').scrollTop = top;
+}
+function statsFocus(hex, apCode) {
+  if (hex) { const a = LIVE.byHex.get(hex); if (a && !a.goneT) { selectLive(a.hex); follow = true; const p = liveAt(a, lnow()); flyTo(p.x, p.z, Math.max(camera.zoom, 5)); } }
+  else if (apCode) { const i = D.airports.findIndex((A) => A && A[0] === apCode); if (i >= 0) { const A = D.airports[i]; selectAirport(i); flyTo(A[4], -A[5], Math.max(camera.zoom, 6)); } }
+}
+function openStats(id) {
+  if (DS) { location.href = '/'; return; } if (!LIVE.on) setLive(true); if (FV.on) flClose();
+  statsSel = id || ''; openPop('stats');
+  statsLoad().then(() => { if (!id) return; let n = 0; const go = () => { const b = $('statsBody').querySelector(`button[data-s="${id}"]`); if (b) { statsFocus(b.dataset.hex, b.dataset.ap); b.scrollIntoView({ block: 'nearest' }); } else if (n++ < 20 && isOpen('stats')) { statsRender(); setTimeout(go, 500); } }; go(); });
+}
+$('statsBtn').onclick = () => (isOpen('stats') ? closePop('stats', true) : openStats('')); $('statsX').onclick = () => closePop('stats', true);
+$('stats').addEventListener('click', (e) => { const b = e.target.closest('button[data-s], button[data-hex], button[data-ap]'); if (!b) return; fx('press'); if (b.dataset.s) { statsSel = statsSel === b.dataset.s ? '' : b.dataset.s; statsRender(); } statsFocus(b.dataset.hex, b.dataset.ap); if (innerWidth <= 640 && (b.dataset.hex || b.dataset.ap) && !b.dataset.s) closePop('stats'); });
+setInterval(() => { if (isOpen('stats') && LIVE.on) statsRender(); }, 15000);
 $('q').addEventListener('keydown', (e) => {
   if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (results.length) { resHi = (resHi + (e.key === 'ArrowDown' ? 1 : results.length - 1)) % results.length; hiResult(); } }
   else if (e.key === 'Enter') { e.preventDefault(); $('find').dispatchEvent(new Event('submit', { cancelable: true, bubbles: true })); }
