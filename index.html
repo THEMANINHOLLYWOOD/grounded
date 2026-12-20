@@ -3153,11 +3153,14 @@ function updateJourney() {
 }
 
 // ---- the panel
-const flEl = (id) => $(id);
+const flEl = (id) => $(id), jrAsk = { key: '', at: 0, ans: false };
 function flStatus() {
   if (!JR.on) return;
   const now = Date.now(), r = JR.route; let st = '';
-  if (JR.live && now - JR.seenAt < 5 * 60000) {
+  // today's flight, before the live feed has answered once: nothing is claimed about where it is yet
+  const key = JR.f ? JR.f.cs + '|' + JR.date : ''; if (jrAsk.key !== key) { jrAsk.key = key; jrAsk.at = now; jrAsk.ans = false; setTimeout(flStatus, 9100); }
+  if (!JR.live && !jrAsk.ans && JR.f && JR.f.cs && JR.date === todayISO() && now - jrAsk.at < 9000) st = '<b>Finding it</b> on the live feed';
+  else if (JR.live && now - JR.seenAt < 5 * 60000) {
     const L = JR.live, where = overWhat(L.lat, L.lon), left = r ? gcKm(L.lat, L.lon, r.d.lat, r.d.lon) : 0, eta = r && L.gs > 60 ? left / (L.gs * 1.852) * 3600000 : 0;
     st = `<b>In the air</b>${where ? ': ' + where : ''}${eta ? `, ${fmtSpan(eta)} to go` : ''} <i>· live</i>`;
   } else if (JR.pts && statLine()) { const tl = JR.date === todayISO() && !(statLeg().dep.a) ? tailLine() : ''; st = statLine() + (tl ? `<br>${tl}` : '');
@@ -3616,7 +3619,7 @@ async function jrPoll(force) {
   if (!JR.on || !JR.f.cs) return;
   const now = Date.now(), soon = Math.abs(Date.parse(JR.date + 'T12:00:00') - now) < 36 * 3600000, near = !JR.pts || soon || (now > JR.t0 - 3 * 3600000 && now < JR.t1 + 2 * 3600000);
   if (!near || (!force && now - JR.polled < 30000)) return; JR.polled = now;
-  const d = await fetch('api/live').then((r) => (r.ok ? r.json() : null)).catch(() => null); if (!d || !d.ac || !JR.on) return;
+  const d = await fetch('api/live').then((r) => (r.ok ? r.json() : null)).catch(() => null); if (JR.on && !jrAsk.ans) { jrAsk.ans = true; if (!d || !d.ac) flStatus(); } if (!d || !d.ac || !JR.on) return;
   // the plane under this callsign right now is this flight only on its own day (a number flies again tomorrow): today, or inside the plan's own hours
   const yest = (() => { const y = new Date(now - 86400000); return `${y.getFullYear()}-${String(y.getMonth() + 1).padStart(2, '0')}-${String(y.getDate()).padStart(2, '0')}`; })();
   const oNow = JR.route && JR.route.o ? new Date(now + offMin(JR.route.o, now) * 60000).toISOString().slice(0, 10) : todayISO(), dayOk = JR.date === oNow || (JR.date === yest && new Date(now).getHours() < 6) || (!!JR.pts && !JR.noTime && now > JR.t0 - 3 * 3600000 && now < JR.t1 + 3 * 3600000);
@@ -3638,7 +3641,7 @@ async function jrPoll(force) {
     if (JR.pts && JR.rec < 0) jrBend();
     infoLoad();
     jrRedraw(); flRender(); if (first && was && FV.on && JR.pts) { fvPlay(false); JR.scrub = null; fvEnter(true); } else if (first && (!FV.on || FV.phase === 'view')) jrFrame();
-  } else if (JR.live) { JR.live = null; JR.gone = true; flRender(); }
+  } else if (JR.live) { JR.live = null; JR.gone = true; flRender(); } else flStatus();
 }
 setInterval(() => { if (JR.on && !document.hidden) { jrPoll(false); flStatus(); } }, 5000);
 document.addEventListener('visibilitychange', () => { if (document.hidden) return; if (LIVE.on) pollLive(); if (JR.on) { jrPoll(false); flStatus(); } });
