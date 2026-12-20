@@ -233,7 +233,7 @@
   #flOut { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--faint); } #flOut[hidden], #flManual[hidden], #flScrubRow[hidden], #flAct[hidden] { display: none; }
   .flHead { display: flex; align-items: baseline; gap: 10px; } #flNum { font: 700 20px/1.1 ui-sans-serif, system-ui, sans-serif; letter-spacing: -.01em; } #flRoute { font: 500 15px/1 ui-sans-serif, system-ui, sans-serif; } #flRoute span { color: var(--c); }
   #flCities { margin-top: 3px; color: var(--muted); font-size: 11.5px; } #flStatus { margin-top: 9px; font-size: 12.5px; line-height: 1.4; } #flStatus i { font-style: normal; color: var(--muted); }
-  #flSrc { margin-top: 5px; } #flManual { position: relative; margin-top: 9px; font-size: 11.5px; color: var(--mid); } #flManual .row { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; } #flManual .ap { flex: 1 1 70px; min-width: 70px; } #flManual input { width: 100%; padding: 3px 0; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; color: var(--ink); font: 600 12.5px ui-sans-serif, system-ui, sans-serif; outline: none; } #flManual input:focus { border-bottom-color: var(--ink); } #flManual input.bad { border-bottom-color: var(--c); }
+  #flStatus .tw { color: var(--muted); white-space: nowrap; } #flSrc { margin-top: 5px; } #flManual { position: relative; margin-top: 9px; font-size: 11.5px; color: var(--mid); } #flManual .row { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; } #flManual .ap { flex: 1 1 70px; min-width: 70px; } #flManual input { width: 100%; padding: 3px 0; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; color: var(--ink); font: 600 12.5px ui-sans-serif, system-ui, sans-serif; outline: none; } #flManual input:focus { border-bottom-color: var(--ink); } #flManual input.bad { border-bottom-color: var(--c); }
   #apList { position: fixed; z-index: 60; margin: 0; padding: 4px; list-style: none; background: #fff; border-radius: 10px; box-shadow: 0 6px 24px rgba(22,25,29,.14), 0 0 0 1px rgba(22,25,29,.06); max-height: 230px; overflow: auto; } #apList[hidden], #flLegs[hidden], #flNear[hidden] { display: none; }
   #apList li { display: flex; gap: 8px; align-items: baseline; padding: 6px 7px; border-radius: 7px; cursor: pointer; color: var(--mid); font-size: 11.5px; line-height: 1.25; } #apList li b { flex: none; width: 30px; color: var(--ink); font-weight: 700; } #apList li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #apList li.on, #apList li:hover { background: var(--faint); color: var(--ink); }
   #flLegs, #flNear { display: flex; flex-wrap: wrap; gap: 4px 5px; align-items: center; margin-top: 8px; font-size: 11px; color: var(--muted); } #flLegs button, #flNear button { padding: 3px 9px; border-radius: 11px; background: var(--faint); color: var(--ink); font-size: 11px; font-weight: 600; } #flLegs button:hover, #flNear button:hover { background: var(--line); } #flLegs button.on { background: var(--ink); color: #fff; } #flLegs button.link { background: none; padding: 3px 2px; font-weight: 500; color: var(--mid); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; } #flLegs button small { font-weight: 500; color: var(--muted); margin-left: 4px; } #flLegs button.on small { color: rgba(255,255,255,.7); }
@@ -2583,7 +2583,7 @@ if (navigator.xr && !cine && !Q.has('og') && !Q.has('shot')) navigator.xr.isSess
 
 // ---------- first visit: a quick walkthrough, each beat one line beside the thing, done by doing it ----------
 const TOUR = { on: false, i: 0, list: [], moved: 0, k: -1, shipAt: '', cardAt: '', ringAt: '' };
-const tourOK = !cine && !Q.has('og') && !Q.has('paused') && !Q.has('shot');
+const tourOK = !cine && !Q.has('og') && !Q.has('paused') && !Q.has('shot') && !/^\/[ft]\//.test(location.pathname);
 const tourBeats = () => [
   { id: 'intro', text: LIVE.on ? '<b>Right now.</b> Every plane here is a real flight, in the air over America at this moment.' : MODEL ? '<b>A modeled day.</b> Typical flights, each placed where it would be at this moment.' : DS ? '<b>November 14, 2026.</b> Every plane here is a real flight, recorded.' : '<b>November 13, 2026.</b> The FAA stops every departure in America. Every plane here is a real flight.', pt: () => [innerWidth / 2, innerHeight * 0.42], wait: '' },
   { id: 'you', text: 'Your cursor is a little <b>cargo plane</b>. Everyone here sees it, and you see theirs. <b>Move it around.</b>', el: 'here', wait: 'move' },
@@ -3115,9 +3115,11 @@ function flStatus() {
     st = `<b>In the air</b>${where ? ': ' + where : ''}${eta ? `, ${fmtSpan(eta)} to go` : ''} <i>· live</i>`;
   } else if (!JR.pts) st = JR.why || 'Route not known yet. Pick the two airports below, or wait for it to show up live.';
   else if (JR.gone && now > JR.t0) st = `<b>Landed</b> <i>· last seen live near ${esc(r ? r.d.code : '')}</i>`;
-  else if (JR.noTime) st = `<b>${JR.date === todayISO() ? 'Not in the air right now' : esc(new Date(JR.date + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }))}</b>. About ${fmtSpan(JR.t1 - JR.t0)} gate to gate. Its schedule is not public: it shows here live from takeoff.`;
+  else if (JR.noTime) { const today = JR.date === todayISO(), tl = today ? tailLine() : '';
+    st = tl ? `${tl}. About ${fmtSpan(JR.t1 - JR.t0)} to ${esc(r.d.city || r.d.code)} once it leaves; this goes live the moment it moves.`
+      : `<b>${today ? 'Not in the air yet' : esc(new Date(JR.date + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }))}</b>. About ${fmtSpan(JR.t1 - JR.t0)} gate to gate. ${today ? 'This goes live the moment the plane moves.' : 'Its times are not in the public data yet: it shows here live on the day.'}`; }
   else if (now < JR.t0) { const b = boardLead(), bt = b ? JR.t0 - b * 60000 : 0, day = JR.date === todayISO() ? {} : { month: 'short', day: 'numeric' };
-    st = bt && now >= bt ? `<b>Boarding about now</b>: departs about ${esc(fmtAt(JR.t0, r.o))} <i>· usual times</i>` : `<b>Departs about ${esc(fmtAt(JR.t0, r.o, JR.date === todayISO() ? {} : { weekday: 'short', ...day }))}</b>, in ${fmtSpan(JR.t0 - now)}${bt ? `. Boards about ${esc(fmtAt(bt, r.o))}` : ''} <i>· usual times</i>`; }
+    st = bt && now >= bt ? `<b>Boarding about now</b>: departs about ${esc(fmtAt(JR.t0, r.o))} <i>· usual times</i>` : `<b>Departs about ${esc(fmtAt(JR.t0, r.o, JR.date === todayISO() ? {} : { weekday: 'short', ...day }))}</b>, in ${fmtSpan(JR.t0 - now)}${bt ? `. Boards about ${esc(fmtAt(bt, r.o))}` : ''} <i>· usual times</i>`; { const tl = JR.date === todayISO() ? tailLine() : ''; if (tl) st += `<br>${tl}`; } }
   else if (now < JR.t1) st = `<b>Not in the air yet</b>: ${fmtSpan(now - JR.t0)} past its usual ${esc(fmtAt(JR.t0, r.o))} departure <i>· not on the live feed</i>`;
   else st = `<b>Should have landed</b> about ${esc(fmtAt(JR.t1, r.d))} <i>· by its usual times</i>`;
   if (flEl('flStatus').dataset.s !== st) { flEl('flStatus').dataset.s = st; flEl('flStatus').innerHTML = st; }
@@ -3158,6 +3160,27 @@ function flRender() {
 // ---- everything public about this flight (/api/info): the aircraft (registry, age, a photo), what this airframe has flown in the
 // last day and the leg after this one, the airline, and its two airports right now. Each piece names its source. Nothing here is
 // about people: no crew or passenger names exist in any of these feeds, and none are looked for.
+const TAIL = { key: '', at: 0, d: null, busy: false };
+async function tailLoad() {
+  if (!JR.on || !JR.f || !JR.f.cs || JR.live || document.hidden) return; const key = JR.f.cs + '|' + JR.date, now = Date.now();
+  if (TAIL.key !== key) Object.assign(TAIL, { key, at: 0, d: null }); if (TAIL.busy || now - TAIL.at < 45000) return; TAIL.busy = true; TAIL.at = now;
+  const d = await fetch('/api/info?do=tail&cs=' + encodeURIComponent(JR.f.cs)).then((r) => (r.ok ? r.json() : null)).catch(() => null); TAIL.busy = false;
+  if (TAIL.key !== key || !JR.on) return; if (d) TAIL.d = d; flStatus();
+}
+const apCity = (code) => { const a = code ? apByIata(code) : null, o = a ? apObj(a) : null; return o ? o.city || o.name || code : code || ''; };
+const typeName = (t, desc) => { const k = cabType(t), ty = k && CAB ? CAB.types[k] : null; return ty && ty.name ? ty.name : desc ? String(desc).toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase()).replace(/^Boeing|^Airbus/i, (m) => m[0].toUpperCase() + m.slice(1).toLowerCase()) : t || ''; };
+// one sentence about the aircraft, only from what was really seen: on its way in, at the gate, or parked since it landed
+function tailLine() {
+  const r = JR.route, d = TAIL.key === (JR.f && JR.f.cs) + '|' + JR.date ? TAIL.d : null; if (!r || !r.o) return '';
+  if (JR.inb) { const I = JR.inb, eta = I.gs > 60 ? I.left / (I.gs * 1.852) * 3600000 : 0; return `<b>Your plane is on its way to ${esc(r.o.city || r.o.code)}</b>${I.from ? ' from ' + esc(I.from) : ''}${eta ? `, about ${fmtSpan(eta)} out` : ''} <i>· live</i>`; }
+  if (!d || !d.found) return '';
+  const who = [d.r, typeName(d.t, d.desc)].filter(Boolean).map(esc).join(', ');
+  if (d.live && d.live.ground && (d.live.ap === r.o.code || gcKm(d.live.lat, d.live.lon, r.o.lat, r.o.lon) < 12)) return `<b>${d.live.gs >= 4 ? 'Taxiing at' : 'At the gate in'} ${esc(r.o.city || r.o.code)}</b>${d.live.gs >= 4 ? '' : ', powered up'} <i>· live</i>${who ? `<span class="tw"> ${who}</span>` : ''}`;
+  const N = d.now, last = d.legs && d.legs.length ? d.legs[d.legs.length - 1] : null;
+  if (N && N.ground && (N.ap === r.o.code || gcKm(N.lat, N.lon, r.o.lat, r.o.lon) < 12) && Date.now() - N.at * 1000 < 14 * 3600000)
+    return `<b>Your plane is at ${esc(r.o.city || r.o.code)}</b>${last && last.to === r.o.code && last.from && last.t1 ? `: landed from ${esc(apCity(last.from))} at ${esc(fmtAt(last.t1 * 1000, r.o))}` : ''}${who ? `<span class="tw"> ${who}</span>` : ''}`;
+  return '';
+}
 const INFO = { key: '', at: 0, plane: null, trace: null, ap: null };
 async function infoLoad(force) {
   if (!JR.on || !JR.f) return; const hex = (JR.live && JR.live.hex) || '', r = JR.route, key = `${JR.f.code}:${JR.date}:${hex}:${r && r.o.code ? r.o.code + r.d.code : ''}`;
@@ -3269,7 +3292,8 @@ function pickLeg(legs, date) {
   const whole = legs.filter((l) => l.o && l.d); if (whole.length <= 1) return { leg: whole[0] || legs[0], unsure: false };
   const now = Date.now(), timed = whole.filter(routeTimed).map((l) => ({ l, p: planFor(date, l) }));
   if (date === todayISO() && timed.length) { const air = timed.find((x) => now >= x.p.t0 && now <= x.p.t1); if (air) return { leg: air.l, unsure: timed.length < whole.length };
-    const next = timed.filter((x) => x.p.t0 > now).sort((a, b) => a.p.t0 - b.p.t0)[0]; if (next && timed.length === whole.length) return { leg: next.l, unsure: true }; }
+    const next = timed.filter((x) => x.p.t0 > now).sort((a, b) => a.p.t0 - b.p.t0)[0]; if (next && timed.length === whole.length) return { leg: next.l, unsure: true };
+    let done = -1; whole.forEach((l, i) => { const x = timed.find((y) => y.l === l); if (x && now > x.p.t1) done = i; }); if (done >= 0 && done < whole.length - 1) return { leg: whole[done + 1], unsure: true }; }
   return { leg: whole[0], unsure: true };
 }
 // what to say when the route is not known, and how to finish it
@@ -3477,6 +3501,13 @@ function jrFrame() {
 }
 // seen live: the projection runs on from where it really is. If it is nowhere near the planned route, this is another leg flown
 // under the same number, and the plan is dropped rather than shown wrong.
+function jrInbound(row) {
+  const [, , lat, lon, , gs, trk] = row, [x, y] = placeLL(lat, lon), near = (P) => { let bd = 1e9; for (const q of P) { const d = Math.hypot(q.x - x, q.z + y); if (d < bd) bd = d; } return bd * KM_PER_UNIT; };
+  const r = JR.route; if (!r || !r.o || near(JR.pts) <= 220) return null; // it is on your leg (or close enough to be)
+  for (const l of JR.e.legs || []) { if (!l.o || !l.d || l.d.code !== r.o.code || l.o.code === r.o.code) continue; const pl = planFor(JR.date, l); if (near(pl.pts) > 220) continue;
+    return { from: l.o.city || l.o.code, gs, trk, left: gcKm(lat, lon, r.o.lat, r.o.lon) }; }
+  return null;
+}
 function jrMatchLive() {
   const L = JR.live, [x, y] = placeLL(L.lat, L.lon), near = (P) => { let bi = 0, bd = 1e9; for (let i = 0; i < P.length; i++) { const d = Math.hypot(P[i].x - x, P[i].z + y); if (d < bd) { bd = d; bi = i; } } return [bd * KM_PER_UNIT, bi]; };
   let [km, bi] = near(JR.pts);
@@ -3502,6 +3533,9 @@ async function jrPoll(force) {
   const yest = (() => { const y = new Date(now - 86400000); return `${y.getFullYear()}-${String(y.getMonth() + 1).padStart(2, '0')}-${String(y.getDate()).padStart(2, '0')}`; })();
   const oNow = JR.route && JR.route.o ? new Date(now + offMin(JR.route.o, now) * 60000).toISOString().slice(0, 10) : todayISO(), dayOk = JR.date === oNow || (JR.date === yest && new Date(now).getHours() < 6) || (!!JR.pts && !JR.noTime && now > JR.t0 - 3 * 3600000 && now < JR.t1 + 3 * 3600000);
   const row = !dayOk ? null : d.ac.find((a) => a[1] === JR.f.cs) || (JR.f.as ? d.ac.find((a) => a[1] === JR.f.as) : null);
+  { const inb = row && JR.pts && JR.rec < 0 && !JR.matched && JR.e && !JR.e.unsure ? jrInbound(row) : null, had = !!JR.inb; JR.inb = inb;
+    if (inb) { if (JR.live) { JR.live = null; } flStatus(); return; } if (had) flStatus(); }
+  if (!row && dayOk) tailLoad();
   if (row) {
     const [hex, , lat, lon, alt, gs, trk, type, , reg] = row, drawn = JR.live && JR.scrub == null ? jrPose() : null;
     { const [x0, y0] = placeLL(lat, lon), rad = trk * Math.PI / 180, dn = gs / 60, [x1, y1] = placeLL(lat + Math.cos(rad) * dn * NMDEG, lon + Math.sin(rad) * dn * NMDEG / Math.cos(lat * Math.PI / 180));

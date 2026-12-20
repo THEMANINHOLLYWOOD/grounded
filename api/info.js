@@ -5,12 +5,15 @@
 //                          must load the image from `thumb` itself, show `by` next to it and link it to `link`)
 //   do=trace&hex=a2bbc6    what that aircraft flew in about the last day (adsb.lol trace, ODbL)
 //   do=airports&ids=IAD,SAN  what the FAA says is slowing each airport, and its weather (FAA NAS Status, aviationweather.gov: public domain)
+//   do=tail&cs=UAL444      the aircraft flying this number today, also while it is parked and silent: looked for live first, then in
+//                          this site's own record of the sky (the last hours, see _hist.js), then its last day from the receivers' trace
 //   do=longest             the flights over the US that have probably been in the air longest (an estimate, said as one)
 // Never passed on: the registered owner (`ownOp`, `registered_owner`: often a bank trust, sometimes a private person), crew, passengers.
 import { parseCode, routes, airport, icaoOf, kmBetween } from './_flight.js';
 import { send } from './_kv.js';
-import { liveCs, liveHex, adsbdb, photo, trace, faa, metars, holdFiWhile } from './_src.js';
+import { liveCs, liveHex, adsbdb, photo, trace, faa, metars, holdFiWhile, nearest } from './_src.js';
 import { snapshot, walking } from './live.js';
+import { histOn, index as histIndex, snapshot as histSnap } from './_hist.js';
 holdFiWhile(walking); // one request per second to adsb.fi from this instance: while it walks the sky for `longest`, lookups go to adsb.lol
 
 const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
@@ -54,6 +57,24 @@ async function day(q, res) {
   send(res, 200, { hex, r: T.r, t: T.t, desc: T.desc, year: T.year, legs: T.legs, now: T.now, from: T.from, src: 'adsb.lol' }, 'public, s-maxage=300, stale-while-revalidate=3600');
 }
 
+// Which aircraft is flying this number today, and where is it? A parked plane sends nothing, so when the live feeds have no such
+// callsign the site's own snapshots of the sky are searched back (newest first, eight hours) for the last time it was seen flying.
+async function tail(q, res) {
+  const given = String(q.get('cs') || '').toUpperCase().replace(/[ -]/g, ''), f = /^[A-Z]{3}\d[0-9A-Z]{0,4}$/.test(given) ? null : parseCode(given), cs = f && f.cs ? f.cs : given;
+  if (!/^[A-Z0-9]{3,8}$/.test(cs)) return bad(res, 'not a callsign');
+  const L = await liveCs(cs), a = L.a; let hex = a ? String(a.hex || '').toLowerCase() : '', seen = null;
+  if (!hex && histOn()) {
+    const ts = (await histIndex().catch(() => [])).map((x) => x[0]).sort((x, y) => y - x).slice(0, 96);
+    for (let i = 0; i < ts.length && !hex; i += 8) { const part = await Promise.all(ts.slice(i, i + 8).map((t) => histSnap(t).catch(() => null)));
+      for (const s of part) { const row = s && Array.isArray(s.ac) ? s.ac.find((r) => r[1] === cs) : null; if (row) { hex = String(row[0]).toLowerCase(); seen = { at: s.t, lat: row[2], lon: row[3], ft: row[4], kt: row[5], trk: row[6], type: row[7] || '' }; break; } } }
+  }
+  if (!/^[0-9a-f]{6}$/.test(hex)) return send(res, 200, { cs, found: false, hist: histOn() }, 'public, max-age=10, s-maxage=45, stale-while-revalidate=120');
+  const T = await trace(hex), ground = !!a && a.alt_baro === 'ground';
+  send(res, 200, { cs, found: true, hex, r: (a && a.r) || (T.s === 200 ? T.r : '') || '', t: (a && a.t) || (T.s === 200 ? T.t : '') || (seen ? seen.type : ''), desc: (a && a.desc) || (T.s === 200 ? T.desc : '') || '',
+    live: a && num(a.lat) != null ? { ground, lat: num(a.lat), lon: num(a.lon), alt: ground ? 0 : num(a.alt_baro) ?? num(a.alt_geom), gs: num(a.gs), trk: num(a.track) ?? num(a.true_heading), ap: ground ? nearest(a.lat, a.lon, 6) : null } : null,
+    seen, legs: T.s === 200 ? T.legs.slice(-5) : [], now: T.s === 200 ? T.now : null, src: T.s === 200 ? 'adsb.lol' : '' }, 'public, max-age=10, s-maxage=40, stale-while-revalidate=120');
+}
+
 async function airports(q, res) {
   const ids = [...new Set(String(q.get('ids') || '').toUpperCase().split(',').map((x) => x.trim()).filter((c) => /^[A-Z0-9]{3}$/.test(c) && airport(c)))].sort();
   if (!ids.length || ids.length > 8) return bad(res, 'ids must be one to eight airport codes, like ids=IAD,SAN');
@@ -92,6 +113,7 @@ export default async function handler(req, res) {
     if (what === 'trace') return await day(q, res);
     if (what === 'airports') return await airports(q, res);
     if (what === 'longest') return await longest(res);
-    return bad(res, 'do must be flight, plane, trace, airports or longest');
+    if (what === 'tail') return await tail(q, res);
+    return bad(res, 'do must be flight, plane, trace, tail, airports or longest');
   } catch { return send(res, 502, { error: 'lookup failed' }); }
 }
