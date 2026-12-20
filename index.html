@@ -321,7 +321,7 @@
     body:not(.fv) :is(#card, #flight, #goto, #about, #layers, #hist, #stats) { bottom: calc(var(--sb) + 94px); } /* clear of the line of text that sits on the timeline */
     #caption { bottom: calc(var(--sb) + 80px); }
     /* a short phone screen (an in-app browser, say): the flight card closes up, so card and bar together stay near 30% of the screen */
-    @media (max-height: 720px) { body.fv #flight:not(.more) { padding-top: 10px; } body.fv #flight:not(.more) #flStatus { margin-top: 6px; } body.fv #flight:not(.more) #flFacts { display: none !important; } body.fv #flight:not(.more) #flAct { margin-top: 4px; padding-top: 4px; } }
+    @media (max-height: 720px) { body.fv #flight:not(.more) { padding-top: 10px; } body.fv #flight:not(.more) #flStatus { margin-top: 6px; } body.fv #flight:not(.more) :is(#flFacts, #flStatus .st2) { display: none !important; } body.fv #flight:not(.more) #flAct { margin-top: 4px; padding-top: 4px; } }
     #apt { left: max(10px, var(--sl)); right: max(10px, var(--sr)); top: auto; bottom: calc(var(--sb) + 10px); width: auto; transform-origin: 50% 100%; } .aptGo { padding: 9px 14px; border-radius: 16px; } #flInfo .aptGo { padding: 6px 10px; }
     #find { max-height: 30vh; max-height: 30dvh; overflow: auto; overscroll-behavior: contain; }
   }
@@ -3091,13 +3091,15 @@ function jrBuild() {
       void main() { if (vU > rev) discard; float px = abs(vV) * w;                          // pixels from the centre line
         float flown = 1.0 - smoothstep(prog - 0.003, prog + 0.003, vU);
         float near = flown * smoothstep(prog - 0.14, prog, vU);                             // the last stretch behind the plane
-        float hw = mix(0.55, mix(0.9, 3.0, near), flown);                                   // half its width: a hairline ahead; behind, a ribbon that narrows to a thread
-        float body = 1.0 - smoothstep(hw - 0.6, hw + 0.6, px);                              // inside the strip: clear, lightly tinted, like glass
-        float rim = flown * near * (1.0 - smoothstep(0.0, 0.85, abs(px - hw + 0.35)));      // its two edges, a little stronger, where glass catches the light
-        float core = flown * near * (1.0 - smoothstep(0.0, 0.7, px));                       // and a fine bright line down the middle
-        float pulse = fract(vU / max(prog, 0.02) - time * 0.16); pulse = pow(max(0.0, 1.0 - abs(pulse - 0.5) * 2.0), 12.0) * flown * 0.14; // one slow glint running up the slipstream
-        float a = clamp(body * (mix(0.2, mix(0.16, 0.22, near), flown) + pulse) + rim * 0.34 + core * 0.3, 0.0, 0.8);
-        gl_FragColor = vec4(mix(mix(ink, tint, flown), vec3(1.0), core * 0.75), a * fade); }` }));
+        float hw = mix(0.55, mix(0.7, 2.2, near), flown);                                   // half its width: a hairline ahead; behind, a narrow strip that thins to a thread
+        float body = 1.0 - smoothstep(hw - 0.6, hw + 0.6, px);                              // inside the strip: clear, like glass
+        float rim = flown * (1.0 - smoothstep(0.0, 1.0, abs(px - hw + 0.3)));               // its two edges, soft, where glass catches the light
+        float core = flown * near * (1.0 - smoothstep(0.0, 0.9, px));                       // and a fine bright line down the middle
+        float pulse = fract(vU / max(prog, 0.02) - time * 0.16); pulse = pow(max(0.0, 1.0 - abs(pulse - 0.5) * 2.0), 12.0) * flown * 0.12; // one slow glint running up the slipstream
+        vec3 glass = mix(vec3(1.0), tint, 0.12), edge = mix(ink, tint, 0.6);                // nearly colourless inside; the edges carry a hint of the plane's colour
+        vec3 col = mix(ink, mix(glass, edge, clamp(rim, 0.0, 1.0)), flown); col = mix(col, vec3(1.0), core * 0.85);
+        float a = clamp(body * (mix(0.2, mix(0.0, 0.34, near), flown) + pulse) + rim * mix(0.15, 0.24, near) + core * 0.4, 0.0, 0.8);
+        gl_FragColor = vec4(col, a * fade); }` }));
   jrGlass.frustumCulled = false; jrGlass.renderOrder = 6; scene.add(jrGlass);
 }
 let jrGlass = null, jrShadow = null;
@@ -3171,8 +3173,8 @@ function flStatus() {
   else if (JR.date === todayISO() && tailFlown()) st = tailFlown();
   else if (JR.gone && now > JR.t0) st = `<b>Landed</b> <i>· last seen live near ${esc(r ? r.d.code : '')}</i>`;
   else if (JR.noTime) { const today = JR.date === todayISO(), tl = today ? tailLine() : '';
-    st = tl ? `${tl}. About ${fmtSpan(JR.t1 - JR.t0)} to ${esc(r.d.city || r.d.code)} once it leaves; this goes live the moment it moves.`
-      : `<b>${today ? 'Not in the air yet' : esc(new Date(JR.date + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }))}</b>. About ${fmtSpan(JR.t1 - JR.t0)} gate to gate. ${today ? 'This goes live the moment the plane moves.' : 'Its times are not in the public data yet: it shows here live on the day.'}`; }
+    st = tl ? `${tl}<span class="st2">. Then about ${fmtSpan(JR.t1 - JR.t0)} to ${esc(r.d.city || r.d.code)}.</span>`
+      : `<b>${today ? 'Not in the air yet' : esc(new Date(JR.date + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }))}</b>. About ${fmtSpan(JR.t1 - JR.t0)} gate to gate<span class="st2">. ${today ? 'It shows live once it moves.' : 'Its times are not in the public data yet: it shows here live on the day.'}</span>`; }
   else if (now < JR.t0) { const b = boardLead(), bt = b ? JR.t0 - b * 60000 : 0, day = JR.date === todayISO() ? {} : { month: 'short', day: 'numeric' };
     st = bt && now >= bt ? `<b>Boarding about now</b>: departs about ${esc(fmtAt(JR.t0, r.o))} <i>· usual times</i>` : `<b>Departs about ${esc(fmtAt(JR.t0, r.o, JR.date === todayISO() ? {} : { weekday: 'short', ...day }))}</b>, in ${fmtSpan(JR.t0 - now)}${bt ? `. Boards about ${esc(fmtAt(bt, r.o))}` : ''} <i>· usual times</i>`; { const tl = JR.date === todayISO() ? tailLine() : ''; if (tl) st += `<br>${tl}`; } }
   else if (JR.date === todayISO() && tailFlown()) st = tailFlown();
