@@ -270,7 +270,7 @@
   body.fv #flight { padding: 12px 14px 10px; max-height: min(62vh, 520px); overscroll-behavior: contain; } body.fv .flHead { padding-right: 22px; flex-wrap: wrap; row-gap: 2px; }
   /* map, film or the view from the plane: one small switch, only while a flight is open */
   #views { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 7; display: none; padding: 3px; border-radius: 16px; background: var(--panel); box-shadow: var(--shadow); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); font-size: 11.5px; }
-  body.fv.fvready #views { display: flex; gap: 1px; } body.nolab #flCabin, body.nolab #landK, body.nolab #landList { display: none !important; } #views button { padding: 5px 11px; border-radius: 13px; color: var(--mid); transition: background .2s, color .2s; } #views button.on { background: var(--ink); color: #fff; font-weight: 600; }
+  body.fv.fvready #views { display: flex; gap: 1px; } body.nolab #flCabin, body.noland #landK, body.noland #landList { display: none !important; } #views button { padding: 5px 11px; border-radius: 13px; color: var(--mid); transition: background .2s, color .2s; } #views button.on { background: var(--ink); color: #fff; font-weight: 600; }
   @media (max-width: 640px) { #views { top: 54px; } } @media (pointer: coarse) { #views button { padding: 8px 13px; } }
   body.cine #cursors, body.cine #tip, body.cine #card, body.cine #caption, body.rec #views { display: none !important; } body.cine canvas { cursor: default; }
   /* inside an airport: the map's own furniture steps back, one small card says what is there */
@@ -482,7 +482,7 @@ const renderer = (() => { try { return new THREE.WebGLRenderer({ antialias: true
     setAnimationLoop: (fn) => { const tick = (t) => { fn(t); requestAnimationFrame(tick); }; requestAnimationFrame(tick); } };
   setTimeout(() => toast('This browser cannot draw the 3D map. Everything around it still works.'), 4000);
   return new Proxy(base, { get: (t, k) => (k in t ? t[k] : nop), set: (t, k, v) => { t[k] = v; return true; } }); } })();
-renderer.domElement.id = 'gl';
+renderer.domElement.id = 'gl'; if (NOGL) document.body.classList.add('noland'); // (the land's relief and water are drawn in 3D)
 renderer.setClearColor(0xffffff, 1);
 renderer.setPixelRatio(Math.min(devicePixelRatio, coarse ? 1.75 : 2));
 renderer.setSize(innerWidth, innerHeight);
@@ -1672,7 +1672,7 @@ function renderPeople() {
   const rows = [[myName + ' (you)', shownColor()], ...[...net.peers.values()].map((p) => [p.name, p.color])];
   $('peopleList').innerHTML = rows.map(([n, c]) => `<li><i style="background:${c}"></i>${esc(n)}</li>`).join('') + (net.live ? '' : `<li><em>${SOLO ? 'solo view, not shared' : 'offline'}</em></li>`);
 }
-function here() { const n = net.peers.size + 1, h = $('here'); h.classList.toggle('live', net.live); h.querySelector('span').textContent = net.live ? (n === 1 ? 'just you' : `${n} here`) : SOLO ? 'solo' : 'offline'; h.hidden = !net.live && !SOLO; if (isOpen('people')) renderPeople(); }
+function here() { const n = net.peers.size + 1, h = $('here'); h.classList.toggle('live', net.live); h.querySelector('span').textContent = net.live ? (n === 1 ? 'just you' : `${n} here`) : SOLO ? 'solo' : 'offline'; h.hidden = (!net.live && !SOLO) || (net.live && n === 1 && !isOpen('people')); /* alone here: nothing to say */ if (isOpen('people')) renderPeople(); }
 
 // ---------- trails: every cargo plane draws a line behind it, and the line answers to speed ----------
 // Slow: a faint, short hairline (nothing when still). Faster: longer, thicker, stronger. Flat out: the engines light and leave a
@@ -2051,8 +2051,7 @@ function drawLiveTimeline() {
   let px = -1e9, plw = 0;
   if (LIVE.at != null) { px = X(LIVE.at / 1000); g.fillStyle = `rgb(${INKRGB})`; g.fillRect(px - 1, top - 6, 2, base - top + 7); const v = recordedAt(LIVE.at / 1000); g.beginPath(); g.arc(px, Y(v || modeledAt(LIVE.at / 1000)), 3.2, 0, 7); g.fill();
     const pl = fmtET.format(new Date(LIVE.at)); plw = g.measureText(pl).width; if (Math.abs(px - lx) > (plw + lw) / 2 + 6) g.fillText(pl, clamp(px, plw / 2 + 1, W - plw / 2 - 1), 9); }
-  g.font = '500 9.5px ui-sans-serif, system-ui, sans-serif'; g.fillStyle = `rgba(${INKRGB},.5)`; const ml = segs.length ? 'solid: recorded, drag to watch · dashed: modeled' : 'the last 24 hours · dashed: modeled from typical schedules', mw = g.measureText(ml).width, mxl = mw / 2 + 2;
-  if (Math.abs(mxl - lx) > (mw + lw) / 2 + 8 && Math.abs(mxl - px) > (mw + plw) / 2 + 8) g.fillText(ml, mxl, 9);
+  // (no legend on the bar: the readout says recorded or modeled for the time under the pointer, and About explains the rest)
 }
 
 // ---------- search: flights by callsign, airports by code or city, as you type ----------
@@ -2117,7 +2116,7 @@ $('findHint').addEventListener('click', (e) => { const b = e.target.closest('[da
 // now", "hide the rain"). Read on this device by ask.js: no model and nothing sent anywhere; a route is then looked up at /api/route.
 let ASK = null, askP = null, askRows = null;
 const askLoad = () => askP || (askP = Promise.all([import('/ask.js'), loadAirports().catch(() => []), evLoad()]).then(([m]) => { ASK = m; if (isOpen('find')) runSearch(); return m; }).catch((e) => { console.warn('ask', e); return null; }));
-const askCtx = () => ({ airports: AIRPORTS || [], events: EVLIST || [], now: Date.now(), tz: Intl.DateTimeFormat().resolvedOptions().timeZone, lab: LAB, apt: !NOGL });
+const askCtx = () => ({ airports: AIRPORTS || [], events: EVLIST || [], now: Date.now(), tz: Intl.DateTimeFormat().resolvedOptions().timeZone, lab: LAB, apt: !NOGL, land: !NOGL });
 const fmtMin = (m) => { const h = Math.floor(m / 60) % 24; return `${((h + 11) % 12) + 1}:${String(Math.round(m % 60)).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`; };
 async function askRoute(q) {
   const v = $('q').value; askRows = { q: v, rows: [{ kind: 'note', text: 'Looking up the flights on that route.' }] }; runSearch();
@@ -2873,7 +2872,7 @@ function layerNote(k) {
 // raises them out of the paper; the water lies on the surface, so a ridge in front hides the river behind it. Heights use the same
 // scale as the planes' altitudes. Elevation: USGS 3DEP and others via Terrain Tiles on AWS; water: Natural Earth.
 const TERR = { on: { terrain: false, rivers: false, lakes: false }, k: { terrain: 0, rivers: 0, lakes: 0 }, meshes: [], load: null, err: false };
-try { const v = JSON.parse(store.get('grounded.land') || 'null'); if (v && LAB) for (const k in TERR.on) if (typeof v[k] === 'boolean') TERR.on[k] = v[k]; } catch { /* first visit */ }
+try { const v = JSON.parse(store.get('grounded.land') || 'null'); if (v && !NOGL) for (const k in TERR.on) if (typeof v[k] === 'boolean') TERR.on[k] = v[k]; } catch { /* first visit */ }
 const LANDS = [['terrain', 'Mountains and valleys', '#8d8a80'], ['rivers', 'Rivers', '#5b8fc0'], ['lakes', 'Lakes', '#7fb0d8']];
 function terrLoad() {
   return TERR.load || (TERR.load = (async () => {
@@ -2909,11 +2908,11 @@ function terrLoad() {
   })().catch((e) => { console.warn('land', e); TERR.err = true; TERR.load = null; renderLayers(); }));
 }
 function terrFrame(dt) {
-  const any = TERR.on.terrain || TERR.on.rivers || TERR.on.lakes; if (any && !TERR.load && !TERR.err && ready) terrLoad();
-  const e = 1 - Math.exp(-dt * 3.2); let live = false; for (const k in TERR.k) { const to = TERR.on[k] && !cine ? 1 : 0; TERR.k[k] = Math.abs(to - TERR.k[k]) < 0.002 ? to : TERR.k[k] + (to - TERR.k[k]) * e; if (TERR.k[k] > 0) live = true; }
+  const film = CINE.on && !REC.on && !NOGL, any = TERR.on.terrain || TERR.on.rivers || TERR.on.lakes || film; if (any && !TERR.load && !TERR.err && ready) terrLoad(); // (the film always flies over the real land: its relief, rivers and lakes)
+  const e = 1 - Math.exp(-dt * 3.2); let live = false; for (const k in TERR.k) { const to = (TERR.on[k] || film) && !cine ? 1 : 0; TERR.k[k] = Math.abs(to - TERR.k[k]) < 0.002 ? to : TERR.k[k] + (to - TERR.k[k]) * e; if (TERR.k[k] > 0) live = true; }
   for (const m of TERR.meshes) { m.visible = live; if (!live) continue; const U = m.material.uniforms, r = TERR.k.terrain; U.uRise.value = r * r * (3 - 2 * r); U.uShade.value = Math.min(1, r * 1.6); U.uRivers.value = TERR.k.rivers; U.uLakes.value = TERR.k.lakes; }
 }
-function terrSet(id, on) { if (!LAB) return false; if (id === 'water') { TERR.on.rivers = TERR.on.lakes = on; } else if (id in TERR.on) TERR.on[id] = on; else return false; store.set('grounded.land', JSON.stringify(TERR.on)); renderLayers(); return true; }
+function terrSet(id, on) { if (NOGL) return false; if (id === 'water') { TERR.on.rivers = TERR.on.lakes = on; } else if (id in TERR.on) TERR.on[id] = on; else return false; store.set('grounded.land', JSON.stringify(TERR.on)); renderLayers(); return true; }
 function renderLayers() {
   const ll = $('landList');
   if (!ll.children.length) ll.innerHTML = LANDS.map(([k, name, c]) => `<li><button type="button" id="ld_${k}" style="--lc:${c}"><i></i><span>${name}</span><em></em></button></li>`).join('');
@@ -3869,7 +3868,8 @@ function cineShot(shot, p, dx, dz, S, u, sd, t, P, asp, pos, tgt) {
   else if (shot === 'top') { put(pos, -0.2, 0, 19 - 4 * e); put(tgt, 0.5 * u, 0, 0); roll = (0.5 - u) * 0.5 * sd; fov = 30; down = true; } // straight down, turning slowly
   else if (shot === 'route') { const n = P.length - 1, f = clamp(0.03 + 0.94 * e, 0, 1) * n, i = Math.min(n - 1, Math.floor(f)), k = f - i, A = P[i], B = P[i + 1], qx = A.x + (B.x - A.x) * k, qz = A.z + (B.z - A.z) * k, a0 = P[Math.max(0, i - 4)], b0 = P[Math.min(n, i + 5)], L = Math.hypot(b0.x - a0.x, b0.z - a0.z) || 1, ux = (b0.x - a0.x) / L, uz = (b0.z - a0.z) / L,
       span = Math.max(3, Math.hypot(P[n].x - P[0].x, P[n].z - P[0].z)); pos.set(qx - ux * span * 0.17, span * 0.27, qz - uz * span * 0.17); tgt.set(qx + ux * span * 0.04, 0, qz + uz * span * 0.04); fov = 40; return { fov: tall ? 50 : fov, roll: 0, down: false }; } // before it leaves: a slow glide over the way it will go
-  else if (shot === 'pov') { put(pos, -0.6, 0, 0.44); put(tgt, 6, 0, -0.55); fov = 74; pos.y += (Math.sin(t * 9.3) * 0.004 + Math.sin(t * 1.27) * 0.014) * S; roll = Math.sin(t * 0.71) * 0.014 + Math.sin(t * 0.23) * 0.01; }
+  else if (shot === 'pov') { put(pos, 0.75, 0, 0.5); put(tgt, 8, 0, -2.6); fov = 62; // from the nose, looking ahead and down at where it is going: the land and the route, none of the plane
+    pos.y += (Math.sin(t * 9.3) * 0.004 + Math.sin(t * 1.27) * 0.014) * S; roll = Math.sin(t * 0.71) * 0.014 + Math.sin(t * 0.23) * 0.01; }
   else { const a = P[0], b = P[P.length - 1], cx = (a.x + b.x) / 2, cz = (a.z + b.z) / 2, span = Math.max(3, Math.hypot(b.x - a.x, b.z - a.z)), ux = (b.x - a.x) / span, uz = (b.z - a.z) / span; // the whole route, from high up
     if (tall) { pos.set(cx - ux * span * 0.3, span * 1.6, cz - uz * span * 0.3); fov = 46; } // an upright screen: from behind where it left, so the route runs up the screen
     else { let nx = -uz, nz = ux; if (nz < 0) { nx = -nx; nz = -nz; } pos.set(cx + nx * span * 0.5, span * 0.95, cz + nz * span * 0.5); fov = 38; } // a wide screen: from the south side, so north stays up
