@@ -306,6 +306,7 @@
     #who, #find, #you, #people, #card, #goto, #about, #layers, #hist, #stats { right: max(10px, var(--sr)); }
     #find, #you, #people, #card, #flight, body.fv #flight, #hist, #stats { left: max(10px, var(--sl)); }
     #flight, body.fv #flight, #card, #goto, #about, #layers, #hist, #stats { bottom: calc(var(--sb) + 74px); max-height: 30vh; max-height: 30dvh; }
+    body:not(.fv) :is(#card, #flight, #goto, #about, #layers, #hist, #stats) { bottom: calc(var(--sb) + 94px); } /* clear of the line of text that sits on the timeline */
     #caption { bottom: calc(var(--sb) + 80px); }
     #find { max-height: 30vh; max-height: 30dvh; overflow: auto; overscroll-behavior: contain; }
   }
@@ -1644,7 +1645,7 @@ function renderPeople() {
   const rows = [[myName + ' (you)', shownColor()], ...[...net.peers.values()].map((p) => [p.name, p.color])];
   $('peopleList').innerHTML = rows.map(([n, c]) => `<li><i style="background:${c}"></i>${esc(n)}</li>`).join('') + (net.live ? '' : `<li><em>${SOLO ? 'solo view, not shared' : 'offline'}</em></li>`);
 }
-function here() { const n = net.peers.size + 1, h = $('here'); h.classList.toggle('live', net.live); h.querySelector('span').textContent = net.live ? (n === 1 ? 'just you' : `${n} here`) : SOLO ? 'solo' : 'offline'; if (isOpen('people')) renderPeople(); }
+function here() { const n = net.peers.size + 1, h = $('here'); h.classList.toggle('live', net.live); h.querySelector('span').textContent = net.live ? (n === 1 ? 'just you' : `${n} here`) : SOLO ? 'solo' : 'offline'; h.hidden = !net.live && !SOLO; if (isOpen('people')) renderPeople(); }
 
 // ---------- trails: every cargo plane draws a line behind it, and the line answers to speed ----------
 // Slow: a faint, short hairline (nothing when still). Faster: longer, thicker, stronger. Flat out: the engines light and leave a
@@ -2049,7 +2050,7 @@ function runSearch() {
   const T = time.T;
   $('res').innerHTML = results.map((r, i) => {
     if (r.kind === 'note') return `<li class="note">${esc(r.text)}</li>`;
-    if (r.kind === 'q') return `<li><button type="button" id="r${i}" data-i="${i}" class="ask"><span>${esc(r.q.say)}</span><em>${{ flight: 'your flight', route: 'flights', airport: 'airport', event: 'history', history: 'history', stat: 'right now', stats: 'right now', layer: 'layer', view: 'view', when: 'go to', plan: 'trip' }[r.q.kind] || ''}</em></button></li>`;
+    if (r.kind === 'q') return `<li><button type="button" id="r${i}" data-i="${i}" class="ask"><span>${esc(r.q.say)}</span><em>${{ flight: 'your flight', route: 'flights', airport: 'airport', event: 'history', history: 'history', stat: 'live', stats: 'live', layer: 'layer', view: 'view', when: 'go to', plan: 'trip' }[r.q.kind] || ''}</em></button></li>`;
     if (r.kind === 'rf') return `<li><button type="button" id="r${i}" data-i="${i}"><b>${esc(spacedCode(r.code))}</b><span>${esc(r.o)} → ${esc(r.d)}${r.min != null ? ' · about ' + esc(fmtMin(r.min)) : ''}</span><em>${r.min != null ? 'usual time' : 'time not public'}</em></button></li>`;
     if (r.kind === 'a') { const A = D.airports[r.id]; return `<li><button type="button" id="r${i}" data-i="${i}"><b>${A[0]}</b><span>${esc(A[2] || A[1])}${A[3] ? ', ' + A[3] : ''}</span><em>airport</em></button></li>`; }
     if (r.kind === 'j') return `<li><button type="button" id="r${i}" data-i="${i}"><b>${esc(r.code.toUpperCase())}</b><span>today, where it is now</span><em class="air">your flight</em></button></li>`;
@@ -2078,7 +2079,7 @@ $('findHint').addEventListener('click', (e) => { const b = e.target.closest('[da
 // now", "hide the rain"). Read on this device by ask.js: no model and nothing sent anywhere; a route is then looked up at /api/route.
 let ASK = null, askP = null, askRows = null;
 const askLoad = () => askP || (askP = Promise.all([import('/ask.js'), loadAirports().catch(() => []), evLoad()]).then(([m]) => { ASK = m; if (isOpen('find')) runSearch(); return m; }).catch((e) => { console.warn('ask', e); return null; }));
-const askCtx = () => ({ airports: AIRPORTS || [], events: EVLIST || [], now: Date.now(), tz: Intl.DateTimeFormat().resolvedOptions().timeZone });
+const askCtx = () => ({ airports: AIRPORTS || [], events: EVLIST || [], now: Date.now(), tz: Intl.DateTimeFormat().resolvedOptions().timeZone, lab: LAB });
 const fmtMin = (m) => { const h = Math.floor(m / 60) % 24; return `${((h + 11) % 12) + 1}:${String(Math.round(m % 60)).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`; };
 async function askRoute(q) {
   const v = $('q').value; askRows = { q: v, rows: [{ kind: 'note', text: 'Looking up the flights on that route.' }] }; runSearch();
@@ -2100,7 +2101,7 @@ function doAsk(q) {
   if (q.kind === 'stats' || q.kind === 'stat') { done(); openStats(q.id || ''); return true; }
   if (q.kind === 'when') { openAt(q.at); return true; }
   if (q.kind === 'layer') { done(); if (q.id === 'planes') { if (FV.on) fvShowOthers(!!q.on); } else if (q.id in HZ.on) { HZ.on[q.id] = !!q.on; store.set('grounded.layers', JSON.stringify(HZ.on)); renderLayers(); } else if (!terrSet(q.id, !!q.on)) openPop('layers'); return true; }
-  if (q.kind === 'view' && (q.id === 'cine' || q.id === 'pov' || q.id === 'cabin')) { done(); if (!JR.on) { flToggle(true); toast('Open a flight first'); } else if (q.id === 'cabin') cabinOpen(); else if (FV.on && JR.pts) setView(q.id === 'pov' ? 'pov' : 'film'); return true; }
+  if (q.kind === 'view' && (q.id === 'cine' || q.id === 'pov' || q.id === 'cabin')) { done(); if (!JR.on) { flToggle(true); toast('Open a flight first'); } else if (q.id === 'cabin') { if (LAB) cabinOpen(); else toast('The cabin view is still being built'); } else if (FV.on && JR.pts) setView(q.id === 'pov' ? 'pov' : 'film'); return true; }
   if (q.kind === 'view') { done(); const id = q.id;
     if (id === 'live') { if (DS) location.href = '/'; else setLive(true); } else if (id === 'home') flyTo(HOME.target.x, HOME.target.z, 1, true); else if (id === 'all') flyTo(ALL.x, ALL.z, allZoom(), true);
     else if (id === 'alaska') flyTo(-17, -14.5, Math.min(2.2, camera.right / 9), true); else if (id === 'hawaii') flyTo(-25.7, 4.3, Math.min(5, camera.right / 2.4), true);
@@ -4201,7 +4202,7 @@ load().then(() => {
     [LIFT_T, `<b>${ET(LIFT_T)}.</b> The stop is lifted.`],
     [LIFT_T + 7200, `Two hours later, <b>${inAir(LIFT_T + 7200).toLocaleString()}</b> are back up. The night shift of the schedule catches up.`],
   ];
-  $('about').innerHTML = `<button class="x" id="aboutX" aria-label="Close">${X_SVG}</button><p><b>What this is.</b> On November 13, 2026 the FAA halted departures nationwide for more than four hours after communications problems at several air traffic control centers. This loops from 1 PM Eastern that afternoon to 2:30 AM, six hours after the stop was lifted.</p>
+  $('about').innerHTML = `<button class="x" id="aboutX" aria-label="Close">${X_SVG}</button><p><b>What this is.</b> The sky over the US, live: every airline flight in the air right now. Put in your flight to follow it and share it. Under history are real ground stops and outages to replay. The nationwide stop of November 13, 2026, when the FAA halted departures for more than four hours after communications problems at several air traffic control centers, is recorded minute by minute, from 1 PM Eastern that afternoon to 2:30 AM.</p>
     <p><b>Candles.</b> Every airport is a candle. Its height is the airport's takeoffs plus landings over the hour before the moment shown, so the country burns down during the stop and lights back up after it. In the live view it is the number of planes low nearby.</p>
     <p><b>Shared.</b> Everyone here sees the same moment and each other's cargo planes. Anyone can pause, play or drag the time. Grab a plane to carry it off course; it finds its way back. Pick your name and plane colour from your name at the top right.</p>
     <p><b>Alaska and Hawaii</b> are where they really are, at true size: Alaska far to the north-west, across Canada, and Hawaii out in the Pacific, 4,000 km west-south-west of Los Angeles. Zoom out, or double-click the empty white twice, to see all three. The lower 48 is drawn on the usual Albers map; beyond about 2,800 km from the middle of the country each place keeps its true distance and compass direction, so a flight to Anchorage or Honolulu is one unbroken track. Alaska leans to the right because that is how it lies seen from the middle of the country.</p>

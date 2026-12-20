@@ -647,6 +647,6 @@ function askPlan(S) {
 export function chips(ctx) {
   const ev = ctx && Array.isArray(ctx.events) ? ctx.events : EMPTY, list = ['UA 1930', 'United from Dulles to San Diego today', 'LAX to NYC tomorrow morning', 'the ground stop'];
   if (ev.some((e) => e.kind === 'land')) list.push('9/11');
-  list.push('fastest plane right now', 'show mountains', 'step inside', 'Boston to Denver Dec 22 and back Dec 28');
+  list.push('fastest plane right now'); if (ctx && ctx.lab) list.push('show mountains', 'step inside'); list.push('biggest plane in the air', 'Boston to Denver Dec 22 and back Dec 28');
   return list;
 }
