@@ -35,6 +35,6 @@ test('airport', () => {
     { hex: 'ffff04', lat: lat0, lon: lon0, alt_baro: 'ground', category: 'C2', seen_pos: 2 }, { hex: 'ffff05', lat: lat0, lon: lon0, alt_baro: 'ground', category: 'C3', seen_pos: 2 },
   ];
   const r = rows(ac, 'SAN'); assert.equal(r.length, 3);
-  assert.deepEqual(r[0], ['a41722', 'UAL444', -500, 100, 0, 12, 271, 270, 'B738', 'N36272', 1, 1, null, 0]);
+  assert.deepEqual(r[0], ['a41722', 'UAL444', -500, 100, 0, 12, 271, 270, 'B738', 'N36272', 1, 1, null, 0, '']);
   assert.deepEqual(r[1].slice(0, 8), ['abc123', 'SWA12', 6000, 0, 1483, 140, 275, 275]); assert.equal(r[1][12], -700); assert.equal(r[2][13], 1);
 });

@@ -105,7 +105,7 @@ async function field(id) {
 
 // one aircraft is a row: [0 hex, 1 callsign, 2 x and 3 y in metres from the reference point, 4 feet above the field (0 on the ground),
 // 5 knots over the ground, 6 the way it is moving, 7 the way it points, 8 type, 9 registration, 10 seconds since that position,
-// 11 on the ground (1) or not (0), 12 climb rate ft/min, 13 a ground vehicle (1)]
+// 11 on the ground (1) or not (0), 12 climb rate ft/min, 13 a ground vehicle (1), 14 its ADS-B size class (A1 light ... A5 heavy, A7 helicopter)]
 export function rows(ac, id) {
   const A = BY.get(id), F = FIELDS[id] || [null], { mlat, mlon } = scaleAt(A[4]), ele = F[0] || 0, out = [], n = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
   for (const a of ac || []) {
@@ -115,7 +115,7 @@ export function rows(ac, id) {
     const cat = String(a.category || ''), veh = /^C[12]$/.test(cat); if (/^C[3-7]$/.test(cat)) continue;
     const trk = n(a.track) ?? n(a.true_heading) ?? n(a.mag_heading), hdg = n(a.true_heading) ?? n(a.mag_heading) ?? trk;
     out.push([String(a.hex || '').toLowerCase().replace(/[^0-9a-f~]/g, '').slice(0, 7), clean(a.flight, 8), x, y, g ? 0 : Math.max(0, Math.round(alt - ele)), Math.round(n(a.gs) ?? 0), trk == null ? null : Math.round(trk), hdg == null ? null : Math.round(hdg),
-      clean(a.t, 4), clean(a.r, 8), Math.round(n(a.seen_pos) ?? 0), g ? 1 : 0, n(a.baro_rate) == null ? null : Math.round(a.baro_rate), veh ? 1 : 0]);
+      clean(a.t, 4), clean(a.r, 8), Math.round(n(a.seen_pos) ?? 0), g ? 1 : 0, n(a.baro_rate) == null ? null : Math.round(a.baro_rate), veh ? 1 : 0, /^[A-C][0-7]$/.test(cat) ? cat : '']);
     if (out.length >= 400) break;
   }
   return out;
