@@ -128,7 +128,7 @@
   @media (pointer: coarse) { #menu button { padding: 11px 13px; } #menuBtn { height: 38px; border-radius: 19px; } }
   #tl canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
   #tlRead { position: absolute; bottom: calc(100% - 2px); left: 0; transform: translateX(-50%); padding: 3px 8px; border-radius: 8px; background: var(--panel); box-shadow: var(--shadow); white-space: nowrap; font-size: 11px; color: var(--mid); pointer-events: none; opacity: 0; transition: opacity .12s; font-variant-numeric: tabular-nums; }
-  #tlRead em { font-style: normal; color: var(--muted); margin-left: 5px; } #tlRead em.rec { color: var(--ink); } #tlRead.on { opacity: 1; } #tlRead b { color: var(--ink); font-weight: 600; margin-right: 5px; } #tlRead i { font-style: normal; color: var(--stop); margin-left: 5px; }
+  #tlRead em { font-style: normal; color: var(--muted); margin-left: 5px; } #tlRead em.rec { color: var(--ink); } #tlRead.on { opacity: 1; } body.tlr #liveInfo { opacity: 0; } #liveInfo { transition: opacity .12s; } #tlRead b { color: var(--ink); font-weight: 600; margin-right: 5px; } #tlRead i { font-style: normal; color: var(--stop); margin-left: 5px; }
   #speed { font-variant-numeric: tabular-nums; }
   body.live #liveBtn, body:not(.live) #replayBtn { display: none; }
   body.live #toast { visibility: hidden; } body.live #play, body.live #speed, body.live #goBtn { display: none; } body.live.lhist #play, body.live.fv #play { display: grid; }
@@ -492,7 +492,8 @@ renderer.xr.enabled = true; // immersive sessions (Vision Pro, Quest) render the
 const scene = new THREE.Scene();
 const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 400);
 // north is straight up at home, so Alaska reads as north-west of Washington and Hawaii as south-west of California
-const HOME = { target: new THREE.Vector3(-0.2, 0, -0.4), yaw: 0, el: 0.74, dist: 90 };
+const homeAt = () => (innerWidth / innerHeight < 0.8 ? [-0.75, 0.9, 11.9] : [-0.2, -0.4, 13.4]); // upright phones: the lower 48 across the width, a little above the middle (the bar is below)
+const HOME = { target: new THREE.Vector3(homeAt()[0], 0, homeAt()[1]), yaw: 0, el: 0.74, dist: 90 };
 const ALL = { x: -8.3, z: -5.6, w: 19.8, h: 9.4 }; // the lower 48, Alaska and Hawaii together: the centre, and half the width and (as seen) height to fit
 if (Q.has('og')) { HOME.target.set(ALL.x, 0, ALL.z); camera.zoom = 0.66; }
 function homeOffset() { return new THREE.Vector3(Math.sin(HOME.yaw) * Math.cos(HOME.el), Math.sin(HOME.el), Math.cos(HOME.yaw) * Math.cos(HOME.el)).multiplyScalar(HOME.dist); }
@@ -505,7 +506,8 @@ controls.touches = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_ROTATE };
 controls.target.copy(HOME.target);
 
 function resize() {
-  const a = innerWidth / innerHeight, hh = Math.max(7.8, 13.4 / a);
+  const a = innerWidth / innerHeight, [hx, hz, hw] = homeAt(), hh = Math.max(7.8, hw / a);
+  if (hx !== HOME.target.x || hz !== HOME.target.z) { const dx = hx - HOME.target.x, dz = hz - HOME.target.z, there = controls.target.distanceTo(HOME.target) < 0.05; HOME.target.set(hx, 0, hz); if (there) { controls.target.x += dx; controls.target.z += dz; camera.position.x += dx; camera.position.z += dz; } } // the phone was turned
   camera.left = -hh * a; camera.right = hh * a; camera.top = hh; camera.bottom = -hh; camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight); tlDirty = true;
 }
@@ -956,6 +958,14 @@ const vz = () => (XR.on ? XRZ[XR.mode] : camera.zoom); // the zoom sizes are wor
 const planeSize = () => { const z = vz(); return 0.14 / Math.pow(z, 0.72) * (cine ? 0.8 : 1) * (z > 8 ? Math.pow(8 / z, 0.12) : 1); };
 // never smaller than about 5 pixels long, so a Cessna is still a speck you can grab
 const minPlane = () => (XR.on ? 0 : 5 * (camera.top - camera.bottom) / camera.zoom / innerHeight);
+// A whole sky on a small screen: thousands of planes five pixels long would bury the land. The busier and the smaller the view, the
+// smaller and fainter each plane is drawn, so the country reads as a soft cloud of traffic; zooming in brings each plane back.
+const DENS = { k: 1, a: 1 };
+function densStep(n, dt) { let k = 1, a = 1;
+  if (!XR.on && !cine && !Q.has('og') && n > 300) { const ppu = innerHeight * camera.zoom / (camera.top - camera.bottom), sz = Math.max(planeSize(), minPlane()) * ppu, c = n * 0.4 * sz * sz / (125 * ppu * ppu); // the share of the land the planes would cover
+    if (c > 0.11) { k = Math.max(Math.min(1, 2.5 / sz), Math.sqrt(0.11 / c)); a = clamp(0.11 / (c * k * k), 0.38, 1); } }
+  const q = dt > 0 ? Math.min(1, dt * 5) : 1; DENS.k += (k - DENS.k) * q; DENS.a += (a - DENS.a) * q; if (Math.abs(DENS.k - k) < 0.003) DENS.k = k; if (Math.abs(DENS.a - a) < 0.003) DENS.a = a;
+  const m = PM[0] && PM[0].material; if (m) { const t = DENS.a < 0.995; if (m.transparent !== t) { m.transparent = t; m.depthWrite = !t; m.needsUpdate = true; } m.opacity = t ? DENS.a : 1; } }
 // one plane into the instance buffers: orientation, position, shadow, colour
 function writePlane(n, cl, x, y, z, dx, dz, roll, s, col3) {
   const P = PM[cl], slot = pn[cl]++, m = P.instanceMatrix.array, col = P.instanceColor.array, j = slot * 16, cr = Math.cos(roll), sr = Math.sin(roll);
@@ -987,9 +997,9 @@ function finishPlanes(n) {
   return n;
 }
 function updatePlanes(T, dt = 0) {
-  const sf = T / STEP, size = planeSize(), tv = time.playing ? time.speed / STEP : 0, anySel = selFlight >= 0 || JR.on, rs = REL; // a journey on screen dims the rest, like a selection
+  densStep(act.n || 0, dt); const sf = T / STEP, size = planeSize() * DENS.k, tv = time.playing ? time.speed / STEP : 0, anySel = selFlight >= 0 || JR.on, rs = REL; // a journey on screen dims the rest, like a selection
   gatherThreats(); const shyR = size * 9;
-  let n = 0; pn.fill(0); const mp = minPlane() / size; for (let c = 0; c < NCLS; c++) rs[c] = Math.max(mp, relSize(c, vz()));
+  let n = 0; pn.fill(0); const mp = minPlane() * DENS.k / size; for (let c = 0; c < NCLS; c++) rs[c] = Math.max(mp, relSize(c, vz()));
   for (let k = 0; k < F && n < CAP; k++) {
     const s0 = FS[k]; if (s0 > sf + RAMP_MAX) break;
     let rel = sf - s0, ramp = 0, rk = 0, tau = 0; const nn = FN[k], an = anchors();
@@ -1614,7 +1624,7 @@ $('hist').addEventListener('click', (e) => { const b = e.target.closest('[data-e
 const menuOpen = () => document.body.classList.contains('menu');
 function setMenu(on) {
   if (on === menuOpen()) return; document.body.classList.toggle('menu', on); const b = $('menuBtn'); b.setAttribute('aria-expanded', String(on)); b.lastElementChild.textContent = on ? 'Close' : 'Menu';
-  if (on) { let i = 0; for (const c of $('menu').children) if (getComputedStyle(c).display !== 'none') c.style.setProperty('--i', i++); tlHover = null; liveHover = null; fvHover = null; $('tlRead').classList.remove('on'); }
+  if (on) { let i = 0; for (const c of $('menu').children) if (getComputedStyle(c).display !== 'none') c.style.setProperty('--i', i++); tlHover = null; liveHover = null; fvHover = null; readOff(); }
 }
 $('menuBtn').onclick = () => { setMenu(!menuOpen()); fx('press'); tourEvent('menu'); };
 $('menu').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b && b.id !== 'speed' && b.id !== 'fvOthers') setMenu(false); });
@@ -1972,37 +1982,48 @@ function drawTimeline() {
   g.beginPath(); g.arc(px, Y(inAirAt(T)), 3, 0, 7); g.fill();
   g.font = '600 10px ui-sans-serif, system-ui, sans-serif'; g.textAlign = 'center'; g.fillText(now, nx, 9);
 }
+// The readout over the timeline shares its place with the status line, so only one of the two is ever shown. A finger does not
+// "leave" the way a mouse does, so after a touch the readout also takes itself down.
+let readT = 0;
+function readOn(r, touch) { r.classList.add('on'); document.body.classList.add('tlr'); clearTimeout(readT); if (touch) readT = setTimeout(readOff, liveDrag || fvDrag || scrub ? 6000 : 1800); }
+function readOff() { clearTimeout(readT); document.getElementById('tlRead').classList.remove('on'); document.body.classList.remove('tlr'); }
+let tlTouch = false; // the pointer on the timeline is a finger (or a pen)
 function tlReadout(T, x) {
   const r = $('tlRead'), rec = MODEL && recAt(T), n = rec ? recCount(rec, T) : inAirAt(T), stop = STORY && T >= STOP_T && T < LIFT_T;
   r.innerHTML = `<b>${ET(T)}</b>${n.toLocaleString()} in the air${stop ? '<i>ground stop</i>' : rec ? '<em class="rec">recorded · click to open</em>' : MODEL ? '<em>modeled</em>' : '<em>recorded</em>'}`;
-  r.style.left = clamp(x, 60, tl.clientWidth - 60) + 'px'; r.classList.add('on');
+  r.style.left = clamp(x, 60, tl.clientWidth - 60) + 'px'; readOn(r, tlTouch);
 }
 { const at = (e) => { const r = tl.getBoundingClientRect(); return clamp((e.clientX - r.left) / r.width * TMAX, 0, TMAX - 1); };
-  tl.addEventListener('pointerdown', (e) => { if (!ready) return; closePops(); fx('press');
+  let liveTap = null; // a finger down on the live timeline that has not moved yet
+  tl.addEventListener('pointerdown', (e) => { if (!ready) return; tlTouch = coarse || e.pointerType === 'touch' || e.pointerType === 'pen'; liveDrag = false; liveTap = null; closePops(); fx('press'); // (a lift the browser never reported must not leave a drag behind)
     if (FV.on) { if (fvTl() && FV.phase !== 'glide') { fvDrag = true; FV.backAt = 0; tl.setPointerCapture(e.pointerId); fvPlay(false); const t = fvTAt(e); fvScrubTo(t); fvHover = t; fvReadout(t, e.clientX - tl.getBoundingClientRect().left); } return; }
+    if (LIVE.on && tlTouch) { const L = liveAt0(e); liveTap = { x: e.clientX, id: e.pointerId }; liveHover = L.t; liveReadout(L, e.clientX - tl.getBoundingClientRect().left); return; } // a finger: see below
     if (LIVE.on) { const L = liveAt0(e); if (L.now - L.t <= 120 || L.t > L.now) { histExit(); fx('press'); return; } // the live line (or later): back to now
       if (histIn(L.t)) { liveDrag = true; tl.setPointerCapture(e.pointerId); LIVE.hplay = false; histSeek(L.t * 1000); syncButtons(); tourEvent('scrub'); return; } // recorded: watch it
       openAt(L.t); return; } // not recorded: the modeled sky at that time
     if (MODEL && recAt(at(e))) { openAt(D.t0 + at(e)); return; }
     scrub = { T: at(e), sent: 0 }; tl.setPointerCapture(e.pointerId); setClock(net.clock.playing, scrub.T, net.clock.speed, 'scrub'); tlHover = { T: scrub.T }; tlReadout(scrub.T, e.clientX - tl.getBoundingClientRect().left); });
-  tl.addEventListener('pointermove', (e) => { if (!ready) return;
+  tl.addEventListener('pointermove', (e) => { if (!ready) return; tlTouch = coarse || e.pointerType === 'touch' || e.pointerType === 'pen';
+    if (LIVE.on && liveTap && !liveDrag && Math.abs(e.clientX - liveTap.x) > 8) { liveDrag = true; try { tl.setPointerCapture(liveTap.id); } catch { /* the finger is already up */ } LIVE.hplay = false; syncButtons(); tourEvent('scrub'); } // a drag, not a stray touch
     if (FV.on) { if (fvTl()) { const t = fvTAt(e); fvHover = t; fvReadout(t, e.clientX - tl.getBoundingClientRect().left); if (fvDrag) fvScrubTo(t); } return; }
     if (LIVE.on) { const L = liveAt0(e); liveHover = L.t; liveReadout(L, e.clientX - tl.getBoundingClientRect().left); if (liveDrag) { if (L.now - L.t <= 20) histExit(); else if (histIn(L.t)) histSeek(L.t * 1000); } return; } const T = at(e); tlHover = { T }; tlReadout(T, e.clientX - tl.getBoundingClientRect().left);
     if (!scrub) return; scrub.T = T; const now = performance.now(); if (now - scrub.sent > 60) { scrub.sent = now; setClock(net.clock.playing, scrub.T, net.clock.speed, 'scrub'); } });
-  const end = () => { if (liveDrag) { liveDrag = false; if (coarse) { liveHover = null; $('tlRead').classList.remove('on'); } return; } if (fvDrag) { fvDrag = false; if (!JR.live && (JR.noTime || FV.goalNow)) FV.backAt = performance.now() + 2600; if (coarse) { fvHover = null; $('tlRead').classList.remove('on'); } return; } if (!scrub) return; tourEvent('scrub'); setClock(net.clock.playing, scrub.T, net.clock.speed, 'scrub'); if (MODEL && recAt(scrub.T)) openAt(D.t0 + scrub.T); scrub = null; if (coarse) { tlHover = null; $('tlRead').classList.remove('on'); } };
+  const end = () => { if (tlTouch) { liveHover = null; if (!scrub) tlHover = null; if (liveDrag || fvDrag || scrub) readOff(); } // (a touch that did not drag leaves its readout up for a moment; readOn's timer takes it down)
+    if (liveTap) { const tap = !liveDrag; liveTap = null; if (tap) { const L = liveWin(); if (LIVE.at != null && liveHoverWas != null && liveHoverWas > L.now - 0.05 * (L.w1 - L.w0)) { histExit(); readOff(); } } } // a tap at the live end: back to now
+    if (liveDrag) { liveDrag = false; return; } if (fvDrag) { fvDrag = false; if (!JR.live && (JR.noTime || FV.goalNow)) FV.backAt = performance.now() + 2600; if (coarse) { fvHover = null; readOff(); } return; } if (!scrub) return; tourEvent('scrub'); setClock(net.clock.playing, scrub.T, net.clock.speed, 'scrub'); if (MODEL && recAt(scrub.T)) openAt(D.t0 + scrub.T); scrub = null; if (coarse) { tlHover = null; readOff(); } };
   tl.addEventListener('pointerup', end); tl.addEventListener('pointercancel', end);
-  tl.addEventListener('pointerleave', () => { if (scrub || fvDrag) return; fvHover = null; tlHover = null; liveHover = null; $('tlRead').classList.remove('on'); }); }
+  tl.addEventListener('pointerleave', () => { if (scrub || fvDrag) return; fvHover = null; tlHover = null; liveHover = null; readOff(); }); }
 // live: the bar is the last 24 hours, ending just after now. Solid where the sky was recorded (drag or play to watch it again),
 // dashed where it is modeled from typical schedules (click to open the modeled sky then); the green line is now.
-let liveHover = null, liveTlKey = '', liveDrag = false;
+let liveHover = null, liveHoverWas = null, liveTlKey = '', liveDrag = false;
 const LIVE_SPAN = 86400, LIVE_AHEAD = 1200;
 function liveWin() { const now = Date.now() / 1000; return { now, w0: now - LIVE_SPAN, w1: now + LIVE_AHEAD }; }
 function liveAt0(e) { const r = tl.getBoundingClientRect(), L = liveWin(); return { ...L, t: L.w0 + clamp((e.clientX - r.left) / r.width, 0, 1) * (L.w1 - L.w0) }; }
 const modeledAt = (t) => (SCHED ? SCHED.curve[Math.floor((((t % 86400) + 86400) % 86400) / 600)] : 0);
 function recordedAt(t) { const I = LIVE.hidx; let best = null, bd = 1e9; for (const [ts, n] of I) { const d = Math.abs(ts - t); if (d < bd) { bd = d; best = n; } } return bd <= histGap() ? best : null; }
-function liveReadout(L, x) { const r = $('tlRead'), t = L.t, near = L.now - t <= 120 && t <= L.now + 60, ahead = t > L.now + 60, rec = !near && !ahead && histIn(t), v = rec ? recordedAt(t) : modeledAt(t), d = new Date(t * 1000), day = fmtDay.format(d) !== fmtDay.format(new Date()) ? ' yesterday' : '';
-  r.innerHTML = near ? `<b>${fmtET.format(new Date())}</b>live now` : ahead ? `<b>${fmtET.format(d)}</b>later today<em>not yet</em>` : rec ? `<b>${fmtET.format(d)}${day}</b>${(v || 0).toLocaleString()} in the air<em>recorded · drag to watch</em>` : `<b>${fmtET.format(d)}${day}</b>about ${(Math.round(v / 10) * 10).toLocaleString()} in the air<em>modeled · click to open</em>`;
-  r.style.left = clamp(x, 60, tl.clientWidth - 60) + 'px'; r.classList.add('on'); }
+function liveReadout(L, x) { liveHoverWas = L.t; const r = $('tlRead'), t = L.t, near = L.now - t <= 120 && t <= L.now + 60, ahead = t > L.now + 60, rec = !near && !ahead && histIn(t), v = rec ? recordedAt(t) : modeledAt(t), d = new Date(t * 1000), day = fmtDay.format(d) !== fmtDay.format(new Date()) ? ' yesterday' : '';
+  r.innerHTML = near ? `<b>${fmtET.format(new Date())}</b>live now` : ahead ? `<b>${fmtET.format(d)}</b>later today<em>not yet</em>` : rec ? `<b>${fmtET.format(d)}${day}</b>${(v || 0).toLocaleString()} in the air<em>recorded${tlTouch ? '' : ' · drag to watch'}</em>` : `<b>${fmtET.format(d)}${day}</b>about ${(Math.round(v / 10) * 10).toLocaleString()} in the air<em>modeled${tlTouch ? '' : ' · click to open'}</em>`;
+  r.style.left = clamp(x, 60, tl.clientWidth - 60) + 'px'; readOn(r, tlTouch); }
 function drawLiveTimeline() {
   const W = tl.clientWidth, H = tl.clientHeight, dpr = Math.min(devicePixelRatio, 2); if (!W || !H) return;
   const L = liveWin(), key = [W, H, Math.floor(L.now / 20), liveHover == null ? '' : Math.round(liveHover / 30), LIVE.at == null ? '' : Math.round(LIVE.at / 10000), LIVE.hidx.length, !!SCHED, LIVE.list.length > 0].join(':'); if (key === liveTlKey) return; liveTlKey = key;
@@ -2289,8 +2310,8 @@ $('goto').addEventListener('submit', (e) => {
 const fmtET = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' });
 const fmtDay = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
 function updateLive(dt) {
-  const now = lnow(), size = planeSize(), dk = Math.exp(-dt * 1.3), rs = REL;
-  let n = 0; pn.fill(0); const mp = minPlane() / size; for (let c = 0; c < NCLS; c++) rs[c] = Math.max(mp, relSize(c, vz()));
+  densStep(LIVE.list.length, dt); const now = lnow(), size = planeSize() * DENS.k, dk = Math.exp(-dt * 1.3), rs = REL;
+  let n = 0; pn.fill(0); const mp = minPlane() * DENS.k / size; for (let c = 0; c < NCLS; c++) rs[c] = Math.max(mp, relSize(c, vz()));
   for (let i = 0; i < LIVE.list.length && n < CAP; i++) {
     const A = LIVE.list[i]; A.cx *= dk; A.cz *= dk;
     const p = liveAt(A, now); let x = p.x, y = p.y, z = p.z, dx = A.vx, dz = A.vz; const L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L;
@@ -2317,7 +2338,7 @@ function updateLive(dt) {
     for (let q = 0; q < K; q++) {
       const back = (q + 1) * TRAIL_DT * grow, w = fl ? Math.max(0, 1 - (q + 1) / 3.2) : 0;
       const qx = bx - A.vx * back + (fl ? fl.ox * w : 0), qz = bz - A.vz * back + (fl ? fl.oz * w : 0), qy = A.y;
-      const la = 0.26 * (1 - smooth(0, 0.25, lu)); trailSeg(n, q, px, py, pz, qx, qy, qz, la * (1 - q / K), la * (1 - (q + 1) / K), false);
+      const la = 0.26 * (1 - smooth(0, 0.25, lu)) * DENS.a * smooth(0.5, 0.85, DENS.k); trailSeg(n, q, px, py, pz, qx, qy, qz, la * (1 - q / K), la * (1 - (q + 1) / K), false);
       px = qx; py = qy; pz = qz;
     }
     if (fl) markFlight(fl, x, y, z, size);
@@ -3079,7 +3100,7 @@ function jrBuild() {
 }
 let jrGlass = null, jrShadow = null;
 // on the map your plane is never a speck: at least about 30 pixels long, a little more as you zoom in
-const heroSize = () => { const b = planeSize() * 1.9; if (CINE.on && !REC.on) return b * (CINE.shot === 'wide' ? 3.2 : 1); if (XR.on || REC.on || cine) return b; const z = camera.zoom, px = Math.min(64, 30 * Math.pow(Math.max(1, z), 0.25)); return Math.max(b, px * (camera.top - camera.bottom) / z / innerHeight); };
+const heroSize = () => { const b = planeSize() * 1.9; if (CINE.on && !REC.on) return CINE.hs || b; /* from far off it is drawn about 32 pixels long, whatever the distance */ if (XR.on || REC.on || cine) return b; const z = camera.zoom, px = Math.min(64, 30 * Math.pow(Math.max(1, z), 0.25)); return Math.max(b, px * (camera.top - camera.bottom) / z / innerHeight); };
 function glassOf(P) { // an even strip along the path (about every 6 km), two vertices a step: each knows its neighbours, so the shader can widen it on screen
   const sMax = P[P.length - 1].s || 1, n = clamp(Math.round(sMax / 6), 48, 900), c = new Float32Array(n * 3); let j = 0;
   for (let i = 0; i < n; i++) { const sw = sMax * i / (n - 1); while (j < P.length - 2 && P[j + 1].s < sw) j++; const A = P[j], B = P[j + 1], k = clamp((sw - A.s) / ((B.s - A.s) || 1), 0, 1); c[i * 3] = lerp(A.x, B.x, k); c[i * 3 + 1] = lerp(A.y, B.y, k); c[i * 3 + 2] = lerp(A.z, B.z, k); }
@@ -3125,7 +3146,7 @@ function updateJourney() {
   const er = 0.06 * zoomK; jrEnds.forEach((m, i) => { const e = i ? smooth(0.62, 0.86, rv) : smooth(0, 0.22, rv); m.scale.setScalar(er * Math.max(1e-4, e * (1 + 0.5 * Math.sin(Math.PI * e)))); m.visible = !!JR.pts && e > 0.01; });
   jrGlass.visible = !!JR.pts; if (JR.pts) { const U = jrGlass.material.uniforms, sz = renderer.getSize(_gv); U.res.value.set(sz.x, sz.y); U.w.value = 6 * (REC.on ? 1.4 : 1); U.tint.value.set(jc); U.time.value = performance.now() / 1000; U.rev.value = rv >= 1 ? 1 : smooth(0, 0.82, rv); U.fade.value = REC.on ? Math.max(0.001, jrFade) : 1;
     U.prog.value = !p ? 0 : p.s != null && !(JR.live && JR.scrub == null && !REC.on) ? p.s / (JR.pts[JR.pts.length - 1].s || 1) : jrAlong(p.x, p.z); }
-  jrShadow.visible = jrPlane.visible && !XR.on; if (!p) return;
+  jrShadow.visible = jrPlane.visible && !XR.on && !(CINE.on && (CINE.shot === 'top' || CINE.shot === 'wide' || CINE.shot === 'route' || !CINE.shot)); if (!p) return; // (from straight above, the shadow is a smudge far from its plane)
   const L = Math.hypot(p.dx, p.dz) || 1, dx = p.dx / L, dz = p.dz / L, s = heroSize(), m = jrPlane.matrix.elements;
   m[0] = dx * s; m[1] = 0; m[2] = dz * s; m[3] = 0; m[4] = 0; m[5] = s; m[6] = 0; m[7] = 0; m[8] = -dz * s; m[9] = 0; m[10] = dx * s; m[11] = 0; m[12] = p.x; m[13] = p.y + (REC.on ? 0 : Math.sin(turbT * 1.9) * s * 0.05); m[14] = p.z; m[15] = 1;
   jrPlane.material.opacity = REC.on ? jrFade : smooth(0.45, 0.85, rv);
@@ -3832,25 +3853,28 @@ const REC = { on: false, t0: 0, ms: 6000, c: null, zoom: 1, saved: null };
 // driving game's cinematic mode): a wide establishing shot of the route, a chase from behind, a tracking shot off the wing, one from
 // ahead looking back, one straight down, a pass close by, and the view from the plane itself. Each runs a few seconds on a slow
 // move, then cuts. The plane is where it really is (live) or where the bar puts it; the camera does the moving.
-const CINE = { on: false, hold: '', cam: new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.004, 400), i: -1, shot: '', t0: 0, dur: 1, side: 1, auto: false, list: ['chase', 'wing', 'orbit', 'top', 'low', 'lead', 'pass', 'wide'], ground: ['orbit', 'wing', 'lead', 'top'] };
-const CINE_SEC = { wide: 3.8, chase: 5.6, wing: 5.2, orbit: 6.4, low: 4.6, lead: 4.6, top: 4.4, pass: 4.6, pov: 7 }, REC_SHOTS = [['wide', 0.2], ['chase', 0.5], ['wing', 0.75], ['pass', 1]];
+const CINE = { on: false, hold: '', cam: new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.004, 400), i: -1, shot: '', t0: 0, dur: 1, side: 1, auto: false, hs: 0, list: ['wide', 'chase', 'orbit', 'top', 'wing', 'lead'], ground: ['wide', 'route'] }; // (on the ground there is nothing to circle: the film shows the trip ahead instead)
+const CINE_SEC = { route: 15, wide: 4.6, chase: 6.4, wing: 6, orbit: 7.2, lead: 5.6, top: 5.4, pov: 7 }, REC_SHOTS = [['wide', 0.2], ['chase', 0.5], ['wing', 0.75], ['orbit', 1]];
 const _cd = new THREE.Vector3(), _cr = new THREE.Vector3(), _ca = new THREE.Vector3(), _cb = new THREE.Vector3();
 // CINE-SHOT-BEGIN
 // One frame of one shot: where the camera stands and what it looks at, around a plane at p flying along (dx, dz) and S long. u runs
 // 0 to 1 over the shot; sd (1 or -1) is the side it is filmed from. Distances are in plane lengths, so every shot holds at any zoom.
 function cineShot(shot, p, dx, dz, S, u, sd, t, P, asp, pos, tgt) {
-  const e = u * u * (3 - 2 * u), put = (v, f, sv, h) => v.set(p.x + (dx * f - dz * sv) * S, Math.max(0.03, p.y + h * S), p.z + (dz * f + dx * sv) * S); let fov = 45, roll = 0, down = false;
-  if (shot === 'chase') { put(pos, -4.5 + 1.3 * e, 0.9 * sd * (1 - e), 1.4 + 0.3 * e); put(tgt, 3, 0, 0.1); fov = 44; }                    // behind and above, closing in
-  else if (shot === 'wing') { put(pos, -1.9 + 3.4 * u, 4.6 * sd, 0.7); put(tgt, 0.4, 0, 0); fov = 31; }                                  // alongside, sliding from tail to nose
-  else if (shot === 'orbit') { const a = Math.PI + (0.2 + 0.55 * u) * Math.PI * sd; put(pos, Math.cos(a) * 5, Math.sin(a) * 5, 1.25 - 0.55 * e); put(tgt, 0, 0, 0.05); fov = 36; } // a slow turn around it, sinking to wing height
-  else if (shot === 'low') { put(pos, 3.4 - 1.8 * u, 2.1 * sd, -1.35); put(tgt, -0.1, 0, 0.2); fov = 44; roll = 0.07 * sd; }               // from under its nose, looking up as it comes over
-  else if (shot === 'lead') { put(pos, 4.1 + 1.0 * u, 1.7 * sd, 0.95 - 0.25 * u); put(tgt, 0, 0, 0.1); fov = 37; }                        // ahead of it, backing away
-  else if (shot === 'pass') { put(pos, 6.2 - 12.4 * u, 2.4 * sd, -0.6); put(tgt, 0, 0, 0); fov = 40; }                                   // it flies past a camera that stays where it is
-  else if (shot === 'top') { put(pos, -0.2, 0, 10 - 2.2 * e); put(tgt, 0.5 * u, 0, 0); roll = (0.5 - u) * 0.6 * sd; fov = 30; down = true; } // straight down, turning slowly
+  const e = u * u * (3 - 2 * u), tall = asp < 1, put = (v, f, sv, h) => v.set(p.x + (dx * f - dz * sv) * S, Math.max(0.03, p.y + h * S), p.z + (dz * f + dx * sv) * S); let fov = 45, roll = 0, down = false;
+  // every shot stands well back and looks down: the plane is a small bright thing over the land, never a close-up, and no shot sees past the edge of the map
+  if (shot === 'chase') { put(pos, -11 + 2.5 * e, 1.6 * sd * (1 - e), tall ? 10.5 : 7.5); put(tgt, 2.5, 0, 0); fov = 40; }                 // behind and high above, easing in
+  else if (shot === 'wing') { put(pos, -3 + 6 * u, 9 * sd, 9); put(tgt, 0.5, 0, 0); fov = 34; }                                          // off one side and above, sliding from tail to nose
+  else if (shot === 'orbit') { const a = Math.PI + (0.15 + 0.5 * u) * Math.PI * sd; put(pos, Math.cos(a) * 9, Math.sin(a) * 9, 9.5 - 1.5 * e); put(tgt, 0, 0, 0); fov = 36; } // a slow turn around it from above
+  else if (shot === 'lead') { put(pos, 8.5 + 2 * u, 3 * sd, 9.5); put(tgt, 0, 0, 0); fov = 36; }                                         // ahead of it and above, backing away
+  else if (shot === 'top') { put(pos, -0.2, 0, 19 - 4 * e); put(tgt, 0.5 * u, 0, 0); roll = (0.5 - u) * 0.5 * sd; fov = 30; down = true; } // straight down, turning slowly
+  else if (shot === 'route') { const n = P.length - 1, f = clamp(0.03 + 0.94 * e, 0, 1) * n, i = Math.min(n - 1, Math.floor(f)), k = f - i, A = P[i], B = P[i + 1], qx = A.x + (B.x - A.x) * k, qz = A.z + (B.z - A.z) * k, a0 = P[Math.max(0, i - 4)], b0 = P[Math.min(n, i + 5)], L = Math.hypot(b0.x - a0.x, b0.z - a0.z) || 1, ux = (b0.x - a0.x) / L, uz = (b0.z - a0.z) / L,
+      span = Math.max(3, Math.hypot(P[n].x - P[0].x, P[n].z - P[0].z)); pos.set(qx - ux * span * 0.17, span * 0.27, qz - uz * span * 0.17); tgt.set(qx + ux * span * 0.04, 0, qz + uz * span * 0.04); fov = 40; return { fov: tall ? 50 : fov, roll: 0, down: false }; } // before it leaves: a slow glide over the way it will go
   else if (shot === 'pov') { put(pos, -0.6, 0, 0.44); put(tgt, 6, 0, -0.55); fov = 74; pos.y += (Math.sin(t * 9.3) * 0.004 + Math.sin(t * 1.27) * 0.014) * S; roll = Math.sin(t * 0.71) * 0.014 + Math.sin(t * 0.23) * 0.01; }
-  else { const a = P[0], b = P[P.length - 1], cx = (a.x + b.x) / 2, cz = (a.z + b.z) / 2, span = Math.max(3, Math.hypot(b.x - a.x, b.z - a.z)), nx = -(b.z - a.z) / span, nz = (b.x - a.x) / span, far = asp < 1 ? 1.25 : 0.8; // the whole route, from high on one side
-    pos.set(cx + nx * span * far * sd, span * far * 0.8, cz + nz * span * far * sd); pos.x += (p.x - pos.x) * 0.14 * e; pos.y += (p.y - pos.y) * 0.14 * e; pos.z += (p.z - pos.z) * 0.14 * e; tgt.set(cx + (p.x - cx) * (0.3 + 0.3 * e), 0.25, cz + (p.z - cz) * (0.3 + 0.3 * e)); fov = 38; }
-  if (asp < 1 && shot !== 'pov' && shot !== 'wide') fov = Math.min(70, fov * 1.45); // a tall screen: wider, so the plane and its trail stay in frame
+  else { const a = P[0], b = P[P.length - 1], cx = (a.x + b.x) / 2, cz = (a.z + b.z) / 2, span = Math.max(3, Math.hypot(b.x - a.x, b.z - a.z)), ux = (b.x - a.x) / span, uz = (b.z - a.z) / span; // the whole route, from high up
+    if (tall) { pos.set(cx - ux * span * 0.3, span * 1.6, cz - uz * span * 0.3); fov = 46; } // an upright screen: from behind where it left, so the route runs up the screen
+    else { let nx = -uz, nz = ux; if (nz < 0) { nx = -nx; nz = -nz; } pos.set(cx + nx * span * 0.5, span * 0.95, cz + nz * span * 0.5); fov = 38; } // a wide screen: from the south side, so north stays up
+    pos.x += (p.x - pos.x) * 0.12 * e; pos.y += (p.y - pos.y) * 0.12 * e; pos.z += (p.z - pos.z) * 0.12 * e; tgt.set(cx + (p.x - cx) * 0.25 * e, 0.2, cz + (p.z - cz) * 0.25 * e); }
+  if (tall && shot !== 'pov' && shot !== 'wide') fov = Math.min(56, fov * 1.25); // a tall screen: a little wider, so the plane and its trail stay in frame
   return { fov, roll, down };
 }
 // CINE-SHOT-END
@@ -3863,11 +3887,11 @@ function cineFrame(now) {
   let { fov, roll, down } = cineShot(C.shot, p, dx, dz, S, u, C.side, t, JR.pts, asp, cam.position, _ca);
   if (cam.fov !== fov || cam.aspect !== asp) { cam.fov = fov; cam.aspect = asp; cam.updateProjectionMatrix(); }
   if (down) cam.up.set(dx * Math.cos(roll) - dz * Math.sin(roll), 0, dz * Math.cos(roll) + dx * Math.sin(roll)); else cam.up.set(-dz * Math.sin(roll), Math.cos(roll), dx * Math.sin(roll));
-  cam.lookAt(_ca); return true;
+  cam.lookAt(_ca); C.hs = C.shot === 'wide' || C.shot === 'route' ? Math.max(S, 32 * 2 * cam.position.distanceTo(_cb.set(p.x, p.y, p.z)) * Math.tan(cam.fov * Math.PI / 360) / innerHeight) : 0; return true;
 }
 function setView(v) {
   if (!FV.on || !JR.pts) v = 'map'; const on = v !== 'map';
-  CINE.on = on; CINE.hold = v === 'pov' ? 'pov' : ''; CINE.shot = ''; CINE.i = -1; document.body.classList.toggle('cine', on); controls.enabled = !on && !XR.on;
+  CINE.on = on; CINE.hold = v === 'pov' ? 'pov' : ''; CINE.shot = ''; CINE.i = -1; CINE.hs = 0; document.body.classList.toggle('cine', on); controls.enabled = !on && !XR.on;
   for (const b of $('views').children) { const k = b.dataset.v === v; b.classList.toggle('on', k); b.setAttribute('aria-pressed', String(k)); }
   if (on) { clearSel(); closePops(); } else if (FV.on && JR.pts) { FV.follow = !!JR.live && JR.scrub == null; }
 }
@@ -3933,7 +3957,7 @@ function fvEnter(fast) {
   if (!re && airNow && !LIVE.on && !DS && !['at', 't', 'paused', 'og', 'cine', 'shot', 'd'].some((q) => Q.has(q)) && !(Q.has('qa') && !Q.has('autolive'))) setLive(true); // in the air right now: the real sky around it
   const from = re ? fvShownT() : LIVE.on || !D ? now : (D.t0 + time.T) * 1000;
   FV.on = true; document.body.classList.add('fv'); clearSel(); closePops(); FV.playing = false; syncButtons();
-  if (!re) { tlHover = null; liveHover = null; $('tlRead').classList.remove('on'); } // the world timeline's readout does not belong on the flight's
+  if (!re) { tlHover = null; liveHover = null; readOff(); } // the world timeline's readout does not belong on the flight's
   FV.goalNow = JR.date === todayISO() || (!JR.noTime && now > JR.t0 - 30 * 60000 && now < JR.t1 + 30 * 60000); FV.backAt = 0;
   const goal = FV.goalNow ? now : JR.t0, tw = goal / 1000 - (D ? D.t0 : 0), sky = false; // (the other planes come back from the Menu)
   if (FV.land < 0.01 && !sky) FV.gen++;
@@ -3946,7 +3970,7 @@ function fvEnter(fast) {
 function fvFocus(goal) {
   if (XR.on) return;
   const inAir = !JR.noTime && goal > JR.t0 && goal < JR.t1;
-  if (!inAir) { jrFrame(); FV.autoplay = !(autoPov && FV.goalNow); if (!FV.goalNow) autoPov = false; return; } // (another day: a quick preview of the trip instead)
+  if (!inAir) { jrFrame(); FV.autoplay = !(autoPov && FV.goalNow); autoPov = false; return; } // a shared link for a flight still at its gate (or landed): the whole trip framed and still, the plane where it is. (Another day: a quick preview of the trip instead)
   const p = JR.live && Date.now() - JR.seenAt < 5 * 60000 ? jrPose() : jrAt(goal); if (!p) { jrFrame(); return; }
   const f = jrFrameFit(JR.pts); JR.frameRect = f.rect;
   flyTo(p.x, p.z, clamp(Math.max(f.zoom * 1.6, 3), 0.2, 8), true); FV.follow = true;
@@ -3955,7 +3979,7 @@ function fvLeave() {
   if (!FV.on) return; if (CINE.on) setView('map'); document.body.classList.remove('fvready');
   Object.assign(FV, { on: false, phase: '', playing: false, follow: false, autoplay: false, worldT: null, reveal: 1, others: false, landFrom: FV.land, landGoal: 0, landT0: performance.now(), landDur: FV.land > 0.01 ? 1.6 * (calmMotion ? 0.3 : 1) : 0.01 });
   document.body.classList.remove('fv'); tl.classList.add('swap'); setTimeout(() => tl.classList.remove('swap'), 320); $('fvNow').hidden = true;
-  tlDirty = true; tlLast = ''; liveTlKey = ''; fvHover = null; fvDrag = false; $('tlRead').classList.remove('on'); $('caption').classList.remove('on'); capUntil = 0; syncButtons();
+  tlDirty = true; tlLast = ''; liveTlKey = ''; fvHover = null; fvDrag = false; readOff(); $('caption').classList.remove('on'); capUntil = 0; syncButtons();
   if (!XR.on) flyTo(HOME.target.x, HOME.target.z, 1, true);
 }
 function fvShowOthers(on) { if (!FV.on) return; if (!on && FV.land < 0.01) FV.gen++; Object.assign(FV, { others: on, landFrom: FV.land, landGoal: on ? 0 : 1, landT0: performance.now(), landDur: (on ? 1.2 : 1.6) * (calmMotion ? 0.3 : 1) }); fvOthersBtn(); }
@@ -4049,7 +4073,7 @@ function drawFlightTimeline() {
 function fvReadout(t, x) {
   const r = $('tlRead'), p = t >= JR.t0 && t <= JR.t1 ? jrAt(t) : null, ph = fvPhaseAt(t), up = p && p.alt > 500, where = up ? overWhat(p.lat, p.lon) : '';
   r.innerHTML = `<b>${esc(t <= JR.t0 ? 'before departure' : t >= JR.t1 ? 'after landing' : fmtSpan(t - JR.t0) + ' in')}</b>${esc(t > JR.t0 && t < JR.t1 ? ph : '')}${up ? ` · ${(Math.round(p.alt / 100) * 100).toLocaleString()} ft` : ''}${where ? `<em>${esc(where)}</em>` : ''}`;
-  r.style.left = clamp(x, 60, tl.clientWidth - 60) + 'px'; r.classList.add('on');
+  r.style.left = clamp(x, 60, tl.clientWidth - 60) + 'px'; readOn(r, tlTouch);
 }
 
 // ---- wiring
@@ -4245,6 +4269,7 @@ function frame(now, xrFrame) {
   const pf0 = step(dt, now / 1000), pf1 = performance.now();
   if (APT.on && APT.M) { APT.M.update(now, dt); renderer.render(APT.M.scene, camera); return; } // inside an airport: only the airport is drawn
   if (REC.on) recCamera(now); for (const P of PM) P.visible = !REC.on; if (trails) trails.visible = !REC.on; // the video: only the journey
+  if (labelMesh) labelMesh.visible = !CINE.on; // the airport names lie flat, north up: from a film camera they would read sideways
   renderer.render(scene, XR.on ? xrCam : (CINE.on || REC.on) && !cine && cineFrame(now) ? CINE.cam : camera); takeStill(); if (REC.on && REC.track && REC.track.requestFrame) REC.track.requestFrame();
   perf.upd += pf1 - pf0; perf.ren += performance.now() - pf1; perf.n++; perf.dt += dt;
 }
