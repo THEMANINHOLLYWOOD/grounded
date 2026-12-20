@@ -1083,11 +1083,12 @@ function rampPose(k, rk, tau, x, y, z, dx, dz) {
 let LW = null, LWC = null; const LWV = new THREE.Vector3();
 const apOfCode = (c) => { if (!LWC || LWC.d !== D) { LWC = { d: D, m: new Map(D.airports.map((A, k) => [A[0], k])) }; } const k = LWC.m.get(c); return k == null ? -1 : k; };
 function labelWant(show, ls, cine) {
-  if (!LW || LW.want.length !== labelCount) LW = { want: new Uint8Array(labelCount), box: new Float32Array(labelCount * 4), order: [] };
+  if (!LW || LW.want.length !== labelCount) LW = { want: new Uint8Array(labelCount), box: new Float32Array(labelCount * 4 + 4), order: [] };
   const W = LW.want, bx = LW.box; W.fill(0); if (cine) return W;
   const pri = new Set(); if (selAirport >= 0) pri.add(selAirport); if (JR.on && JR.route && JR.route.o.code) for (const c of [JR.route.o.code, JR.route.d.code]) { const k = apOfCode(c); if (k >= 0) pri.add(k); }
   const order = []; for (let i = 0; i < labelCount; i++) if (pri.has(apList[i])) order.push(i); for (let i = 0; i < labelCount; i++) if ((i < show || apList[i] === selAirport) && !pri.has(apList[i])) order.push(i);
   camera.updateMatrixWorld(); const M = camera.matrixWorldInverse, hw = ls * 3.2 * 0.24, hh = ls * 0.32; let n = 0; // the text fills about half the label's quad across and two thirds of it down
+  if (JR.on && jrPlane && jrPlane.visible) { const e = jrPlane.matrix.elements, r = heroSize() * 0.5; LWV.set(e[12], e[13], e[14]).applyMatrix4(M); bx[0] = LWV.x; bx[1] = LWV.y; bx[2] = r; bx[3] = r; n = 1; } /* no airport name is written across your plane: the one under it waits until the plane has left */
   for (const i of order) {
     const A = D.airports[apList[i]]; LWV.set(A[4], (candleTop[i] || 0) + ls * 0.75, -A[5]).applyMatrix4(M); const x = LWV.x, y = LWV.y;
     let clash = false; for (let k = 0; k < n; k++) { const o = k * 4; if (Math.abs(x - bx[o]) < hw + bx[o + 2] && Math.abs(y - bx[o + 1]) < hh + bx[o + 3]) { clash = true; break; } }
@@ -3152,7 +3153,7 @@ function updateJourney() {
     U.prog.value = !p ? 0 : p.s != null && !(JR.live && JR.scrub == null && !REC.on) ? p.s / (JR.pts[JR.pts.length - 1].s || 1) : jrAlong(p.x, p.z); }
   jrShadow.visible = jrPlane.visible && !XR.on && !(CINE.on && (CINE.shot === 'top' || CINE.shot === 'wide' || CINE.shot === 'route' || !CINE.shot)); if (!p) return; // (from straight above, the shadow is a smudge far from its plane)
   const L = Math.hypot(p.dx, p.dz) || 1, dx = p.dx / L, dz = p.dz / L, s = heroSize(), m = jrPlane.matrix.elements;
-  m[0] = dx * s; m[1] = 0; m[2] = dz * s; m[3] = 0; m[4] = 0; m[5] = s; m[6] = 0; m[7] = 0; m[8] = -dz * s; m[9] = 0; m[10] = dx * s; m[11] = 0; m[12] = p.x; m[13] = p.y + (REC.on ? 0 : Math.sin(turbT * 1.9) * s * 0.05); m[14] = p.z; m[15] = 1;
+  m[0] = dx * s; m[1] = 0; m[2] = dz * s; m[3] = 0; m[4] = 0; m[5] = s; m[6] = 0; m[7] = 0; m[8] = -dz * s; m[9] = 0; m[10] = dx * s; m[11] = 0; m[12] = p.x; m[13] = Math.max(p.y, s * 0.12) + (REC.on ? 0 : Math.sin(turbT * 1.9) * s * 0.05 * smooth(0.02, 0.12, p.y)); m[14] = p.z; m[15] = 1; /* on the ground it sits still, clear of the map, so a wing never dips into the land */
   jrPlane.material.opacity = REC.on ? jrFade : smooth(0.45, 0.85, rv);
   { const q = jrShadow.matrix.elements, a = s * 0.55, b = s * 0.5; q[0] = dx * a; q[1] = 0; q[2] = dz * a; q[3] = 0; q[4] = 0; q[5] = 1; q[6] = 0; q[7] = 0; q[8] = -dz * b; q[9] = 0; q[10] = dx * b; q[11] = 0; q[12] = p.x; q[13] = 0.006; q[14] = p.z; q[15] = 1; jrShadow.material.uniforms.k.value = jrPlane.material.opacity; } // its shadow, on the ground straight below
 }
