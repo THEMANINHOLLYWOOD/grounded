@@ -3113,13 +3113,16 @@ function flStatus() {
   if (JR.live && now - JR.seenAt < 5 * 60000) {
     const L = JR.live, where = overWhat(L.lat, L.lon), left = r ? gcKm(L.lat, L.lon, r.d.lat, r.d.lon) : 0, eta = r && L.gs > 60 ? left / (L.gs * 1.852) * 3600000 : 0;
     st = `<b>In the air</b>${where ? ': ' + where : ''}${eta ? `, ${fmtSpan(eta)} to go` : ''} <i>· live</i>`;
+  } else if (JR.pts && statLine()) { const tl = JR.date === todayISO() && !(statLeg().dep.a) ? tailLine() : ''; st = statLine() + (tl ? `<br>${tl}` : '');
   } else if (!JR.pts) st = JR.why || 'Route not known yet. Pick the two airports below, or wait for it to show up live.';
+  else if (JR.date === todayISO() && tailFlown()) st = tailFlown();
   else if (JR.gone && now > JR.t0) st = `<b>Landed</b> <i>· last seen live near ${esc(r ? r.d.code : '')}</i>`;
   else if (JR.noTime) { const today = JR.date === todayISO(), tl = today ? tailLine() : '';
     st = tl ? `${tl}. About ${fmtSpan(JR.t1 - JR.t0)} to ${esc(r.d.city || r.d.code)} once it leaves; this goes live the moment it moves.`
       : `<b>${today ? 'Not in the air yet' : esc(new Date(JR.date + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }))}</b>. About ${fmtSpan(JR.t1 - JR.t0)} gate to gate. ${today ? 'This goes live the moment the plane moves.' : 'Its times are not in the public data yet: it shows here live on the day.'}`; }
   else if (now < JR.t0) { const b = boardLead(), bt = b ? JR.t0 - b * 60000 : 0, day = JR.date === todayISO() ? {} : { month: 'short', day: 'numeric' };
     st = bt && now >= bt ? `<b>Boarding about now</b>: departs about ${esc(fmtAt(JR.t0, r.o))} <i>· usual times</i>` : `<b>Departs about ${esc(fmtAt(JR.t0, r.o, JR.date === todayISO() ? {} : { weekday: 'short', ...day }))}</b>, in ${fmtSpan(JR.t0 - now)}${bt ? `. Boards about ${esc(fmtAt(bt, r.o))}` : ''} <i>· usual times</i>`; { const tl = JR.date === todayISO() ? tailLine() : ''; if (tl) st += `<br>${tl}`; } }
+  else if (JR.date === todayISO() && tailFlown()) st = tailFlown();
   else if (now < JR.t1) st = `<b>Not in the air yet</b>: ${fmtSpan(now - JR.t0)} past its usual ${esc(fmtAt(JR.t0, r.o))} departure <i>· not on the live feed</i>`;
   else st = `<b>Should have landed</b> about ${esc(fmtAt(JR.t1, r.d))} <i>· by its usual times</i>`;
   if (flEl('flStatus').dataset.s !== st) { flEl('flStatus').dataset.s = st; flEl('flStatus').innerHTML = st; }
@@ -3175,11 +3178,47 @@ function tailLine() {
   if (JR.inb) { const I = JR.inb, eta = I.gs > 60 ? I.left / (I.gs * 1.852) * 3600000 : 0; return `<b>Your plane is on its way to ${esc(r.o.city || r.o.code)}</b>${I.from ? ' from ' + esc(I.from) : ''}${eta ? `, about ${fmtSpan(eta)} out` : ''} <i>· live</i>`; }
   if (!d || !d.found) return '';
   const who = [d.r, typeName(d.t, d.desc)].filter(Boolean).map(esc).join(', ');
-  if (d.live && d.live.ground && (d.live.ap === r.o.code || gcKm(d.live.lat, d.live.lon, r.o.lat, r.o.lon) < 12)) return `<b>${d.live.gs >= 4 ? 'Taxiing at' : 'At the gate in'} ${esc(r.o.city || r.o.code)}</b>${d.live.gs >= 4 ? '' : ', powered up'} <i>· live</i>${who ? `<span class="tw"> ${who}</span>` : ''}`;
+  if (d.live && d.live.ground && (d.live.ap === r.o.code || gcKm(d.live.lat, d.live.lon, r.o.lat, r.o.lon) < 12)) return `<b>${d.live.gs >= 4 ? 'Taxiing at' : 'At the gate in'} ${esc(r.o.city || r.o.code)}</b>${d.live.gs >= 4 ? '' : ', powered up'} <i>· live</i>${who ? `<span class="tw"> · ${who}</span>` : ''}`;
   const N = d.now, last = d.legs && d.legs.length ? d.legs[d.legs.length - 1] : null;
   if (N && N.ground && (N.ap === r.o.code || gcKm(N.lat, N.lon, r.o.lat, r.o.lon) < 12) && Date.now() - N.at * 1000 < 14 * 3600000)
-    return `<b>Your plane is at ${esc(r.o.city || r.o.code)}</b>${last && last.to === r.o.code && last.from && last.t1 ? `: landed from ${esc(apCity(last.from))} at ${esc(fmtAt(last.t1 * 1000, r.o))}` : ''}${who ? `<span class="tw"> ${who}</span>` : ''}`;
+    return `<b>Your plane is at ${esc(r.o.city || r.o.code)}</b>${last && last.to === r.o.code && last.from && last.t1 ? `: landed from ${esc(apCity(last.from))} at ${esc(fmtAt(last.t1 * 1000, r.o))}` : ''}${who ? `<span class="tw"> · ${who}</span>` : ''}`;
   return '';
+}
+// The airline's own times, when the site has a flight-status feed switched on (see api/info.js, do=status). Off: asked once, then never.
+const STAT = { key: '', at: 0, d: null, off: false, busy: false, set: '' };
+async function statLoad() {
+  if (STAT.off || !JR.on || !JR.f || document.hidden) return; const key = JR.f.code + '|' + JR.date, now = Date.now();
+  if (Math.abs(Date.parse(JR.date + 'T12:00:00') - now) > 60 * 3600000) return; // only around the day itself
+  if (STAT.key !== key) Object.assign(STAT, { key, at: 0, d: null, set: '' }); if (STAT.busy || now - STAT.at < 60000) return; STAT.busy = true; STAT.at = now;
+  const d = await fetch(`/api/info?do=status&code=${encodeURIComponent(JR.f.code)}&date=${JR.date}`).then((r) => (r.ok ? r.json() : null)).catch(() => null); STAT.busy = false;
+  if (d && d.on === false) { STAT.off = true; return; } if (STAT.key !== key || !JR.on || !d || !d.legs) return; STAT.d = d; statApply(); flStatus();
+}
+const statLeg = () => { const r = JR.route, d = STAT.key === (JR.f && JR.f.code) + '|' + JR.date ? STAT.d : null; return r && r.o && d ? d.legs.find((l) => l.o === r.o.code && l.d === r.d.code) || null : null; };
+// its times become the flight's times (while it is not being followed live): the bar, the countdown and the alerts all read them
+function statApply() {
+  const l = statLeg(); if (!l || !JR.pts || JR.live || JR.rec >= 0) return; const t0 = l.dep.a ?? l.dep.e ?? l.dep.s, t1 = l.arr.a ?? l.arr.e ?? l.arr.s, sig = t0 + '|' + t1; if (!t0 || !t1 || t1 <= t0 || STAT.set === sig) return; STAT.set = sig;
+  const a = JR.t0, k = (t1 - t0) / ((JR.t1 - JR.t0) || 1); for (const q of JR.pts) q.t = t0 + (q.t - a) * k; JR.t0 = t0; JR.t1 = t1; JR.noTime = false; JR.est = false; JR.ph = null; JR.sched = true;
+  if (JR.e && JR.e.plan) { JR.e.plan.t0 = t0; JR.e.plan.t1 = t1; JR.e.plan.noTime = false; JR.e.plan.pts = JR.pts; } jrRedraw(); tlDirty = true;
+}
+function statLine() {
+  const l = statLeg(), r = JR.route; if (!l) return ''; const now = Date.now(), dep = l.dep.e ?? l.dep.s, arr = l.arr.e ?? l.arr.s, late = l.dep.e && l.dep.s ? l.dep.e - l.dep.s : 0, src = ' <i>· from the airline</i>';
+  const gate = (e, w) => (e.gate ? ` · gate ${esc(e.gate)}` : '') + (e.term ? `${e.gate ? ',' : ' ·'} terminal ${esc(e.term)}` : '') + (w && e.belt ? ` · bags on belt ${esc(e.belt)}` : '');
+  if (l.cancelled) return `<b>Cancelled</b>${src}`;
+  if (l.arr.a) return `<b>Landed in ${esc(r.d.city || r.d.code)} at ${esc(fmtAt(l.arr.a, r.d))}</b>${gate(l.arr, true)}${src}`;
+  if (l.dep.a) return `<b>Took off at ${esc(fmtAt(l.dep.a, r.o))}</b>${arr ? `, lands about ${esc(fmtAt(arr, r.d))}` : ''}${l.diverted ? ' · diverted' : ''}${src}`;
+  if (!dep) return '';
+  const b = boardLead(), bt = b ? dep - b * 60000 : 0, how = late >= 5 * 60000 ? ` · ${fmtSpan(late)} late` : late <= -5 * 60000 ? ` · ${fmtSpan(-late)} early` : l.dep.e ? ' · on time' : '';
+  if (now >= dep) return `<b>Due out at ${esc(fmtAt(dep, r.o))}</b>, not off the ground yet${how}${gate(l.dep)}${src}`;
+  return `<b>Departs ${esc(fmtAt(dep, r.o))}, in ${fmtSpan(dep - now)}</b>${how}${gate(l.dep)}${src}${bt && now < dep ? `<br>${now >= bt ? 'Boarding about now' : 'Boards about ' + esc(fmtAt(bt, r.o))} <i>· usual lead time</i>` : ''}`;
+}
+function tailFlown() {
+  const r = JR.route, d = TAIL.key === (JR.f && JR.f.cs) + '|' + JR.date ? TAIL.d : null; if (!r || !r.o || !d || !d.found || !d.legs) return '';
+  const L = d.legs.filter((l) => l.cs === JR.f.cs && l.from === r.o.code && Date.now() - l.t0 * 1000 < 20 * 3600000).pop(); if (!L) return '';
+  const who = [d.r, typeName(d.t, d.desc)].filter(Boolean).map(esc).join(', '), tw = who ? `<span class="tw"> · ${who}</span>` : '', off = esc(fmtAt(L.t0 * 1000, r.o));
+  if (L.t1 && L.to === r.d.code) return `<b>Landed in ${esc(r.d.city || r.d.code)} at ${esc(fmtAt(L.t1 * 1000, r.d))}</b>. Took off at ${off}, ${fmtSpan((L.t1 - L.t0) * 1000)} in the air${tw}`;
+  if (L.t1 && L.to) return `<b>Landed in ${esc(apCity(L.to))} instead</b>, at ${esc(fmtAt(L.t1 * 1000, apObj(apByIata(L.to)) || r.d))}. Took off at ${off}${tw}`;
+  if (!L.t1 && !L.lost) return `<b>In the air</b> since ${off}, outside the part of the sky drawn here${tw}`;
+  return `<b>Took off at ${off}</b>. The receivers lost it in the air${L.t1 ? ' at ' + esc(fmtAt(L.t1 * 1000, r.d)) : ''}${tw}`;
 }
 const INFO = { key: '', at: 0, plane: null, trace: null, ap: null };
 async function infoLoad(force) {
@@ -3535,7 +3574,8 @@ async function jrPoll(force) {
   const row = !dayOk ? null : d.ac.find((a) => a[1] === JR.f.cs) || (JR.f.as ? d.ac.find((a) => a[1] === JR.f.as) : null);
   { const inb = row && JR.pts && JR.rec < 0 && !JR.matched && JR.e && !JR.e.unsure ? jrInbound(row) : null, had = !!JR.inb; JR.inb = inb;
     if (inb) { if (JR.live) { JR.live = null; } flStatus(); return; } if (had) flStatus(); }
-  if (!row && dayOk) tailLoad();
+  if (!row && dayOk && JR.route) tailLoad();
+  if (JR.route) statLoad();
   if (row) {
     const [hex, , lat, lon, alt, gs, trk, type, , reg] = row, drawn = JR.live && JR.scrub == null ? jrPose() : null;
     { const [x0, y0] = placeLL(lat, lon), rad = trk * Math.PI / 180, dn = gs / 60, [x1, y1] = placeLL(lat + Math.cos(rad) * dn * NMDEG, lon + Math.sin(rad) * dn * NMDEG / Math.cos(lat * Math.PI / 180));

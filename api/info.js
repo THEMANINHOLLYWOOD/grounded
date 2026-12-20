@@ -7,6 +7,9 @@
 //   do=airports&ids=IAD,SAN  what the FAA says is slowing each airport, and its weather (FAA NAS Status, aviationweather.gov: public domain)
 //   do=tail&cs=UAL444      the aircraft flying this number today, also while it is parked and silent: looked for live first, then in
 //                          this site's own record of the sky (the last hours, see _hist.js), then its last day from the receivers' trace
+//   do=status&code=UA444&date=2026-12-20   the airline's own times for a flight (scheduled, revised and actual, gate, terminal, cancelled),
+//                          only when the site has a key for a flight-status feed (AERODATABOX_KEY, AeroDataBox through RapidAPI).
+//                          Without a key the answer is { on: false }: nothing is made up in its place.
 //   do=longest             the flights over the US that have probably been in the air longest (an estimate, said as one)
 // Never passed on: the registered owner (`ownOp`, `registered_owner`: often a bank trust, sometimes a private person), crew, passengers.
 import { parseCode, routes, airport, icaoOf, kmBetween } from './_flight.js';
@@ -75,6 +78,25 @@ async function tail(q, res) {
     seen, legs: T.s === 200 ? T.legs.slice(-5) : [], now: T.s === 200 ? T.now : null, src: T.s === 200 ? 'adsb.lol' : '' }, 'public, max-age=10, s-maxage=40, stale-while-revalidate=120');
 }
 
+// The airline's own picture of one flight number on one day: every leg it flies, with the times as scheduled, as revised, and as they
+// happened. Asked of the feed at most every five minutes around the flight and every half hour otherwise (each ask is paid for).
+const adbTime = (x) => { const u = x && (x.utc || x.local), t = u ? Date.parse(String(u).replace(' ', 'T')) : NaN; return Number.isFinite(t) ? t : null; };
+const adbEnd = (e) => (e && typeof e === 'object' ? { ap: (e.airport && (e.airport.iata || e.airport.icao)) || '', s: adbTime(e.scheduledTime), e: adbTime(e.revisedTime) ?? adbTime(e.predictedTime), a: adbTime(e.runwayTime), gate: String(e.gate || '').slice(0, 8), term: String(e.terminal || '').slice(0, 8), belt: String(e.baggageBelt || '').slice(0, 8) } : null);
+export function adbLegs(body) {
+  return (Array.isArray(body) ? body : []).map((F) => { const dep = adbEnd(F && F.departure), arr = adbEnd(F && F.arrival); if (!dep || !arr || !dep.ap || !arr.ap) return null;
+    const st = String((F && F.status) || '').toLowerCase(); return { o: dep.ap, d: arr.ap, st, cancelled: /cancel/.test(st), diverted: /divert/.test(st), dep, arr, reg: String((F.aircraft && F.aircraft.reg) || '').slice(0, 10), model: String((F.aircraft && F.aircraft.model) || '').slice(0, 40) }; }).filter(Boolean);
+}
+async function status(q, res) {
+  const key = process.env.AERODATABOX_KEY || ''; if (!key) return send(res, 200, { on: false }, 'public, max-age=600, s-maxage=3600');
+  const f = parseCode(String(q.get('code') || '').toUpperCase()), date = String(q.get('date') || ''); if (!f || !f.code || !/^\d{4}-\d\d-\d\d$/.test(date)) return bad(res, 'code and date');
+  let body = null, s = 0;
+  try { const r = await fetch(`https://aerodatabox.p.rapidapi.com/flights/number/${encodeURIComponent(f.code)}/${date}`, { headers: { 'x-rapidapi-key': key, 'x-rapidapi-host': 'aerodatabox.p.rapidapi.com' }, signal: AbortSignal.timeout(8000) }); s = r.status; if (r.ok && s !== 204) body = await r.json(); } catch { s = 0; }
+  if (s === 204 || s === 404) return send(res, 200, { on: true, code: f.code, date, legs: [], src: 'AeroDataBox' }, 'public, max-age=120, s-maxage=1800');
+  if (!body) return send(res, 502, { on: true, error: 'status feed unavailable' });
+  const legs = adbLegs(body), now = Date.now(), near = legs.some((l) => { const a = (l.dep.e ?? l.dep.s) || 0, b = (l.arr.a ?? l.arr.e ?? l.arr.s) || 0; return a && now > a - 3 * 3600000 && now < (b || a + 8 * 3600000) + 1800000; });
+  send(res, 200, { on: true, code: f.code, date, legs, src: 'AeroDataBox' }, near ? 'public, max-age=60, s-maxage=300, stale-while-revalidate=120' : 'public, max-age=300, s-maxage=1800');
+}
+
 async function airports(q, res) {
   const ids = [...new Set(String(q.get('ids') || '').toUpperCase().split(',').map((x) => x.trim()).filter((c) => /^[A-Z0-9]{3}$/.test(c) && airport(c)))].sort();
   if (!ids.length || ids.length > 8) return bad(res, 'ids must be one to eight airport codes, like ids=IAD,SAN');
@@ -114,6 +136,7 @@ export default async function handler(req, res) {
     if (what === 'airports') return await airports(q, res);
     if (what === 'longest') return await longest(res);
     if (what === 'tail') return await tail(q, res);
-    return bad(res, 'do must be flight, plane, trace, tail, airports or longest');
+    if (what === 'status') return await status(q, res);
+    return bad(res, 'do must be flight, plane, trace, tail, status, airports or longest');
   } catch { return send(res, 502, { error: 'lookup failed' }); }
 }
