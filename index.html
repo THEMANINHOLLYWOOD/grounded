@@ -2839,7 +2839,7 @@ function flStatus() {
   else if (JR.noTime) st = `<b>${JR.date === todayISO() ? 'Not in the air right now' : esc(new Date(JR.date + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }))}</b>. About ${fmtSpan(JR.t1 - JR.t0)} gate to gate. Its schedule is not public: it shows here live from takeoff.`;
   else if (now < JR.t0) { const b = boardLead(), bt = b ? JR.t0 - b * 60000 : 0, day = JR.date === todayISO() ? {} : { month: 'short', day: 'numeric' };
     st = bt && now >= bt ? `<b>Boarding about now</b>: departs about ${esc(fmtAt(JR.t0, r.o))} <i>· usual times</i>` : `<b>Departs about ${esc(fmtAt(JR.t0, r.o, JR.date === todayISO() ? {} : { weekday: 'short', ...day }))}</b>, in ${fmtSpan(JR.t0 - now)}${bt ? `. Boards about ${esc(fmtAt(bt, r.o))}` : ''} <i>· usual times</i>`; }
-  else if (now < JR.t1) st = `<b>Usually in the air by now</b> <i>· departs about ${esc(fmtAt(JR.t0, r.o))}, not on the live feed yet</i>`;
+  else if (now < JR.t1) st = `<b>Not in the air yet</b>: ${fmtSpan(now - JR.t0)} past its usual ${esc(fmtAt(JR.t0, r.o))} departure <i>· not on the live feed</i>`;
   else st = `<b>Should have landed</b> about ${esc(fmtAt(JR.t1, r.d))} <i>· by its usual times</i>`;
   if (flEl('flStatus').dataset.s !== st) { flEl('flStatus').dataset.s = st; flEl('flStatus').innerHTML = st; }
   flFacts();
@@ -3142,7 +3142,10 @@ async function jrPoll(force) {
   const now = Date.now(), soon = Math.abs(Date.parse(JR.date + 'T12:00:00') - now) < 36 * 3600000, near = !JR.pts || soon || (now > JR.t0 - 3 * 3600000 && now < JR.t1 + 2 * 3600000);
   if (!near || (!force && now - JR.polled < 30000)) return; JR.polled = now;
   const d = await fetch('api/live').then((r) => (r.ok ? r.json() : null)).catch(() => null); if (!d || !d.ac || !JR.on) return;
-  const row = d.ac.find((a) => a[1] === JR.f.cs) || (JR.f.as ? d.ac.find((a) => a[1] === JR.f.as) : null);
+  // the plane under this callsign right now is this flight only on its own day (a number flies again tomorrow): today, or inside the plan's own hours
+  const yest = (() => { const y = new Date(now - 86400000); return `${y.getFullYear()}-${String(y.getMonth() + 1).padStart(2, '0')}-${String(y.getDate()).padStart(2, '0')}`; })();
+  const dayOk = JR.date === todayISO() || (JR.date === yest && new Date(now).getHours() < 6) || (!!JR.pts && !JR.noTime && now > JR.t0 - 3 * 3600000 && now < JR.t1 + 3 * 3600000);
+  const row = !dayOk ? null : d.ac.find((a) => a[1] === JR.f.cs) || (JR.f.as ? d.ac.find((a) => a[1] === JR.f.as) : null);
   if (row) {
     const [hex, , lat, lon, alt, gs, trk, type, , reg] = row; JR.live = { hex, lat, lon, alt, gs, trk, type: type || '', r: reg || '' }; JR.seenAt = now; JR.gone = false;
     const [x, y] = placeLL(lat, lon), last = JR.track[JR.track.length - 1], pt = { x, z: -y, y: 0.02 + clamp(alt, 0, 45000) / 40000, t: now };

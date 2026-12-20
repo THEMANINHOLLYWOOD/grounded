@@ -273,7 +273,6 @@ export default function init(G) {
     if (JR.on && JR.route && JR.pts && JR.route.o && JR.route.d) {
       const now = Date.now(), r = JR.route, sch = !!(r.tods && r.tods.length), flying = !!JR.live && now - JR.seenAt < 5 * 60000, min = Math.round(Math.abs(JR.delay) / 60000);
       if (flying && sch && min >= 10) h += `<div><b>${JR.delay > 0 ? 'Running late' : 'Running early'}</b>: about ${esc(fmtSpan(Math.abs(JR.delay)))} ${JR.delay > 0 ? 'behind' : 'ahead of'} its usual time</div>`;
-      else if (!flying && !JR.gone && sch && r.o.country === 'US' && JR.polled && now - JR.polled < 90000 && now > JR.t0 + 20 * 60000 && now < JR.t1) h += `<div><b>Not in the air yet</b>: ${esc(fmtSpan(now - JR.t0))} past its usual departure, and not on the live feed</div>`;
       if ((JR.noTime ? Math.abs(Date.parse(JR.date + 'T12:00:00') - now) < 18 * 3600000 : now > JR.t0 - 6 * 3600000 && now < JR.t1) && !JR.gone) { faa();
         const seen = new Set(), put = (ap, kinds) => { for (const it of FAA.ap[ap] || []) if (kinds.includes(it.k) && !seen.has(it.text)) { seen.add(it.text); h += `<div><b>${esc(it.title)}</b>: ${esc(it.text)} <span class="quiet">FAA</span></div>`; } };
         if (!flying) put(r.o.code, ['dep']); put(r.d.code, flying ? ['arr'] : ['stop', 'gdp', 'arr']); }
