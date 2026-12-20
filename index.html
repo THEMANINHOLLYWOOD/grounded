@@ -159,11 +159,11 @@
   #hist dl div { display: flex; gap: 10px; justify-content: space-between; padding: 4px 0; border-top: 1px solid var(--faint); } #hist dl div:first-child { border-top: 0; } #hist dt { color: var(--muted); } #hist dd { margin: 0; color: var(--ink); text-align: right; max-width: 58%; }
   #hist .hSrc a { color: var(--ink); } #hist .hFine { margin: 12px 0 0; color: var(--muted); font-size: 11px; }
   #layers { right: 22px; bottom: 84px; width: min(268px, calc(100vw - 44px)); padding: 14px 12px 12px; font-size: 11.5px; transform-origin: 80% 100%; }
-  #layers .k { padding: 0 6px 6px; } #layerList { list-style: none; margin: 0; padding: 0; }
-  #layerList button { display: flex; width: 100%; align-items: center; gap: 9px; padding: 7px 6px; border-radius: 8px; color: var(--mid); transition: background .15s, color .15s; }
-  #layerList button:hover { background: var(--faint); color: var(--ink); } #layerList button.on { color: var(--ink); }
-  #layerList i { flex: none; width: 8px; height: 8px; border-radius: 50%; box-shadow: inset 0 0 0 1.3px var(--lc); transition: background .2s; } #layerList button.on i { background: var(--lc); }
-  #layerList span { flex: 1; } #layerList em { font-style: normal; color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+  #layers .k { padding: 0 6px 6px; } #layerList, #landList { list-style: none; margin: 0; padding: 0; }
+  :is(#layerList, #landList) button { display: flex; width: 100%; align-items: center; gap: 9px; padding: 7px 6px; border-radius: 8px; color: var(--mid); transition: background .15s, color .15s; }
+  :is(#layerList, #landList) button:hover { background: var(--faint); color: var(--ink); } :is(#layerList, #landList) button.on { color: var(--ink); }
+  :is(#layerList, #landList) i { flex: none; width: 8px; height: 8px; border-radius: 50%; box-shadow: inset 0 0 0 1.3px var(--lc); transition: background .2s; } :is(#layerList, #landList) button.on i { background: var(--lc); }
+  :is(#layerList, #landList) span { flex: 1; } :is(#layerList, #landList) em { font-style: normal; color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
   .lyNote { margin: 8px 6px 0; color: var(--muted); font-size: 10.5px; line-height: 1.45; } #layersBtn.dim { color: var(--muted); }
   #goGo { margin-top: 10px; padding: 5px 12px; border-radius: 14px; background: var(--ink); color: #fff; font-weight: 600; } #goto p { margin: 10px 0 0; color: var(--muted); line-height: 1.45; } #goto p.miss { color: var(--stop); }
 
@@ -351,7 +351,7 @@
 <div id="stats" class="panel" role="dialog" aria-label="Right now"><button type="button" id="statsX" class="x" aria-label="Close"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button><div id="statsBody"></div></div>
 <div id="hist" class="panel" role="dialog" aria-label="History"><button type="button" id="histX" class="x" aria-label="Close"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button><div id="histBody"></div></div>
 <div id="layers" class="panel" role="dialog" aria-label="Layers"><button type="button" id="layersX" class="x" aria-label="Close"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button>
-  <div class="k">On the ground</div><ul id="layerList"></ul><p class="lyNote">For the moment on screen. Radar, warnings and quakes come from NOAA, the National Weather Service and USGS archives, fires from NIFC. Volcano alerts are today's.</p></div>
+  <div class="k">The land</div><ul id="landList"></ul><div class="k" style="margin-top:10px">On the ground</div><ul id="layerList"></ul><p class="lyNote">The land: elevation from the USGS and others (Terrain Tiles on AWS), rivers and lakes from Natural Earth. The rest is for the moment on screen: radar, warnings and quakes from NOAA, the National Weather Service and USGS archives, fires from NIFC. Volcano alerts are today's.</p></div>
 <div id="bar">
   <button id="play" aria-label="Play or pause"></button>
   <div id="tl"><canvas id="tlc"></canvas><div id="tlRead"></div></div>
@@ -2031,7 +2031,7 @@ function doAsk(q) {
   if (q.kind === 'event' || q.kind === 'history') { done(); openPop('hist'); if (q.id) evLoad().then(() => histRender(q.id)); return true; }
   if (q.kind === 'stats' || q.kind === 'stat') { done(); openStats(q.id || ''); return true; }
   if (q.kind === 'when') { openAt(q.at); return true; }
-  if (q.kind === 'layer') { done(); if (q.id === 'planes') { if (FV.on) fvShowOthers(!!q.on); } else if (q.id in HZ.on) { HZ.on[q.id] = !!q.on; store.set('grounded.layers', JSON.stringify(HZ.on)); renderLayers(); } else if (PLN.layer) PLN.layer(q.id, !!q.on); else openPop('layers'); return true; }
+  if (q.kind === 'layer') { done(); if (q.id === 'planes') { if (FV.on) fvShowOthers(!!q.on); } else if (q.id in HZ.on) { HZ.on[q.id] = !!q.on; store.set('grounded.layers', JSON.stringify(HZ.on)); renderLayers(); } else if (!terrSet(q.id, !!q.on)) openPop('layers'); return true; }
   if (q.kind === 'view' && (q.id === 'cine' || q.id === 'pov' || q.id === 'cabin')) { done(); if (!JR.on) { flToggle(true); toast('Open a flight first'); } else if (q.id === 'cabin') cabinOpen(); else if (FV.on && JR.pts) setView(q.id === 'pov' ? 'pov' : 'film'); return true; }
   if (q.kind === 'view') { done(); const id = q.id;
     if (id === 'live') { if (DS) location.href = '/'; else setLive(true); } else if (id === 'home') flyTo(HOME.target.x, HOME.target.z, 1, true); else if (id === 'all') flyTo(ALL.x, ALL.z, allZoom(), true);
@@ -2759,12 +2759,63 @@ function layerNote(k) {
   if (k === 'volc') return HZ.volc ? (n ? n + ' above normal' : 'all quiet') : 'loading';
   return '';
 }
+// ---------- the land itself, as layers: mountains and valleys, rivers, lakes. One mesh for each piece of the map (the lower 48,
+// Alaska, Hawaii) lies on the slab. A baked picture gives every point its local relief (how far it stands above the country around
+// it), its hillshade and whether it is land; rivers and lakes are drawn into a second picture from water.json. Turning mountains on
+// raises them out of the paper; the water lies on the surface, so a ridge in front hides the river behind it. Heights use the same
+// scale as the planes' altitudes. Elevation: USGS 3DEP and others via Terrain Tiles on AWS; water: Natural Earth.
+const TERR = { on: { terrain: true, rivers: true, lakes: true }, k: { terrain: 0, rivers: 0, lakes: 0 }, meshes: [], load: null, err: false };
+try { const v = JSON.parse(store.get('grounded.land') || 'null'); if (v) for (const k in TERR.on) if (typeof v[k] === 'boolean') TERR.on[k] = v[k]; } catch { /* first visit */ }
+const LANDS = [['terrain', 'Mountains and valleys', '#8d8a80'], ['rivers', 'Rivers', '#5b8fc0'], ['lakes', 'Lakes', '#7fb0d8']];
+function terrLoad() {
+  return TERR.load || (TERR.load = (async () => {
+    const [meta, water] = await Promise.all([fetch('/d/k1/terrain.json').then((r) => r.json()), fetch('/d/k1/water.json').then((r) => r.json())]);
+    const small = coarse || Math.min(innerWidth, innerHeight) < 700, loader = new THREE.TextureLoader(), maxT = renderer.capabilities.maxTextureSize || 4096;
+    const pic = (file) => new Promise((res, rej) => loader.load('/d/k1/' + file, (t) => { t.colorSpace = THREE.NoColorSpace; t.anisotropy = 4; res(t); }, undefined, rej));
+    for (const id of ['48', 'ak', 'hi']) { const T = meta.tiles[id]; if (!T) continue;
+      const big = id === '48' && !small && maxT >= 4096, map = await pic(big || !T.file2k ? T.file : T.file2k), W = id === '48' ? (big ? 4096 : 2048) : id === 'ak' ? 2048 : 1024, H = Math.round(W * (T.y1 - T.y0) / (T.x1 - T.x0));
+      // the water, drawn once: rivers in the red channel (wider for the bigger ones), lakes in the green
+      const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), X = (x) => (x - T.x0) / (T.x1 - T.x0) * W, Y = (y) => (T.y1 - y) / (T.y1 - T.y0) * H, sc = W / 4096 * (id === '48' ? 1 : id === 'ak' ? 1.5 : 0.5);
+      g.fillStyle = '#000'; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'lighter'; g.lineJoin = g.lineCap = 'round';
+      const inT = (p) => p[0] > T.x0 - 1 && p[0] < T.x1 + 1 && p[1] > T.y0 - 1 && p[1] < T.y1 + 1;
+      g.fillStyle = '#00ff00'; for (const L of [...water.lakes, ...(water.offland || [])]) for (const ring of L.p) { if (!inT(ring)) continue; g.beginPath(); for (let i = 0; i < ring.length; i += 2) i ? g.lineTo(X(ring[i]), Y(ring[i + 1])) : g.moveTo(X(ring[i]), Y(ring[i + 1])); g.closePath(); g.fill(); }
+      g.strokeStyle = '#ff0000'; for (const R of water.rivers) { if (!inT(R.p)) continue; g.lineWidth = Math.max(1, [1.3, 1.8, 2.6, 3.6][clamp((R.w | 0) - 1, 0, 3)] * sc * (small ? 1.5 : 1)); g.beginPath(); for (let i = 0; i < R.p.length; i += 2) i ? g.lineTo(X(R.p[i]), Y(R.p[i + 1])) : g.moveTo(X(R.p[i]), Y(R.p[i + 1])); g.stroke(); }
+      const wat = new THREE.CanvasTexture(c); wat.colorSpace = THREE.NoColorSpace; wat.anisotropy = 4;
+      // a grid over the piece's rectangle: x east, z = -y, u and v from its west and south edges
+      const nx = Math.round((id === '48' ? (small ? 420 : 760) : id === 'ak' ? (small ? 220 : 360) : 140)), nz = Math.max(2, Math.round(nx * (T.y1 - T.y0) / (T.x1 - T.x0))), pos = new Float32Array((nx + 1) * (nz + 1) * 3), uv = new Float32Array((nx + 1) * (nz + 1) * 2), idx = new Uint32Array(nx * nz * 6);
+      for (let j = 0, q = 0; j <= nz; j++) for (let i = 0; i <= nx; i++, q++) { const u = i / nx, v = j / nz; pos[q * 3] = lerp(T.x0, T.x1, u); pos[q * 3 + 1] = 0.0012; pos[q * 3 + 2] = -lerp(T.y0, T.y1, v); uv[q * 2] = u; uv[q * 2 + 1] = v; }
+      for (let j = 0, q = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + 1, cc = a + nx + 1, d = cc + 1; idx[q++] = a; idx[q++] = b; idx[q++] = cc; idx[q++] = b; idx[q++] = d; idx[q++] = cc; }
+      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.setIndex(new THREE.BufferAttribute(idx, 1));
+      const mat = new THREE.ShaderMaterial({ transparent: true, side: THREE.DoubleSide,
+        uniforms: { tMap: { value: map }, tWater: { value: wat }, uRise: { value: 0 }, uShade: { value: 0 }, uRivers: { value: 0 }, uLakes: { value: 0 }, uLand: { value: new THREE.Color(LAND) }, uRiver: { value: new THREE.Color('#7ea6cc') }, uLake: { value: new THREE.Color('#a9c8e4') } },
+        vertexShader: `uniform sampler2D tMap; uniform float uRise; varying vec2 vUv; varying float vRel;
+          void main() { vUv = uv; vec4 m = texture2D(tMap, uv); float rel = m.r * m.r; vRel = rel; vec3 p = position; p.y += rel * 0.287 * uRise * smoothstep(0.3, 0.8, m.b); gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }`,
+        fragmentShader: `uniform sampler2D tMap; uniform sampler2D tWater; uniform float uShade; uniform float uRivers; uniform float uLakes; uniform vec3 uLand; uniform vec3 uRiver; uniform vec3 uLake; varying vec2 vUv; varying float vRel;
+          void main() { vec4 m = texture2D(tMap, vUv); vec4 w = texture2D(tWater, vUv); float land = smoothstep(0.4, 0.6, m.b), l = m.g - 0.7059;
+            vec3 col = uLand * (1.0 + (l > 0.0 ? l * 0.9 : l * 2.1) * uShade); col = mix(col, vec3(1.0), clamp(vRel * 0.55, 0.0, 0.3) * uShade); // lit and shaded slopes; high ground a little paler
+            float rv = w.r * uRivers * land, lk = smoothstep(0.25, 0.75, w.g) * uLakes; col = mix(col, uRiver, rv); col = mix(col, uLake, lk);
+            float a = max(land * max(uShade, rv), lk); if (a < 0.01) discard; gl_FragColor = vec4(col, a);
+            #include <colorspace_fragment>
+          }` });
+      const mesh = new THREE.Mesh(geo, mat); mesh.frustumCulled = false; mesh.renderOrder = 1; mesh.visible = false; scene.add(mesh); TERR.meshes.push(mesh); }
+  })().catch((e) => { console.warn('land', e); TERR.err = true; TERR.load = null; renderLayers(); }));
+}
+function terrFrame(dt) {
+  const any = TERR.on.terrain || TERR.on.rivers || TERR.on.lakes; if (any && !TERR.load && !TERR.err && ready) terrLoad();
+  const e = 1 - Math.exp(-dt * 3.2); let live = false; for (const k in TERR.k) { const to = TERR.on[k] && !cine ? 1 : 0; TERR.k[k] = Math.abs(to - TERR.k[k]) < 0.002 ? to : TERR.k[k] + (to - TERR.k[k]) * e; if (TERR.k[k] > 0) live = true; }
+  for (const m of TERR.meshes) { m.visible = live; if (!live) continue; const U = m.material.uniforms, r = TERR.k.terrain; U.uRise.value = r * r * (3 - 2 * r); U.uShade.value = Math.min(1, r * 1.6); U.uRivers.value = TERR.k.rivers; U.uLakes.value = TERR.k.lakes; }
+}
+function terrSet(id, on) { if (id === 'water') { TERR.on.rivers = TERR.on.lakes = on; } else if (id in TERR.on) TERR.on[id] = on; else return false; store.set('grounded.land', JSON.stringify(TERR.on)); renderLayers(); return true; }
 function renderLayers() {
+  const ll = $('landList');
+  if (!ll.children.length) ll.innerHTML = LANDS.map(([k, name, c]) => `<li><button type="button" id="ld_${k}" style="--lc:${c}"><i></i><span>${name}</span><em></em></button></li>`).join('');
+  for (const [k] of LANDS) { const b = $('ld_' + k); b.classList.toggle('on', TERR.on[k]); b.setAttribute('aria-pressed', String(TERR.on[k])); b.querySelector('em').textContent = !TERR.on[k] ? 'off' : TERR.err ? 'not loading' : TERR.meshes.length ? '' : 'loading'; }
   const el = $('layerList');
   if (!el.children.length) el.innerHTML = LAYERS.map(([k, name, c]) => `<li><button type="button" id="hz_${k}" style="--lc:${c}"><i></i><span>${name}</span><em></em></button></li>`).join('');
   for (const [k] of LAYERS) { const b = $('hz_' + k); b.classList.toggle('on', HZ.on[k]); b.setAttribute('aria-pressed', String(HZ.on[k])); b.querySelector('em').textContent = layerNote(k); }
-  $('layersBtn').classList.toggle('dim', !Object.values(HZ.on).some(Boolean));
+  $('layersBtn').classList.toggle('dim', !Object.values(HZ.on).some(Boolean) && !Object.values(TERR.on).some(Boolean));
 }
+$('landList').addEventListener('click', (e) => { const b = e.target.closest('button[id^="ld_"]'); if (!b) return; const k = b.id.slice(3); TERR.on[k] = !TERR.on[k]; store.set('grounded.land', JSON.stringify(TERR.on)); renderLayers(); fx('press'); if (TERR.on[k]) terrLoad().then(() => renderLayers()); });
 $('layerList').addEventListener('click', (e) => { const b = e.target.closest('button[id^="hz_"]'); if (!b) return; const k = b.id.slice(3); HZ.on[k] = !HZ.on[k]; store.set('grounded.layers', JSON.stringify(HZ.on)); renderLayers(); fx('press'); });
 $('layersBtn').onclick = () => { renderLayers(); togglePop('layers'); };
 $('layersX').onclick = () => closePop('layers', true);
@@ -3952,6 +4003,7 @@ function frame(now, xrFrame) {
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
   if (!innerWidth || !innerHeight || cine) return;
   if (CABIN && document.body.classList.contains('cabin-open')) { last = now; return; } // inside the cabin: the map rests
+  terrFrame(dt);
   if (!ready) { renderer.render(scene, XR.on ? xrCam : camera); return; }
   time.playing = net.clock.playing; time.speed = net.clock.speed; time.T = scrub ? scrub.T : FV.on && FV.worldT != null ? FV.worldT : clockT();
   const pf0 = step(dt, now / 1000), pf1 = performance.now();
