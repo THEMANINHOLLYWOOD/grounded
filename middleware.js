@@ -7,4 +7,8 @@ export default function middleware(req) {
   if (host.startsWith('air.') || url.searchParams.get('v') === 'air') {
     return new Response(null, { headers: { 'x-middleware-rewrite': new URL('/air.html' + url.search, url).toString() } });
   }
+  // ?v=classic: the page as it stood before the Dec 20 rework (live by default, the bar as the timeline, the Menu), kept whole
+  if (url.searchParams.get('v') === 'classic') {
+    return new Response(null, { headers: { 'x-middleware-rewrite': new URL('/classic.html' + url.search, url).toString() } });
+  }
 }

@@ -1,0 +1,97 @@
+// GET /api/info?do=... : small read-only lookups about one flight, in one function. Every answer is JSON; a lookup that fails says
+// { error } (never a stack), and each upstream is asked with a timeout (see _src.js for the sources, their licences and their limits).
+//   do=flight&cs=UAL1930   where one callsign is right now (adsb.fi, credit required, non-commercial; adsb.lol, ODbL, when adsb.fi has nothing)
+//   do=plane&hex=a2bbc6    one airframe: registration, type, year built, the operator's code, and a photo (planespotters.net: the page
+//                          must load the image from `thumb` itself, show `by` next to it and link it to `link`)
+//   do=trace&hex=a2bbc6    what that aircraft flew in about the last day (adsb.lol trace, ODbL)
+//   do=airports&ids=IAD,SAN  what the FAA says is slowing each airport, and its weather (FAA NAS Status, aviationweather.gov: public domain)
+//   do=longest             the flights over the US that have probably been in the air longest (an estimate, said as one)
+// Never passed on: the registered owner (`ownOp`, `registered_owner`: often a bank trust, sometimes a private person), crew, passengers.
+import { parseCode, routes, airport, icaoOf, kmBetween } from './_flight.js';
+import { send } from './_kv.js';
+import { liveCs, liveHex, adsbdb, photo, trace, faa, metars, holdFiWhile } from './_src.js';
+import { snapshot, walking } from './live.js';
+holdFiWhile(walking); // one request per second to adsb.fi from this instance: while it walks the sky for `longest`, lookups go to adsb.lol
+
+const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+const bad = (res, error) => send(res, 400, { error });
+
+async function flight(q, res) {
+  const given = String(q.get('cs') || q.get('code') || '').toUpperCase().trim(), raw = /^[A-Z0-9 -]{3,12}$/.test(given) ? given.replace(/[ -]/g, '') : '', f = /^[A-Z]{3}\d[0-9A-Z]{0,4}$/.test(raw) ? null : parseCode(raw), cs = f && f.cs ? f.cs : raw; // a callsign as it is; "UA1930" is read as UAL1930
+  if (!/^[A-Z0-9]{3,8}$/.test(cs)) return bad(res, 'not a callsign');
+  const L = await liveCs(cs), a = L.a;
+  if (!a && !L.ok) return send(res, 502, { error: 'live feeds unavailable' });
+  const ground = !!a && a.alt_baro === 'ground', seen = a ? num(a.seen_pos) : null, lat = a ? num(a.lat) : null;
+  send(res, 200, { cs, found: !!a, src: L.src, ac: a ? { hex: String(a.hex || '').toLowerCase(), r: a.r || '', t: a.t || '', desc: a.desc || '', year: +a.year > 1900 ? +a.year : null, lat, lon: num(a.lon),
+    alt: ground ? 0 : num(a.alt_baro) ?? num(a.alt_geom), ground, gs: num(a.gs), trk: num(a.track) ?? num(a.true_heading), br: num(a.baro_rate) ?? num(a.geom_rate), sq: a.squawk || '', emergency: a.emergency || '',
+    ias: num(a.ias), tas: num(a.tas), mach: num(a.mach), ws: num(a.ws), wd: num(a.wd), oat: num(a.oat), navAlt: num(a.nav_altitude_mcp), seen, ts: lat != null ? Math.round(L.now - (seen || 0) * 1000) : null } : null },
+  a ? 'public, max-age=5, s-maxage=12, stale-while-revalidate=60' : 'public, max-age=5, s-maxage=30, stale-while-revalidate=60'); // not flying: asked again less often
+}
+
+// the maker, from a description like "BOEING 737 MAX 9"
+const maker = (d) => { const w = String(d || '').trim().split(/\s+/), two = /^(DE HAVILLAND|MCDONNELL DOUGLAS|BRITISH AEROSPACE)\b/.exec(String(d || '').toUpperCase()); return two ? two[1].toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase()).replace('Mcd', 'McD') : /^[A-Za-z]{3,}$/.test(w[0] || '') ? w[0][0].toUpperCase() + w[0].slice(1).toLowerCase() : ''; };
+async function plane(q, res) {
+  const hex = String(q.get('hex') || '').toLowerCase(); if (!/^[0-9a-f]{6}$/.test(hex)) return bad(res, 'not an aircraft address');
+  const [ph, live] = await Promise.all([photo(hex), liveHex(hex)]), out = { hex, r: '', t: '', desc: '', maker: '', year: null, age: null, op: '', photo: ph.photo, src: [] };
+  let whole = ph.s === 200 || ph.s === 404;
+  if (live.a && (live.a.r || live.a.t)) { // transmitting now: as adsb.fi's own database has it
+    const a = live.a, cs = String(a.flight || '').trim(); Object.assign(out, { r: a.r || '', t: a.t || '', desc: a.desc || '', maker: maker(a.desc), year: +a.year > 1900 ? +a.year : null, op: /^[A-Z]{3}\d/.test(cs) ? cs.slice(0, 3) : '' }); out.src.push('adsb.fi');
+  } else { const db = await adsbdb(hex), a = db.a; if (db.s !== 200 && db.s !== 404) whole = false;
+    if (a) { Object.assign(out, { r: String(a.registration || ''), t: String(a.icao_type || ''), desc: String(a.type || ''), maker: String(a.manufacturer || ''), op: /^[A-Z0-9]{3}$/.test(a.registered_owner_operator_flag_code || '') ? a.registered_owner_operator_flag_code : '' }); out.src.push('adsbdb'); } }
+  if (out.year) out.age = Math.max(0, new Date().getUTCFullYear() - out.year);
+  if (out.photo) out.src.push('planespotters.net');
+  // a day at most, counted from when the photo answer was read (their terms); briefly when something could not be asked
+  const left = Math.round(86400 - (Date.now() - ph.at) / 1000);
+  send(res, 200, out, !whole ? 'public, s-maxage=300' : !out.src.length ? 'public, s-maxage=3600' : `public, s-maxage=${Math.max(60, Math.min(86400, left))}`);
+}
+
+async function day(q, res) {
+  const hex = String(q.get('hex') || '').toLowerCase(); if (!/^[0-9a-f]{6}$/.test(hex)) return bad(res, 'not an aircraft address');
+  const T = await trace(hex);
+  if (T.s === 429) return send(res, 503, { error: 'busy' });
+  if (T.s === 404) return send(res, 404, { hex, legs: [], src: 'adsb.lol' }, 'public, s-maxage=120');
+  if (T.s !== 200) return send(res, 502, { error: 'trace unavailable' });
+  send(res, 200, { hex, r: T.r, t: T.t, desc: T.desc, year: T.year, legs: T.legs, now: T.now, from: T.from, src: 'adsb.lol' }, 'public, s-maxage=300, stale-while-revalidate=3600');
+}
+
+async function airports(q, res) {
+  const ids = [...new Set(String(q.get('ids') || '').toUpperCase().split(',').map((x) => x.trim()).filter((c) => /^[A-Z0-9]{3}$/.test(c) && airport(c)))].sort();
+  if (!ids.length || ids.length > 8) return bad(res, 'ids must be one to eight airport codes, like ids=IAD,SAN');
+  const ic = ids.map(icaoOf), [F, M] = await Promise.all([faa(), ic.some(Boolean) ? metars(ic.filter(Boolean)) : { ok: true, by: {} }]), ap = {}, src = [];
+  ids.forEach((id, i) => { ap[id] = { faa: (F.ok && F.ap[id]) || [], wx: (M.ok && ic[i] && M.by[ic[i]]) || null }; });
+  if (F.ok) src.push('FAA NAS Status'); if (M.ok) src.push('aviationweather.gov'); // a source that could not be read is not named: its part is empty, not "all clear"
+  send(res, 200, { t: Date.now(), ap, src }, F.ok && M.ok ? 'public, s-maxage=120, stale-while-revalidate=600' : 'public, s-maxage=20');
+}
+
+// in the air longest: for each airliner in the live sky whose number has a recorded route, how far it is from that route's origin, at
+// the usual speed. Only above 10,000 ft and within 400 km of the line between the two airports, so that another leg under the same
+// number is not counted. An estimate: the feed does not say when anything took off.
+const R_ = Math.PI / 180, vec = (la, lo) => [Math.cos(la * R_) * Math.cos(lo * R_), Math.cos(la * R_) * Math.sin(lo * R_), Math.sin(la * R_)], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+export function offLine(o, d, p) { // km from p to the great circle through o and d, and whether p lies between them (give or take 400 km)
+  const A = vec(o[0], o[1]), B = vec(d[0], d[1]), P = vec(p[0], p[1]), n = cross(A, B), len = Math.hypot(...n); if (len < 1e-9) return { km: kmBetween(o, p), between: true };
+  const N = n.map((x) => x / len), slack = 400 / 6371;
+  return { km: 6371 * Math.abs(Math.asin(Math.max(-1, Math.min(1, dot(N, P))))), between: dot(cross(A, P), N) > -slack && dot(cross(P, B), N) > -slack };
+}
+async function longest(res) {
+  const d = await snapshot(); if (!d || !d.cells || !Array.isArray(d.ac)) return send(res, 503, { error: 'live feed unavailable' });
+  const R = routes(), list = [];
+  for (const a of d.ac) {
+    if (!(a[4] > 10000)) continue; const x = R.r[a[1]], w = x && x.find((l) => l[0] >= 0 && l[1] >= 0); if (!w) continue; // the most often seen whole leg
+    const O = R.airports[w[0]], D = R.airports[w[1]], o = [O[4], O[5]], p = [a[2], a[3]], off = offLine(o, [D[4], D[5]], p); if (off.km > 400 || !off.between) continue;
+    list.push({ hex: a[0], cs: a[1], hours: +(kmBetween(o, p) / 13.2 / 60).toFixed(1), from: O[0], to: D[0], city: O[2] });
+  }
+  list.sort((a, b) => b.hours - a.hours);
+  send(res, 200, { t: d.now, list: list.slice(0, 8), est: true, how: 'distance flown from the origin recorded for this flight number in Nov 2026, at typical speed' }, 'public, s-maxage=60, stale-while-revalidate=300');
+}
+
+export default async function handler(req, res) {
+  try {
+    const q = new URL(req.url, 'http://x').searchParams, what = q.get('do') || '';
+    if (what === 'flight') return await flight(q, res);
+    if (what === 'plane') return await plane(q, res);
+    if (what === 'trace') return await day(q, res);
+    if (what === 'airports') return await airports(q, res);
+    if (what === 'longest') return await longest(res);
+    return bad(res, 'do must be flight, plane, trace, airports or longest');
+  } catch { return send(res, 502, { error: 'lookup failed' }); }
+}

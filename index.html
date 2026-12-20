@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Grounded</title>
-<meta name="description" content="November 13, 2026. The FAA stops every departure in America. A shared, looping replay of the afternoon, the empty sky and the restart. Every airport is a candle that burns with its traffic.">
+<meta name="description" content="Every airline flight over America, live. Follow your own flight, share it, and replay the day the FAA stopped every departure. Every airport is a candle that burns with its traffic.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23ffffff'/%3E%3Crect x='28' y='26' width='8' height='28' rx='2' fill='%23e9e6df'/%3E%3Cpath d='M32 8c5 7 7 11 7 14a7 7 0 0 1-14 0c0-3 2-7 7-14z' fill='%23f29a1f'/%3E%3C/svg%3E">
 <script>{ // start the data download at once, and only the files this URL needs: a recorded window, or the schedule for a modeled time
   const q = new URLSearchParams(location.search), at = +q.get('at'), b = q.get('d') === 'b' || (at >= 1794641400 && at < 1794700800), m = q.get('d') === 'm' || (at > 946684800 && at < 4102444800 && !(at >= 1794592800 && at < 1794700800));
@@ -15,7 +15,7 @@
 <link rel="apple-touch-icon" href="/icon-180.png">
 <meta name="apple-mobile-web-app-title" content="Grounded">
 <meta property="og:title" content="Grounded">
-<meta property="og:description" content="November 13, 2026. Every departure in America is stopped. Watch the sky empty and fill again, together with everyone else on the page, or switch to the sky right now.">
+<meta property="og:description" content="Every airline flight over America, live. Follow your own flight and share it, or replay November 13, 2026, when every departure in the country was stopped.">
 <meta property="og:image" content="https://grounded.inchipala.com/og.png">
 <meta property="og:url" content="https://grounded.inchipala.com/">
 <meta property="og:type" content="website">
@@ -23,7 +23,7 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Grounded">
-<meta name="twitter:description" content="Every departure in America is stopped. Watch the sky empty and fill again, live with everyone on the page.">
+<meta name="twitter:description" content="Every airline flight over America, live. Follow your own flight, or replay the day every departure was stopped.">
 <meta name="twitter:image" content="https://grounded.inchipala.com/og.png">
 <style>
   :root { --ink: #16191d; --mid: rgba(22,25,29,.66); --muted: rgba(22,25,29,.46); --faint: rgba(22,25,29,.07); --line: rgba(22,25,29,.13); --stop: #d9482b; --flame: #f29a1f; --go: #1f9d6b; --c: #ff6b4a;
@@ -109,17 +109,27 @@
              font: 400 clamp(13.5px, 1.6vw, 15.5px)/1.55 ui-serif, Georgia, serif; opacity: 0; transition: opacity 1s ease; text-wrap: balance; text-shadow: 0 0 14px #fff, 0 0 3px #fff; }
   #caption.on { opacity: 1; } #caption b { font-weight: 600; color: var(--ink); }
 
-  #bar { position: fixed; left: 22px; right: 22px; bottom: max(12px, env(safe-area-inset-bottom)); z-index: 6; display: grid; grid-template-columns: auto 1fr auto; gap: 16px; align-items: center; }
-  #play { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--ink); color: #fff; transition: transform .2s var(--ease); } #play:hover { transform: scale(1.08); } #play:active { transform: scale(.94); }
-  #tl { position: relative; height: 62px; cursor: ew-resize; touch-action: none; }
+  /* the bottom bar is the timeline, edge to edge, with one Menu button at its right end. Menu: the timeline sinks away and the
+     options rise in its place, one after the other; picking one (or Menu again) brings the timeline back */
+  #bar { position: fixed; left: 22px; right: 22px; bottom: max(12px, env(safe-area-inset-bottom)); z-index: 6; display: flex; gap: 14px; align-items: center; }
+  #play { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--ink); color: #fff; transition: transform .2s var(--ease), opacity .26s ease; } #play:hover { transform: scale(1.08); } #play:active { transform: scale(.94); }
+  #tl { flex: 1; min-width: 0; position: relative; height: 62px; cursor: ew-resize; touch-action: none; transition: opacity .26s ease, transform .5s cubic-bezier(.2,.8,.2,1); }
+  #menuBtn { flex: none; position: relative; z-index: 2; height: 34px; padding: 0 13px; border-radius: 17px; background: var(--panel); box-shadow: var(--shadow); color: var(--ink); font-size: 12px; font-weight: 600; letter-spacing: .01em; display: inline-flex; align-items: center; gap: 7px; transition: background .15s, transform .2s var(--ease); }
+  #menuBtn:active { transform: scale(.96); } #menuBtn i { position: relative; width: 12px; height: 8px; } #menuBtn i::before, #menuBtn i::after { content: ''; position: absolute; left: 0; right: 0; height: 1.5px; border-radius: 1px; background: currentColor; transition: transform .38s cubic-bezier(.2,.8,.2,1); } #menuBtn i::before { top: 0; } #menuBtn i::after { bottom: 0; }
+  body.menu #menuBtn i::before { transform: translateY(3.25px) rotate(45deg); } body.menu #menuBtn i::after { transform: translateY(-3.25px) rotate(-45deg); }
+  body.menu #play, body.menu #tl, body.menu #liveInfo { opacity: 0; pointer-events: none; } body.menu #tl { transform: translateY(10px); }
+  #menu { position: fixed; left: 22px; right: 22px; bottom: max(12px, env(safe-area-inset-bottom)); z-index: 6; box-sizing: border-box; min-height: 62px; padding: 6px 104px 6px 0; display: flex; flex-wrap: wrap; align-items: center; align-content: center; gap: 4px 2px; font-size: 12.5px; color: var(--mid); pointer-events: none; visibility: hidden; transition: visibility 0s .5s; }
+  body.menu #menu { visibility: visible; transition: none; } body.menu #menu button { pointer-events: auto; }
+  #menu button { padding: 8px 12px; border-radius: 15px; white-space: nowrap; opacity: 0; transform: translateY(12px); transition: opacity .2s ease, transform .3s ease, background .15s, color .15s; }
+  body.menu #menu button { opacity: 1; transform: none; transition: opacity .34s ease calc(var(--i, 0) * 26ms + 60ms), transform .6s cubic-bezier(.2,.8,.2,1) calc(var(--i, 0) * 26ms + 60ms), background .15s, color .15s; }
+  #menu button:hover, #menu button.on { background: var(--faint); color: var(--ink); } #menu button.lead { color: var(--ink); font-weight: 600; }
+  @media (pointer: coarse) { #menu button { padding: 11px 13px; } #menuBtn { height: 38px; border-radius: 19px; } }
   #tl canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
   #tlRead { position: absolute; bottom: calc(100% - 2px); left: 0; transform: translateX(-50%); padding: 3px 8px; border-radius: 8px; background: var(--panel); box-shadow: var(--shadow); white-space: nowrap; font-size: 11px; color: var(--mid); pointer-events: none; opacity: 0; transition: opacity .12s; font-variant-numeric: tabular-nums; }
   #tlRead em { font-style: normal; color: var(--muted); margin-left: 5px; } #tlRead em.rec { color: var(--ink); } #tlRead.on { opacity: 1; } #tlRead b { color: var(--ink); font-weight: 600; margin-right: 5px; } #tlRead i { font-style: normal; color: var(--stop); margin-left: 5px; }
-  #right { display: flex; gap: 2px; align-items: center; font-size: 11.5px; color: var(--mid); }
-  #right button { padding: 5px 8px; border-radius: 12px; transition: background .15s, color .15s; } #right button:hover, #right button.on { background: var(--faint); color: var(--ink); }
-  #speed { font-variant-numeric: tabular-nums; min-width: 52px; text-align: center; }
-  body.live #liveBtn { color: var(--ink); background: var(--faint); }
-  body.live #play, body.live #toast { visibility: hidden; } body.live #speed { display: none; } body.live.lhist #play { visibility: visible; }
+  #speed { font-variant-numeric: tabular-nums; }
+  body.live #liveBtn, body:not(.live) #replayBtn { display: none; }
+  body.live #toast { visibility: hidden; } body.live #play, body.live #speed, body.live #goBtn { display: none; } body.live.lhist #play, body.live.fv #play { display: grid; }
   #liveInfo { display: none; font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #liveInfo a { color: inherit; } #liveInfo b { color: var(--ink); font-weight: 600; }
   body.live #liveInfo { display: block; position: absolute; left: 0; right: 0; bottom: calc(100% + 4px); text-align: center; pointer-events: auto; }
   #toast { position: fixed; left: 50%; bottom: 86px; transform: translateX(-50%); z-index: 6; font-size: 11px; color: var(--muted); opacity: 0; transition: opacity .4s ease; pointer-events: none; white-space: nowrap; }
@@ -223,8 +233,7 @@
   /* the flight view: the bar becomes this flight's own timeline; only this page changes */
   #fvOthers, #fvNow, #fvExit { display: none !important; }
   body.fv #fvOthers, body.fv #fvExit, body.fv #fvNow { display: inline-flex !important; align-items: center; gap: 6px; } body.fv #fvNow[hidden] { display: none !important; }
-  body.fv #speed, body.fv #goBtn, body.fv #liveBtn, body.fv #aboutBtn, body.fv #liveInfo, body.fv #flScrubRow { display: none !important; }
-  body.fv #play { visibility: visible !important; }
+  body.fv #speed, body.fv #goBtn, body.fv #liveBtn, body.fv #replayBtn, body.fv #aboutBtn, body.fv #liveInfo, body.fv #flScrubRow { display: none !important; }
   #fvOthers i { width: 7px; height: 7px; border-radius: 50%; box-shadow: inset 0 0 0 1.3px currentColor; transition: background .2s; } #fvOthers.on i { background: currentColor; }
   #fvExit svg { display: block; } #fvNow { color: var(--go) !important; }
   #flLog { list-style: none; margin: 12px 0 0; padding: 9px 0 0; border-top: 1px solid var(--faint); display: grid; gap: 1px; }
@@ -237,14 +246,22 @@
   #flLog li.lay { padding: 0 0 2px 25px; font-size: 10.5px; color: var(--muted); }
   #lays { position: absolute; inset: 0; } .lay3 { position: absolute; left: 0; top: 0; padding: 1px 6px 2px; border-radius: 7px; background: var(--panel); box-shadow: var(--shadow), inset 0 0 0 1px var(--s); font: 600 10px/1.4 ui-sans-serif, system-ui, sans-serif; color: var(--ink); white-space: nowrap; will-change: transform; }
   #tlc { transition: opacity .3s ease; } #tl.swap #tlc { opacity: 0; }
+  /* the flight view's card is small: the number, the route, one line of what it is doing, and a few actions. "details" opens the rest */
+  body.fv #flight > .k, body.fv #flForm, body.fv .flUp { display: none; } body.fv #flOut { margin-top: 0; padding-top: 0; border-top: 0; }
+  body.fv #flight { padding: 12px 14px 10px; max-height: min(62vh, 520px); overscroll-behavior: contain; } body.fv .flHead { padding-right: 22px; flex-wrap: wrap; row-gap: 2px; }
+  body.fv #flight:not(.more) :is(#flCities, #flSrc, #flNear, #flObj, #flVid, #flPng, #flLog, #plList, #plRole) { display: none !important; }
+  body.fv #flight:not(.more):not(.pick) #flLegs, body.fv #flight:not(.more) #flManual { display: none !important; }
+  body:not(.fv) #flMore { display: none; } #flMore { margin-left: auto; }
+  #flLegs span.q { color: var(--ink); font-weight: 600; flex-basis: 100%; }
   @media (max-width: 640px) {
-    #fvExit span { display: none; } body.fv #flight > .k, body.fv #flForm, body.fv .flUp { display: none; } body.fv #flOut { margin-top: 0; padding-top: 0; border-top: 0; } body.fv #flight { max-height: 34vh; }
-    #flight { left: 10px; right: 10px; top: auto; bottom: 92px; width: auto; max-height: 52vh; transform-origin: 50% 100%; }
+    #flight, body.fv #flight { left: 10px; right: 10px; top: auto; bottom: 86px; width: auto; max-height: 30vh; max-height: 30dvh; transform-origin: 50% 100%; }
     #who { right: 10px; top: 10px; } .chip { padding: 0 8px; } #me span { max-width: 90px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     #find, #you, #people { right: 10px; left: 10px; top: 46px; width: auto; } #tourCard { width: 220px; }
-    #card { left: 10px; right: 10px; top: auto; bottom: 92px; width: auto; max-height: 46vh; transform-origin: 50% 100%; }
-    #caption { bottom: 96px; } #bar { left: 12px; right: 12px; gap: 10px; } #right button { padding: 5px 6px; } #speed, #aboutBtn { display: none; } #tl { height: 56px; }
-    #goto, #about, #layers { right: 10px; } body.sel #caption { display: none; }
+    #card { left: 10px; right: 10px; top: auto; bottom: 86px; width: auto; max-height: 30vh; max-height: 30dvh; transform-origin: 50% 100%; }
+    #caption { bottom: 92px; } #bar, #menu { left: 12px; right: 12px; } #bar { gap: 10px; } #tl { height: 56px; } #menu { min-height: 56px; padding-right: 98px; }
+    #goto, #about, #layers { right: 10px; bottom: 86px; max-height: 30vh; max-height: 30dvh; overflow: auto; overscroll-behavior: contain; } body.sel #caption { display: none; }
+    body.menu .panel.on:not(#you):not(#people):not(#find) { opacity: 0; pointer-events: none; } /* the menu rises where the low cards sit */
+    #liveInfo { font-size: 10.5px; }
   }
 </style>
 </head>
@@ -284,11 +301,11 @@
   <div id="flNote" aria-live="polite"></div>
   <div id="flOut" hidden>
     <div class="flHead"><span id="flNum"></span><span id="flRoute"></span></div><div id="flCities"></div>
-    <div id="flStatus" aria-live="polite"></div><div id="flSrc" class="quiet"></div>
+    <div id="flStatus" aria-live="polite"></div><div id="flFacts" class="quiet" hidden></div><div id="flSrc" class="quiet"></div>
     <div id="flLegs" hidden></div>
     <div id="flManual" hidden><div class="row">from <span class="ap"><input id="flO" placeholder="city or code" maxlength="40" spellcheck="false" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="apList" aria-label="From airport"></span> to <span class="ap"><input id="flD" placeholder="city or code" maxlength="40" spellcheck="false" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="apList" aria-label="To airport"></span><button type="button" id="flSet">Map it</button></div><div id="flNear" hidden></div></div>
     <div id="flScrubRow"><input id="flScrub" type="range" min="0" max="1000" value="0" aria-label="Along the journey"><div><span id="flScrubT"></span><button type="button" id="flNow">now</button></div></div>
-    <div id="flAct"><button type="button" id="flShare">share</button><button type="button" id="flObj" title="The journey as a 3D model (OBJ + MTL)">obj</button><button type="button" id="flVid" title="A short looping video of the flight">video</button><button type="button" id="flPng" title="A still picture">png</button></div>
+    <div id="flAct"><button type="button" id="flShare">share</button><button type="button" id="flObj" title="The journey as a 3D model (OBJ + MTL)">obj</button><button type="button" id="flVid" title="A short looping video of the flight">video</button><button type="button" id="flPng" title="A still picture">png</button><button type="button" id="flMore" aria-expanded="false" title="Everything else about this flight">details</button></div>
   </div>
   <ul id="flLog" hidden aria-label="Your flights"></ul>
 </div>
@@ -307,8 +324,9 @@
   <button id="play" aria-label="Play or pause"></button>
   <div id="tl"><canvas id="tlc"></canvas><div id="tlRead"></div></div>
   <div id="liveInfo"></div>
-  <div id="right"><button id="flightBtn" title="Your flight: type a flight number, or read your boarding pass">your flight</button><button id="speed" title="Playback speed">5 min/s</button><button id="goBtn" title="Go to a date and time">go to</button><button id="liveBtn" title="The sky over the US right now">live now</button><button id="fvOthers" title="Show or hide the other planes" aria-pressed="false"><i></i>others</button><button id="fvNow" title="Back to now" hidden>now</button><button id="xrBtn" title="Step inside: a tabletop map, or fly your own plane" hidden>immersive</button><button id="layersBtn" title="What the ground is doing: rain, storms, earthquakes, fires, volcanoes">layers</button><button id="aboutBtn">about</button><button id="fvExit" title="Back to everyone's map (Esc)" aria-label="Exit your flight"><svg width="9" height="9" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span>exit</span></button></div>
+  <button id="menuBtn" aria-expanded="false" aria-controls="menu" title="Menu"><i aria-hidden="true"></i><span>Menu</span></button>
 </div>
+<nav id="menu" aria-label="Menu"><button id="flightBtn" class="lead" title="Your flight: type a flight number, or read your boarding pass">your flight</button><button id="liveBtn" class="lead" title="The sky over the US right now">live now</button><button id="fvOthers" title="Show or hide the other planes" aria-pressed="false"><i></i>other planes</button><button id="fvNow" title="Back to now" hidden>now</button><button id="replayBtn" title="The FAA ground stop of November 13, 2026, as recorded">Nov 13 ground stop</button><button id="layersBtn" title="What the ground is doing: rain, storms, earthquakes, fires, volcanoes">layers</button><button id="goBtn" title="Go to a date and time">go to</button><button id="speed" title="Playback speed">5 min/s</button><button id="xrBtn" title="Step inside: a tabletop map, or fly your own plane" hidden>immersive</button><button id="aboutBtn">about</button><button id="fvExit" title="Back to everyone's map (Esc)" aria-label="Exit your flight"><svg width="9" height="9" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span>exit flight</span></button></nav>
 
 <!-- everything the page needs is fetched at once, from this site, instead of one file revealing the next -->
 <script type="importmap">{ "imports": { "three": "./vendor/three/build/three.module.min.js", "three/addons/": "./vendor/three/examples/jsm/" } }</script>
@@ -1412,6 +1430,15 @@ const closePops = () => { for (const p of POPS) closePop(p); };
 const togglePop = (id) => (isOpen(id) ? closePop(id, true) : openPop(id));
 $('findBtn').onclick = () => togglePop('find'); $('me').onclick = () => togglePop('you'); $('here').onclick = () => togglePop('people');
 $('aboutBtn').onclick = () => togglePop('about'); $('goBtn').onclick = () => togglePop('goto');
+// the menu: the timeline sinks away and the options rise in its place; picking one brings the timeline back
+const menuOpen = () => document.body.classList.contains('menu');
+function setMenu(on) {
+  if (on === menuOpen()) return; document.body.classList.toggle('menu', on); const b = $('menuBtn'); b.setAttribute('aria-expanded', String(on)); b.lastElementChild.textContent = on ? 'Close' : 'Menu';
+  if (on) { let i = 0; for (const c of $('menu').children) if (getComputedStyle(c).display !== 'none') c.style.setProperty('--i', i++); tlHover = null; liveHover = null; fvHover = null; $('tlRead').classList.remove('on'); }
+}
+$('menuBtn').onclick = () => { setMenu(!menuOpen()); fx('press'); tourEvent('menu'); };
+$('menu').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b && b.id !== 'speed' && b.id !== 'fvOthers') setMenu(false); });
+addEventListener('pointerdown', (e) => { if (menuOpen() && !e.target.closest('#menu, #menuBtn')) setMenu(false); }, true);
 $('findX').onclick = () => closePop('find', true); $('gotoX').onclick = () => closePop('goto', true);
 // a click anywhere outside a panel (and outside the button that opens it) closes it
 document.addEventListener('pointerdown', (e) => { for (const p of POPS) if (isOpen(p) && !$(p).contains(e.target) && !$(TRIG[p]).contains(e.target)) closePop(p); }, true);
@@ -1423,7 +1450,7 @@ addEventListener('keydown', (e) => {
     if (LIVE.at == null) { if (e.key === 'ArrowLeft') { const g = histSegs().pop(); if (g) histSeek(Math.max(g[0], Date.now() / 1000 - 300) * 1000); } return; }
     if (e.key === ' ') { LIVE.hplay = !LIVE.hplay; syncButtons(); } else histSeek(LIVE.at + (e.key === 'ArrowRight' ? 300000 : -300000)); return; }
   if (e.key === ' ') { e.preventDefault(); setPlaying(!net.clock.playing); fx('press'); } else if (e.key === 'ArrowRight') seek(clockT() + 300); else if (e.key === 'ArrowLeft') seek(clockT() - 300);
-  else if (e.key === 'Escape') { if (POPS.some(isOpen)) closePops(); else if (FV.on) flClose(); else if (LIVE.at != null) histExit(); else if (selFlight >= 0 || selAirport >= 0) { fx('close', 'card'); clearSel(); } else wide(); }
+  else if (e.key === 'Escape') { if (menuOpen()) setMenu(false); else if (POPS.some(isOpen)) closePops(); else if (FV.on) flClose(); else if (LIVE.at != null) histExit(); else if (selFlight >= 0 || selAirport >= 0) { fx('close', 'card'); clearSel(); } else wide(); }
   else if (e.key === '/') { e.preventDefault(); openPop('find'); }
 });
 
@@ -1771,7 +1798,7 @@ function tlReadout(T, x) {
 }
 { const at = (e) => { const r = tl.getBoundingClientRect(); return clamp((e.clientX - r.left) / r.width * TMAX, 0, TMAX - 1); };
   tl.addEventListener('pointerdown', (e) => { if (!ready) return; closePops(); fx('press');
-    if (FV.on) { if (fvTl() && FV.phase !== 'glide') { fvDrag = true; tl.setPointerCapture(e.pointerId); fvPlay(false); const t = fvTAt(e); fvScrubTo(t); fvHover = t; fvReadout(t, e.clientX - tl.getBoundingClientRect().left); } return; }
+    if (FV.on) { if (fvTl() && FV.phase !== 'glide') { fvDrag = true; FV.backAt = 0; tl.setPointerCapture(e.pointerId); fvPlay(false); const t = fvTAt(e); fvScrubTo(t); fvHover = t; fvReadout(t, e.clientX - tl.getBoundingClientRect().left); } return; }
     if (LIVE.on) { const L = liveAt0(e); if (L.now - L.t <= 120 || L.t > L.now) { histExit(); fx('press'); return; } // the live line (or later): back to now
       if (histIn(L.t)) { liveDrag = true; tl.setPointerCapture(e.pointerId); LIVE.hplay = false; histSeek(L.t * 1000); syncButtons(); tourEvent('scrub'); return; } // recorded: watch it
       openAt(L.t); return; } // not recorded: the modeled sky at that time
@@ -1902,11 +1929,11 @@ const LIVE_RAMP = 4500, nearEdge = (x, z, m = 1.2) => x < D.box.x0 + m || x > D.
 function ingest(d) {
   if (LIVE.at != null) { LIVE.pending = d; return; } // watching the last day: the newest sky waits until it comes back to now
   const now = Date.now(), keep = new Map(), p = new THREE.Vector3(), first = !LIVE.byHex.size; LIVE.byCs = new Map();
-  for (const [hex, cs, lat, lon, alt, gs, trk, type, t, reg, br, sq] of d.ac) {
+  for (const [hex, cs, lat, lon, alt, gs, trk, type, t, reg, br, sq, year, ws, wd, oat, mach, nav] of d.ac) {
     const [x, yN] = placeLL(lat, lon), rad = trk * Math.PI / 180, dn = gs / 60; // nautical miles flown in a minute
     const [x2, y2] = placeLL(lat + Math.cos(rad) * dn * NMDEG, lon + Math.sin(rad) * dn * NMDEG / Math.cos(lat * Math.PI / 180));
     if (x < D.box.x0 || x > D.box.x1 || yN < D.box.y0 || yN > D.box.y1) continue;
-    const a = { hex, cs, type, cl: typeClass(type), alt, gs, t, lat, lon, trk, r: reg || '', br: br ?? null, sq: sq || '', x, y: 0.02 + clamp(alt, 0, 45000) / 40000, z: -yN, vx: (x2 - x) / 60, vz: -(y2 - yN) / 60, cx: 0, cz: 0, born: 0, enterT: 0, goneT: 0 };
+    const a = { hex, cs, type, cl: typeClass(type), alt, gs, t, lat, lon, trk, r: reg || '', br: br ?? null, sq: sq || '', year: year ?? null, ws: ws ?? null, wd: wd ?? null, oat: oat ?? null, mach: mach ?? null, nav: nav ?? null, x, y: 0.02 + clamp(alt, 0, 45000) / 40000, z: -yN, vx: (x2 - x) / 60, vz: -(y2 - yN) / 60, cx: 0, cz: 0, born: 0, enterT: 0, goneT: 0 };
     const old = LIVE.byHex.get(hex);
     if (old && !old.goneT) { p.copy(liveAt(old, now)); const q = liveAt(a, now); a.cx = p.x - q.x; a.cz = p.z - q.z; if (Math.hypot(a.cx, a.cz) > 1.2) a.cx = a.cz = 0; a.enterT = old.enterT; a.ent = old.ent; a.fvd = old.fvd; } // glide into the new fix
     else if (!first) { const q = liveAt(a, now); if (!nearEdge(q.x, q.z)) a.enterT = now; } // new up there: it fades in
@@ -1987,13 +2014,15 @@ async function livePrefetch() { if (LIVE.on || cine || Q.has('og') || Q.has('sho
 function setLive(on) {
   if (on === LIVE.on) return; if (on) tourEvent('open'); else histExit();
   LIVE.on = on; FL.clear(); grab = null; clearSel(); document.body.classList.toggle('live', on);
-  $('liveBtn').textContent = on ? 'Nov 13 replay' : 'live now'; $('caption').classList.remove('on');
+  $('caption').classList.remove('on');
   lastCount = -1; lastDown = ''; lastClock = ''; lastPhase = ''; tlDirty = true;
-  const q = new URLSearchParams(location.search); on ? q.set('live', '') : q.delete('live'); const qs = q.toString().replace(/live=(&|$)/, 'live$1'); history.replaceState(null, '', location.pathname + (qs ? '?' + qs : ''));
+  // live is what the plain address shows; the recorded afternoon is ?replay
+  const q = new URLSearchParams(location.search); q.delete('live'); on ? q.delete('replay') : q.set('replay', ''); const qs = q.toString().replace(/replay=(&|$)/, 'replay$1'); history.replaceState(null, '', location.pathname + (qs ? '?' + qs : ''));
   liveTlKey = ''; tlDirty = true; tlLast = '';
   if (on) { LIVE.status = LIVE.list.length ? '' : 'connecting to the live feed'; pollLive(); histIndex(true); loadSchedule().then(() => { liveTlKey = ''; }).catch(() => {}); } else clearTimeout(LIVE.timer);
 }
-$('liveBtn').onclick = () => { setLive(!LIVE.on); fx('press'); };
+$('liveBtn').onclick = () => { fx('press'); if (DS) { location.href = '/'; return; } setLive(true); };
+$('replayBtn').onclick = () => { fx('press'); if (FV.on) flClose(); setLive(false); };
 for (const id of ['down', 'liveInfo']) $(id).addEventListener('click', (e) => { if (e.target.closest('[data-live]')) { e.preventDefault(); histExit(); fx('press'); } }); // "back to live"
 $('liveBtn').addEventListener('pointerenter', () => livePrefetch());
 $('goto').addEventListener('submit', (e) => {
@@ -2328,14 +2357,15 @@ if (navigator.xr && !cine && !Q.has('og') && !Q.has('shot')) navigator.xr.isSess
 const TOUR = { on: false, i: 0, list: [], moved: 0, k: -1, shipAt: '', cardAt: '', ringAt: '' };
 const tourOK = !cine && !Q.has('og') && !Q.has('paused') && !Q.has('shot');
 const tourBeats = () => [
-  { id: 'intro', text: MODEL ? '<b>A modeled day.</b> Typical flights, each placed where it would be at this moment.' : DS ? '<b>November 14, 2026.</b> Every plane here is a real flight, recorded.' : '<b>November 13, 2026.</b> The FAA stops every departure in America. Every plane here is a real flight.', pt: () => [innerWidth / 2, innerHeight * 0.42], wait: '' },
+  { id: 'intro', text: LIVE.on ? '<b>Right now.</b> Every plane here is a real flight, in the air over America at this moment.' : MODEL ? '<b>A modeled day.</b> Typical flights, each placed where it would be at this moment.' : DS ? '<b>November 14, 2026.</b> Every plane here is a real flight, recorded.' : '<b>November 13, 2026.</b> The FAA stops every departure in America. Every plane here is a real flight.', pt: () => [innerWidth / 2, innerHeight * 0.42], wait: '' },
   { id: 'you', text: 'Your cursor is a little <b>cargo plane</b>. Everyone here sees it, and you see theirs. <b>Move it around.</b>', el: 'here', wait: 'move' },
   { id: 'grab', text: '<b>Grab a flight</b> and drop it somewhere else. It flies back to its route.', pt: tourPlane, wait: 'drop' },
   { id: 'time', text: LIVE.on ? 'The timeline is the last 24 hours. <b>Drag back</b> along the solid line to watch them again.' : STORY ? '<b>Drag the timeline.</b> The hatched band is the ground stop. Play and speed sit beside it.' : '<b>Drag the timeline</b> to move through the day.', el: 'tl', wait: 'scrub' },
   { id: 'candles', text: 'Every airport is a <b>candle</b>: its height is the last hour of takeoffs and landings. <b>Point at one.</b>', pt: tourCandle, wait: 'airport' },
-  { id: 'find', text: '<b>Find</b> any flight or airport, <b>go to</b> any date (modeled when not recorded), or watch <b>live now</b>.', el: 'findBtn', wait: 'open' },
+  { id: 'find', text: '<b>Find</b> any flight or airport here.', el: 'findBtn', wait: 'open' },
+  { id: 'menu', text: '<b>Menu</b> has your own flight, the recorded ground stop of November 13, and what the ground is doing.', el: 'menuBtn', wait: 'menu' },
   { id: 'name', text: 'Click your name to pick <b>your name and plane colour</b>.', el: 'me', wait: 'you' },
-  ...(XR.supported ? [{ id: 'xr', text: '<b>Immersive</b>: step inside, put the country on a table or fly your own plane.', el: 'xrBtn', wait: 'xr' }] : []),
+  ...(XR.supported ? [{ id: 'xr', text: '<b>Immersive</b>: step inside, put the country on a table or fly your own plane.', el: 'menuBtn', wait: 'xr' }] : []),
 ];
 function tourPlane() { // a flight near the middle of the screen, followed as it moves
   const w = innerWidth / 2, h = innerHeight / 2;
@@ -2634,7 +2664,7 @@ let AIRPORTS = null; // [iata, name, city, country, lat, lon, region], loaded wh
 const isTouch = matchMedia('(pointer: coarse)').matches;
 const loadAirports = async () => AIRPORTS || (AIRPORTS = await (await fetch('d/04e4d0457a/airports.json' + '?region')).json()); // ?region: the list gained each airport's state or province (2026-11-18), past the cached copy
 const apByIata = (c) => AIRPORTS && AIRPORTS.find((a) => a[0] === c);
-const IATA_ICAO = { AA: 'AAL', UA: 'UAL', DL: 'DAL', WN: 'SWA', B6: 'JBU', AS: 'ASA', NK: 'NKS', F9: 'FFT', G4: 'AAY', HA: 'HAL', SY: 'SCX', MX: 'MXY', XP: 'CXP', OO: 'SKW', YX: 'RPA', MQ: 'ENY', '9E': 'EDV', OH: 'JIA', PT: 'PDT', ZW: 'AWI', QX: 'QXE', YV: 'ASH', G7: 'GJS', C5: 'UCA', FX: 'FDX', '5X': 'UPS', AC: 'ACA', WS: 'WJA', AM: 'AMX', BA: 'BAW', VS: 'VIR', LH: 'DLH', AF: 'AFR', KL: 'KLM', EI: 'EIN', IB: 'IBE', TK: 'THY', EK: 'UAE', QR: 'QTR', NH: 'ANA', JL: 'JAL', KE: 'KAL', CX: 'CPA', SQ: 'SIA', QF: 'QFA', NZ: 'ANZ' };
+const IATA_ICAO = { AA: 'AAL', UA: 'UAL', DL: 'DAL', WN: 'SWA', B6: 'JBU', AS: 'ASA', NK: 'NKS', F9: 'FFT', G4: 'AAY', HA: 'HAL', SY: 'SCX', MX: 'MXY', XP: 'VXP', OO: 'SKW', YX: 'RPA', MQ: 'ENY', '9E': 'EDV', OH: 'JIA', PT: 'PDT', ZW: 'AWI', QX: 'QXE', YV: 'ASH', G7: 'GJS', C5: 'UCA', FX: 'FDX', '5X': 'UPS', AC: 'ACA', WS: 'WJA', AM: 'AMX', BA: 'BAW', VS: 'VIR', LH: 'DLH', AF: 'AFR', KL: 'KLM', EI: 'EIN', IB: 'IBE', TK: 'THY', EK: 'UAE', QR: 'QTR', NH: 'ANA', JL: 'JAL', KE: 'KAL', CX: 'CPA', SQ: 'SIA', QF: 'QFA', NZ: 'ANZ' };
 const fmtLocal = (ms, o = {}) => new Date(ms).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit', ...o });
 const fmtSpan = (ms) => { const m = Math.max(0, Math.round(ms / 60000)), d = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60); return d ? `${d} d ${h} h` : h ? `${h} h ${String(m % 60).padStart(2, '0')} m` : `${m % 60} m`; };
 const spacedCode = (c) => c.replace(/^([A-Z0-9]{2,3}?)(\d)/, '$1 $2');
@@ -2700,10 +2730,12 @@ function departAt(date, o, tods) {
   const [y, m, dd] = date.split('-').map(Number), noon = Date.UTC(y, m - 1, dd, 12), offRec = offMin(o, REC_DAY), off = offMin(o, noon), local = tods && tods.length ? (((tods[0] + offRec) % 1440) + 1440) % 1440 : 12 * 60;
   return Date.UTC(y, m - 1, dd) + (local - off) * 60000;
 }
+// a route with no recorded time of day at either end: its path and length are known, its clock times are not (and are never made up)
+const routeTimed = (r) => !!(r && ((r.tods && r.tods.length) || (r.arrs && r.arrs.length)));
 // the plan for a route on a date: from its recorded departure time; or, for a leg only seen arriving, back from its recorded arrival
 function planFor(date, r) {
   const est = r.dur || Math.round(gcKm(r.o.lat, r.o.lon, r.d.lat, r.d.lon) / 13.2 + 22), t0 = (r.tods && r.tods.length) || !(r.arrs && r.arrs.length) ? departAt(date, r.o, r.tods) : departAt(date, r.d, r.arrs) - est * 60000;
-  const p = planJourney(r.o, r.d, est, t0); return { pts: p.pts, D: p.D, t0, t1: p.pts[p.pts.length - 1].t };
+  const p = planJourney(r.o, r.d, est, t0); return { pts: p.pts, D: p.D, t0, t1: p.pts[p.pts.length - 1].t, noTime: !routeTimed(r) };
 }
 
 // ---- drawing it: a soft dashed path, the flown part solid, the plane where it is, and its two airports
@@ -2716,7 +2748,39 @@ function jrBuild() {
   jrDots = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ color: new THREE.Color(...SEL), size: 3.2, sizeAttenuation: false, transparent: true, opacity: 0.9, depthWrite: false })); jrDots.frustumCulled = false; jrDots.renderOrder = 6; scene.add(jrDots);
   jrEnds = [0, 1].map((i) => { const m = new THREE.Mesh(new THREE.RingGeometry(0.62, 1, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: i ? 0xffffff : new THREE.Color(...INK), side: THREE.DoubleSide, depthWrite: false })); m.renderOrder = 6; return m; });
   scene.add(jrDash, jrSolid, jrPlane, ...jrEnds);
+  // the route as a strip of clear glass: a fine rim, a soft highlight along one side, and a slow sheen streaming toward the
+  // destination; the part already flown holds more light. It is drawn a fixed number of pixels wide whatever the zoom. No coloured line.
+  jrGlass = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide,
+    uniforms: { res: { value: new THREE.Vector2(1, 1) }, w: { value: 5 }, prog: { value: 0 }, time: { value: 0 }, rev: { value: 1 }, fade: { value: 1 }, ink: { value: new THREE.Color(...INK) } },
+    vertexShader: `attribute vec3 prev; attribute vec3 next; attribute float side; attribute float u; uniform vec2 res; uniform float w; varying float vV; varying float vU;
+      void main() { mat4 m = projectionMatrix * modelViewMatrix; vec4 c = m * vec4(position, 1.0), a = m * vec4(prev, 1.0), b = m * vec4(next, 1.0);
+        vec2 d = (b.xy / b.w - a.xy / a.w) * res; d = length(d) > 1e-5 ? normalize(d) : vec2(1.0, 0.0);
+        c.xy += vec2(-d.y, d.x) * side * w * 2.0 / res * c.w; vV = side; vU = u; gl_Position = c; }`,
+    fragmentShader: `uniform float prog; uniform float time; uniform float rev; uniform float fade; uniform vec3 ink; varying float vV; varying float vU;
+      void main() { if (vU > rev) discard; float e = abs(vV);
+        float edge = smoothstep(0.74, 0.9, e) * (1.0 - smoothstep(0.9, 1.0, e));           // the rim, a hairline just inside each side
+        float body = 1.0 - smoothstep(0.86, 1.0, e);
+        float hi = smoothstep(0.18, 0.42, vV) * (1.0 - smoothstep(0.42, 0.7, vV));         // a highlight along the upper side
+        float flown = 1.0 - smoothstep(prog - 0.003, prog + 0.003, vU);
+        float s = fract(vU * 2.4 - time * 0.11); s = pow(max(0.0, 1.0 - abs(s - 0.5) * 2.0), 9.0); // the sheen
+        float tip = smoothstep(rev - 0.04, rev, vU) * step(rev, 0.999);                    // the leading end while it draws in
+        vec3 col = mix(vec3(1.0), ink, edge * 0.85);
+        float a = body * mix(0.10, 0.30, flown) + edge * mix(0.20, 0.42, flown) + hi * mix(0.16, 0.5, flown) + s * body * 0.42 + tip * 0.5;
+        gl_FragColor = vec4(col, clamp(a, 0.0, 0.9) * fade); }` }));
+  jrGlass.frustumCulled = false; jrGlass.renderOrder = 6; scene.add(jrGlass);
 }
+let jrGlass = null;
+function glassOf(P) { // an even strip along the path (about every 6 km), two vertices a step: each knows its neighbours, so the shader can widen it on screen
+  const sMax = P[P.length - 1].s || 1, n = clamp(Math.round(sMax / 6), 48, 900), c = new Float32Array(n * 3); let j = 0;
+  for (let i = 0; i < n; i++) { const sw = sMax * i / (n - 1); while (j < P.length - 2 && P[j + 1].s < sw) j++; const A = P[j], B = P[j + 1], k = clamp((sw - A.s) / ((B.s - A.s) || 1), 0, 1); c[i * 3] = lerp(A.x, B.x, k); c[i * 3 + 1] = lerp(A.y, B.y, k); c[i * 3 + 2] = lerp(A.z, B.z, k); }
+  const pos = new Float32Array(n * 6), prev = new Float32Array(n * 6), next = new Float32Array(n * 6), side = new Float32Array(n * 2), u = new Float32Array(n * 2), idx = new Uint16Array((n - 1) * 6);
+  for (let i = 0; i < n; i++) { const a = Math.max(0, i - 1) * 3, b = Math.min(n - 1, i + 1) * 3; for (let q = 0; q < 2; q++) { const o = (i * 2 + q) * 3; for (let d = 0; d < 3; d++) { pos[o + d] = c[i * 3 + d]; prev[o + d] = c[a + d]; next[o + d] = c[b + d]; } side[i * 2 + q] = q ? 1 : -1; u[i * 2 + q] = i / (n - 1); }
+    if (i < n - 1) { const v = i * 2, o = i * 6; idx[o] = v; idx[o + 1] = v + 1; idx[o + 2] = v + 2; idx[o + 3] = v + 1; idx[o + 4] = v + 3; idx[o + 5] = v + 2; } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('prev', new THREE.BufferAttribute(prev, 3)); g.setAttribute('next', new THREE.BufferAttribute(next, 3)); g.setAttribute('side', new THREE.BufferAttribute(side, 1)); g.setAttribute('u', new THREE.BufferAttribute(u, 1)); g.setIndex(new THREE.BufferAttribute(idx, 1));
+  return g;
+}
+// how far along the path a point is, 0 to 1 (the nearest point of the path)
+function jrAlong(x, z) { const P = JR.pts; let bi = 0, bd = 1e9; for (let i = 0; i < P.length; i++) { const d = (P[i].x - x) * (P[i].x - x) + (P[i].z - z) * (P[i].z - z); if (d < bd) { bd = d; bi = i; } } return P[bi].s / (P[P.length - 1].s || 1); }
 const lineOf = (line, list) => { const a = new Float32Array(list.length * 3); list.forEach((p, i) => { a[i * 3] = p.x; a[i * 3 + 1] = p.y; a[i * 3 + 2] = p.z; }); line.geometry.dispose(); line.geometry = new THREE.BufferGeometry(); line.geometry.setAttribute('position', new THREE.BufferAttribute(a, 3)); if (line === jrDash) line.computeLineDistances(); };
 // where the plane is (or would be) at a time, on the plan
 function jrAt(t) {
@@ -2727,29 +2791,29 @@ function jrAt(t) {
 }
 function jrRedraw() {
   jrBuild(); const P = JR.pts, show = !!P;
-  jrDash.visible = false; jrDots.visible = show; jrEnds.forEach((m) => { m.visible = show; });
-  if (show) { lineOf(jrDash, P);
+  jrDash.visible = false; jrDots.visible = false; jrGlass.visible = show; jrEnds.forEach((m) => { m.visible = show; });
+  if (show) { lineOf(jrDash, P); if (!(P[P.length - 1].s > 0)) { let acc = 0; P[0].s = 0; for (let i = 1; i < P.length; i++) { acc += Math.hypot(P[i].x - P[i - 1].x, P[i].z - P[i - 1].z) * KM_PER_UNIT; P[i].s = acc; } } jrGlass.geometry.dispose(); jrGlass.geometry = glassOf(P);
     // the planned path as a row of soft dots, evenly spaced (about every 9 km)
     const n = clamp(Math.round((JR.D || 1000) / 9), 40, 1200), a = new Float32Array(n * 3), t0 = P[0].t, t1 = P[P.length - 1].t, sMax = P[P.length - 1].s || 1; let j = 0;
     for (let i = 0; i < n; i++) { const sw = sMax * i / (n - 1); while (j < P.length - 2 && P[j + 1].s < sw) j++; const A = P[j], B = P[j + 1], k = clamp((sw - A.s) / ((B.s - A.s) || 1), 0, 1); a[i * 3] = lerp(A.x, B.x, k); a[i * 3 + 1] = lerp(A.y, B.y, k); a[i * 3 + 2] = lerp(A.z, B.z, k); }
     jrDots.geometry.dispose(); jrDots.geometry = new THREE.BufferGeometry(); jrDots.geometry.setAttribute('position', new THREE.BufferAttribute(a, 3)); jrEnds[0].position.set(P[0].x, 0.006, P[0].z); jrEnds[1].position.set(P[P.length - 1].x, 0.006, P[P.length - 1].z); }
-  const solid = JR.track.length >= 2 ? JR.track : null; jrSolid.visible = !!solid; if (solid) lineOf(jrSolid, solid);
+  jrSolid.visible = false; // (the flown part is the brighter stretch of the glass)
 }
-const jrNow = () => (JR.scrub != null && JR.pts ? lerp(JR.t0, JR.t1, JR.scrub) : Date.now());
+const jrNow = () => (JR.scrub != null && JR.pts ? lerp(JR.t0, JR.t1, JR.scrub) : JR.noTime && JR.pts ? JR.t0 : Date.now()); // (times unknown: it waits at its gate)
 function jrPose() { // the plane: live where it is, else where the plan puts it at the chosen moment
   if (JR.live && JR.scrub == null) { const L = JR.live, [x, y] = placeLL(L.lat, L.lon), r = L.trk * Math.PI / 180; return { x, z: -y, y: 0.02 + clamp(L.alt, 0, 45000) / 40000, dx: Math.sin(r), dz: -Math.cos(r), alt: L.alt, lat: L.lat, lon: L.lon }; }
   const p = jrAt(jrNow()); if (!p) return null; if (p.dx == null) { const P = JR.pts, i = Math.min(P.length - 2, p.i); p.dx = P[i + 1].x - P[i].x; p.dz = P[i + 1].z - P[i].z; } return p;
 }
-let jrFade = 1;
+let jrFade = 1; const _gv = new THREE.Vector2();
 function updateJourney() {
   updateLogViz();
-  if (!JR.on || !jrPlane) { if (jrPlane) jrPlane.visible = false; return; }
-  const jc = threadColor(JR.t); if (jrPlane.userData.hex !== jc) { jrPlane.userData.hex = jc; jrPlane.material.color.set(jc); jrDots.material.color.set(jc); jrSolid.material.color.set(jc); }
+  if (!JR.on || !jrPlane) { if (jrPlane) { jrPlane.visible = false; jrGlass.visible = false; } return; }
+  const jc = threadColor(JR.t); if (jrPlane.userData.hex !== jc) { jrPlane.userData.hex = jc; jrPlane.material.color.set(jc); }
   const rv = FV.on && !REC.on ? FV.reveal : 1, p = REC.on ? recPose() : jrPose(); jrPlane.visible = !!p && rv > 0.45;
   const zoomK = 1 / Math.pow(vz(), 0.8); jrDash.material.dashSize = 0.08 * zoomK; jrDash.material.gapSize = 0.07 * zoomK;
   const er = 0.06 * zoomK; jrEnds.forEach((m, i) => { const e = i ? smooth(0.62, 0.86, rv) : smooth(0, 0.22, rv); m.scale.setScalar(er * Math.max(1e-4, e * (1 + 0.5 * Math.sin(Math.PI * e)))); m.visible = !!JR.pts && e > 0.01; });
-  if (JR.pts && jrDots.geometry.attributes.position) jrDots.geometry.setDrawRange(0, rv >= 1 ? Infinity : Math.ceil(jrDots.geometry.attributes.position.count * smooth(0, 0.82, rv)));
-  jrSolid.visible = JR.track.length >= 2 && rv > 0.3;
+  jrGlass.visible = !!JR.pts; if (JR.pts) { const U = jrGlass.material.uniforms, sz = renderer.getSize(_gv); U.res.value.set(sz.x, sz.y); U.w.value = (coarse ? 4 : 5) * (REC.on ? 1.3 : 1); U.time.value = performance.now() / 1000; U.rev.value = rv >= 1 ? 1 : smooth(0, 0.82, rv); U.fade.value = REC.on ? Math.max(0.001, jrFade) : 1;
+    U.prog.value = !p ? 0 : p.s != null && !(JR.live && JR.scrub == null && !REC.on) ? p.s / (JR.pts[JR.pts.length - 1].s || 1) : jrAlong(p.x, p.z); }
   if (!p) return;
   const L = Math.hypot(p.dx, p.dz) || 1, dx = p.dx / L, dz = p.dz / L, s = planeSize() * 1.9, m = jrPlane.matrix.elements;
   m[0] = dx * s; m[1] = 0; m[2] = dz * s; m[3] = 0; m[4] = 0; m[5] = s; m[6] = 0; m[7] = 0; m[8] = -dz * s; m[9] = 0; m[10] = dx * s; m[11] = 0; m[12] = p.x; m[13] = p.y + (REC.on ? 0 : Math.sin(turbT * 1.9) * s * 0.05); m[14] = p.z; m[15] = 1;
@@ -2766,19 +2830,42 @@ function flStatus() {
     st = `<b>In the air</b>${where ? ': ' + where : ''}${eta ? `, ${fmtSpan(eta)} to go` : ''} <i>· live</i>`;
   } else if (!JR.pts) st = JR.why || 'Route not known yet. Pick the two airports below, or wait for it to show up live.';
   else if (JR.gone && now > JR.t0) st = `<b>Landed</b> <i>· last seen live near ${esc(r ? r.d.code : '')}</i>`;
-  else if (now < JR.t0 - 45 * 60000) st = `<b>Scheduled</b>: departs ${esc(fmtLocal(JR.t0, { month: 'short', day: 'numeric' }))}, in ${fmtSpan(JR.t0 - now)}`;
-  else if (now < JR.t0) st = `<b>Boarding soon</b>: departs ${esc(fmtLocal(JR.t0))}`;
-  else if (now < JR.t1) { const p = jrAt(now), where = p ? overWhat(p.lat, p.lon) : ''; st = `<b>In the air</b>${where ? ': ' + where : ''}, ${fmtSpan(JR.t1 - now)} to go <i>· projected</i>`; }
-  else st = `<b>Landed</b> ${esc(fmtLocal(JR.t1))} <i>· projected</i>`;
+  else if (JR.noTime) st = `<b>${JR.date === todayISO() ? 'Not in the air right now' : esc(new Date(JR.date + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }))}</b>. About ${fmtSpan(JR.t1 - JR.t0)} gate to gate. Its schedule is not public: it shows here live from takeoff.`;
+  else if (now < JR.t0) { const b = boardLead(), bt = b ? JR.t0 - b * 60000 : 0, day = JR.date === todayISO() ? {} : { month: 'short', day: 'numeric' };
+    st = bt && now >= bt ? `<b>Boarding about now</b>: departs about ${esc(fmtLocal(JR.t0))} <i>· usual times</i>` : `<b>Departs about ${esc(fmtLocal(JR.t0, day))}</b>, in ${fmtSpan(JR.t0 - now)}${bt ? `. Boards about ${esc(fmtLocal(bt))}` : ''} <i>· usual times</i>`; }
+  else if (now < JR.t1) { const p = jrAt(now), where = p ? overWhat(p.lat, p.lon) : ''; st = `<b>Should be in the air</b>${where ? ': ' + where : ''}, ${fmtSpan(JR.t1 - now)} to go <i>· by its usual times, not seen live yet</i>`; }
+  else st = `<b>Should have landed</b> about ${esc(fmtLocal(JR.t1))} <i>· by its usual times</i>`;
+  if (JR.e && JR.e.unsure && JR.pts && !JR.live) st += ` <i>· one of ${JR.e.legs.filter((l) => l.o && l.d).length} legs this number flies</i>`;
   if (flEl('flStatus').dataset.s !== st) { flEl('flStatus').dataset.s = st; flEl('flStatus').innerHTML = st; }
-  if (JR.pts) { const t = jrNow(), p = jrAt(t), txt = JR.scrub == null && t < JR.t0 ? 'now: not yet departed' : JR.scrub == null && t > JR.t1 ? 'now: arrived' : `${fmtLocal(t)} · ${p ? Math.round(p.alt / 100) * 100 : 0} ft${JR.scrub == null ? ' · now' : ''}`; if (flEl('flScrubT').textContent !== txt) flEl('flScrubT').textContent = txt; if (JR.scrub == null) flEl('flScrub').value = String(Math.round(clamp((now - JR.t0) / (JR.t1 - JR.t0), 0, 1) * 1000)); }
+  flFacts();
+  if (JR.pts) { const t = jrNow(), p = jrAt(t), txt = JR.noTime && JR.scrub == null ? 'at the gate' : JR.noTime ? `${fmtSpan(Math.max(0, t - JR.t0))} in · ${p ? Math.round(p.alt / 100) * 100 : 0} ft` : JR.scrub == null && t < JR.t0 ? 'now: not yet departed' : JR.scrub == null && t > JR.t1 ? 'now: arrived' : `${fmtLocal(t)} · ${p ? Math.round(p.alt / 100) * 100 : 0} ft${JR.scrub == null ? ' · now' : ''}`; if (flEl('flScrubT').textContent !== txt) flEl('flScrubT').textContent = txt; if (JR.scrub == null) flEl('flScrub').value = String(JR.noTime ? 0 : Math.round(clamp((now - JR.t0) / (JR.t1 - JR.t0), 0, 1) * 1000)); }
+}
+// ---- what is known about the aircraft and the boarding: sizes and seats from the airline's own published cabins, the people aboard
+// as an estimate (seats × the airline's average load, US DOT), boarding from the airline's published lead before departure
+let CAB = null, cabWait = null;
+const cabLoad = () => cabWait || (cabWait = fetch('/d/k1/cabins.json').then((r) => (r.ok ? r.json() : null)).then((j) => { CAB = j; if (JR.on) { JR.ph = null; flStatus(); } return j; }).catch(() => null));
+const cabType = (t) => { t = String(t || '').toUpperCase(); return CAB && t ? (CAB.types[t] ? t : CAB.types[CAB.alias[t]] ? CAB.alias[t] : '') : ''; };
+function boardLead() { // minutes before departure that boarding starts, or 0 when the airline publishes none
+  const al = JR.f && JR.f.iata, b = CAB && al && CAB.boarding[al]; if (!b || !b.start) return 0;
+  const tk = cabType(JR.live && JR.live.type), ty = tk ? CAB.types[tk] : null, body = ty ? (ty.body === 'wide' ? 'wide' : ty.body === 'regional' ? 'regional' : 'narrow') : (JR.D || 0) > 6500 ? 'wide' : 'narrow';
+  return (b.types && tk && b.types[tk]) || b.start[body] || b.start.narrow || 0;
+}
+function flFacts() {
+  const el = flEl('flFacts'); if (!el) return; let h = '', tip = '';
+  if (CAB && JR.on && JR.live && JR.live.type) {
+    const tk = cabType(JR.live.type), ty = tk ? CAB.types[tk] : null, icao = JR.f.icao || (JR.f.cs || '').slice(0, 3), cfg = tk && (CAB.configs[icao + ':' + tk] || [])[0], seats = cfg ? cfg.seats : ty ? ty.typical_seats : 0, ld = CAB.load[icao];
+    if (ty) h = `<b>${esc(ty.name)}</b>${JR.live.r ? ' ' + esc(JR.live.r) : ''}${seats ? ` · ${seats} seats${cfg ? '' : ' (typical)'}` : ''}${seats && ld ? ` · about ${Math.round(seats * ld.pct / 100)} aboard <i>est.</i>` : ''}`;
+    else h = `<b>${esc(JR.live.type)}</b>${JR.live.r ? ' ' + esc(JR.live.r) : ''}`;
+    if (seats && ld) tip = `People aboard is an estimate: ${seats} seats × ${ld.pct}% (the airline's average load, US DOT, ${ld.period}). Airlines do not publish the count for a flight.`;
+  }
+  el.hidden = !h; el.title = tip; if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; }
 }
 function flRender() {
   flEl('flOut').hidden = !JR.on; if (!JR.on) return;
   const r = JR.route; flEl('flNum').textContent = spacedCode(JR.f.code);
   flEl('flRoute').innerHTML = r ? `${esc(r.o.code)} <span>→</span> ${esc(r.d.code)}` : '';
   flEl('flCities').textContent = r ? `${r.o.city || r.o.name} to ${r.d.city || r.d.name}${JR.pts ? ` · ${Math.round(JR.D).toLocaleString()} km · ${fmtSpan(JR.t1 - JR.t0)}` : ''}` : '';
-  flEl('flSrc').textContent = { schedule: 'route and times as recorded on Nov 13–14, 2026 (adsb.lol, ODbL)', partner: `route as ${JR.f.op || 'its regional partner'} flew ${spacedCode(JR.f.as || '')} on Nov 13–14, 2026; you chose it`, given: 'route from the link; times estimated', pass: 'route from your boarding pass; times from recorded schedules where known', ticket: 'route from your ticket; times from recorded schedules where known', saved: 'route saved on this device; times from recorded schedules where known', shared: 'route from the shared link; times from recorded schedules where known', you: 'route you entered', guess: `${JR.route && JR.e && JR.e.legs.some((l) => !l.o && l.d) ? 'where it left from' : 'where it went'} is a guess: the airport that lines up with where receivers ${JR.e && JR.e.legs.some((l) => !l.o && l.d) ? 'first' : 'last'} heard it. "other airports?" to change`, live: 'position live from adsb.fi', recorded: 'the recorded track (adsb.lol, ODbL)' }[JR.src] || '';
+  flEl('flSrc').textContent = { schedule: JR.e && JR.e.vrs ? 'route checked today against the public route list (VRS standing data); times as it flew on Nov 13–14, 2026' : 'route and times as recorded on Nov 13–14, 2026 (adsb.lol, ODbL)', vrs: 'route from the public route list for this flight number (VRS standing data, checked today). Airlines do not publish schedules openly, so its times show once it is in the air', partner: `route as ${JR.f.op || 'its regional partner'} flew ${spacedCode(JR.f.as || '')} on Nov 13–14, 2026; you chose it`, given: 'route from the link; times estimated', pass: 'route from your boarding pass; times from recorded schedules where known', ticket: 'route from your ticket; times from recorded schedules where known', saved: 'route saved on this device; times from recorded schedules where known', shared: 'route from the shared link; times from recorded schedules where known', you: 'route you entered', guess: `${JR.route && JR.e && JR.e.legs.some((l) => !l.o && l.d) ? 'where it left from' : 'where it went'} is a guess: the airport that lines up with where receivers ${JR.e && JR.e.legs.some((l) => !l.o && l.d) ? 'first' : 'last'} heard it. "other airports?" to change`, live: 'position live from adsb.fi', recorded: 'the recorded track (adsb.lol, ODbL)' }[JR.src] || '';
   if (!r || JR.src === 'you') flEl('flManual').hidden = false; else if (!JR.editing) flEl('flManual').hidden = true;
   flChoices();
   flEl('flScrubRow').hidden = !JR.pts; flEl('flAct').hidden = !JR.pts && !JR.live;
@@ -2801,23 +2888,36 @@ const legName = (l) => `${l.o ? l.o.code : '?'} → ${l.d ? l.d.code : '?'}`;
 // else the recordings know about the number (its other legs, legs seen only in part, the same number flown by a regional partner)
 async function entryResolve(q) {
   const j = await routeLookup(q.code); if (!j || !j.code) return j && j.net ? { net: true } : null;
-  const legs = j.legs || [], partners = j.partners || [], all = [...legs.map((l) => ({ ...l, cs: j.as || j.cs })), ...partners.flatMap((p) => p.legs.map((l) => ({ ...l, cs: p.cs, op: p.op })))];
-  let route = j.route ? { o: j.route.o, d: j.route.d, dur: j.route.dur, tods: j.route.tods } : null, src = route ? 'schedule' : '', as = j.as || '', op = '';
+  // when the public route list answers, its legs are the ones this number flies now, in flying order; legs recorded on Nov 13–14
+  // that it no longer lists are not offered (numbers get reused). When it cannot be reached, the recordings stand as before.
+  const nowLegs = j.vrs === true && Array.isArray(j.now) && j.now.length ? j.now.map((c) => ({ o: c.o, d: c.d, dur: c.dur, tods: c.tods || [], arrs: c.arrs || [], n: c.n || 0, cur: true, src: c.rec ? '' : 'vrs' })) : null;
+  const legs = nowLegs || j.legs || [], partners = j.partners || [], all = [...legs.map((l) => ({ ...l, cs: j.as || j.cs })), ...partners.flatMap((p) => p.legs.map((l) => ({ ...l, cs: p.cs, op: p.op })))];
+  let route = j.route ? { o: j.route.o, d: j.route.d, dur: j.route.dur, tods: j.route.tods, arrs: j.route.arrs } : null, src = route ? (j.route.src === 'vrs' ? 'vrs' : 'schedule') : '', as = j.as || '', op = '', unsure = false;
+  if (nowLegs && !(q.o && q.d)) { const pick = pickLeg(nowLegs, q.date || todayISO()); route = { o: pick.leg.o, d: pick.leg.d, dur: pick.leg.dur, tods: pick.leg.tods, arrs: pick.leg.arrs }; src = routeTimed(route) ? 'schedule' : 'vrs'; unsure = pick.unsure; }
   if (q.o && q.d && !(q.weak && route)) { await loadAirports(); const a = apByIata(q.o), b = apByIata(q.d);
     if (a && b && a !== b) {
       const seen = all.find((l) => l.o && l.d && l.o.code === a[0] && l.d.code === b[0]), lines = (l) => { const p = l.o ? b : a, k = l.o || l.d; return !l.seen || gcKm(p[4], p[5], l.seen[0], l.seen[1]) + gcKm(l.seen[0], l.seen[1], k.lat, k.lon) - gcKm(p[4], p[5], k.lat, k.lon) < 150; }; // the other airport lies on the way through where it was seen
       const half = !seen && all.find((l) => ((!l.o && l.d && l.d.code === b[0]) || (!l.d && l.o && l.o.code === a[0])) && lines(l)), by = seen || half;
       route = { o: apObj(a), d: apObj(b), dur: seen ? seen.dur : 0, tods: seen ? seen.tods : half && half.o ? half.tods : null, arrs: !seen && half && half.d ? half.arrs : null };
       if (by) { as = by.cs; op = by.op || ''; }
-      src = seen && op && q.src === 'leg' ? 'partner' : seen && /^(saved|shared|leg)$/.test(q.src || '') ? (op ? 'partner' : 'schedule') : q.src === 'leg' ? 'schedule' : q.src || 'pass'; } }
+      src = seen && op && q.src === 'leg' ? 'partner' : seen && /^(saved|shared|leg)$/.test(q.src || '') ? (op ? 'partner' : routeTimed(route) ? 'schedule' : 'vrs') : q.src === 'leg' ? 'schedule' : q.src || 'pass'; } }
   // only part of it was recorded (one end beyond the receivers): go with the airport that lines up best with where it was seen,
   // say so, and leave "other airports?" to change it, rather than stopping to ask
   if (!route && !(q.o || q.d)) { const half = legs.find((l) => (!l.o || !l.d) && l.near && l.near.length);
     if (half) { const g = half.near[0]; route = { o: half.o || g, d: half.d || g, dur: 0, tods: half.o ? half.tods : null, arrs: half.d ? half.arrs : null }; src = 'guess'; } }
   const e = { code: j.code, date: q.date || todayISO(), t: q.t | 0, f: { code: j.code, cs: j.cs, iata: j.iata, icao: j.icao, as: as && as !== j.cs ? as : '', op }, route, src, o: route ? route.o.code : '', d: route ? route.d.code : '', plan: null,
-    legs, partners, def: j.route ? j.route.o.code + '-' + j.route.d.code : '', known: j.known !== false };
+    legs, partners, def: j.route ? j.route.o.code + '-' + j.route.d.code : '', known: j.known !== false, vrs: j.vrs === true, unsure };
   if (route) e.plan = planFor(e.date, route);
   return e;
+}
+// which of a number's legs: on the day asked for, the one in the air at this moment by its usual times, else the next to leave, else
+// the first; a number with several legs and no way to tell is marked unsure, and the choice is put on the card
+function pickLeg(legs, date) {
+  const whole = legs.filter((l) => l.o && l.d); if (whole.length <= 1) return { leg: whole[0] || legs[0], unsure: false };
+  const now = Date.now(), timed = whole.filter(routeTimed).map((l) => ({ l, p: planFor(date, l) }));
+  if (date === todayISO() && timed.length) { const air = timed.find((x) => now >= x.p.t0 && now <= x.p.t1); if (air) return { leg: air.l, unsure: timed.length < whole.length };
+    const next = timed.filter((x) => x.p.t0 > now).sort((a, b) => a.p.t0 - b.p.t0)[0]; if (next && timed.length === whole.length) return { leg: next.l, unsure: true }; }
+  return { leg: whole[0], unsure: true };
 }
 // what to say when the route is not known, and how to finish it
 function flWhy(e) {
@@ -2843,11 +2943,11 @@ function flChoices() {
   if (e && JR.on) {
     const cur = JR.route && JR.route.o.code ? JR.route.o.code + '-' + JR.route.d.code : '', whole = e.legs.filter((l) => l.o && l.d), half = e.legs.filter((l) => !l.o || !l.d);
     const chip = (l, extra = '') => { const k = l.o && l.d ? l.o.code + '-' + l.d.code : ''; return `<button type="button" data-o="${l.o ? esc(l.o.code) : ''}" data-d="${l.d ? esc(l.d.code) : ''}"${l.cs ? ` data-cs="${esc(l.cs)}"` : ''} class="${k && k === cur ? 'on' : ''}">${esc(legName(l))}${extra}</button>`; };
-    if (whole.length + half.length > 1 || (half.length && whole.length)) h += `<span>flown under this number:</span>${whole.map((l) => chip(l)).join('')}${half.map((l) => chip(l)).join('')}`;
+    if (whole.length + half.length > 1 || (half.length && whole.length)) h += `<span${e.unsure && !JR.live ? ' class="q"' : ''}>${e.unsure && !JR.live ? `${esc(spacedCode(e.code))} flies ${whole.length} legs a day. Which is yours?` : e.vrs ? 'this number flies:' : 'flown under this number:'}</span>${whole.map((l) => chip(l)).join('')}${half.map((l) => chip(l)).join('')}`;
     if (!e.legs.length && e.partners.length) h += `<span>as flown by:</span>${e.partners.flatMap((p) => p.legs.filter((l) => l.o && l.d).map((l) => chip({ ...l, cs: p.cs }, `<small>${esc(p.op)}</small>`))).join('')}`;
     if (JR.route && JR.route.o.code && flEl('flManual').hidden) h += `<button type="button" class="link" data-a="edit">other airports?</button>`;
   }
-  el.hidden = !h; if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; }
+  el.hidden = !h; if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; } $('flight').classList.toggle('pick', !!(e && JR.on && e.unsure && !JR.live));
   // suggestions for the missing end of a leg seen in part
   const n = flEl('flNear'), half = e && JR.on && !flEl('flManual').hidden ? e.legs.find((l) => (!l.o || !l.d) && l.near && l.near.length && (l.d ? flEl('flD').value.toUpperCase() === l.d.code : flEl('flO').value.toUpperCase() === l.o.code)) : null;
   const nh = half ? `<span>${half.d ? 'on the way in from there' : 'on the way out that way'}:</span>${half.near.map((a) => `<button type="button" data-ap="${esc(a.code)}" data-end="${half.d ? 'o' : 'd'}" title="${esc(a.name)}">${esc(a.code)}<small style="font-weight:500;color:var(--muted);margin-left:4px">${esc(a.city || '')}</small></button>`).join('')}` : '';
@@ -2870,7 +2970,7 @@ function logLinks() {
   return out;
 }
 const planAt = (P, t) => { if (!P || t < P[0].t || t > P[P.length - 1].t) return null; let lo = 0, hi = P.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (P[m].t <= t) lo = m; else hi = m; } const a = P[lo], b = P[hi], k = (t - a.t) / ((b.t - a.t) || 1); return { x: lerp(a.x, b.x, k), y: lerp(a.y, b.y, k), z: lerp(a.z, b.z, k), lat: lerp(a.lat, b.lat, k), lon: lerp(a.lon, b.lon, k), alt: lerp(a.alt, b.alt, k), dx: b.x - a.x, dz: b.z - a.z }; };
-function logStatus(e) { const now = Date.now(); if (!e.plan) return ''; if (now < e.plan.t0) return now > e.plan.t0 - 86400000 ? 'today' : 'in ' + fmtSpan(e.plan.t0 - now).replace(/ \d+ h$/, '').replace(/ \d+ m$/, ''); if (now < e.plan.t1) return 'in the air'; return 'landed'; }
+function logStatus(e) { const now = Date.now(); if (!e.plan || e.plan.noTime) return ''; if (now < e.plan.t0) return now > e.plan.t0 - 86400000 ? 'today' : 'in ' + fmtSpan(e.plan.t0 - now).replace(/ \d+ h$/, '').replace(/ \d+ m$/, ''); if (now < e.plan.t1) return 'in the air'; return 'landed'; }
 function logRender() {
   const el = $('flLog'); if (!el) return; const L = logSorted(), show = L.length >= 2 || (L.length === 1 && !FV.on && !JR.on);
   el.hidden = !show; if (!show) { el.innerHTML = ''; return; }
@@ -2896,8 +2996,8 @@ async function flOpen(code, date, hint, opt = {}) {
   const e = await entryResolve({ code, date: date || todayISO(), o: hint && hint.o, d: hint && hint.d, src: hint && hint.src, weak: hint && hint.weak, t: opt.t ?? (hint && hint.t) ?? 0 });
   if (!e || e.net) { flEl('flNote').textContent = e ? 'Could not reach the route lookup just now. Try again in a moment.' : 'That does not look like a flight number. Try something like UA1880, UAL1880 or United 1880.'; return false; }
   await loadAirports().catch(() => {});
-  Object.assign(JR, { on: true, f: e.f, e, date: e.date, t: e.t, route: e.route, src: e.src, pts: null, track: [], live: null, scrub: null, rec: -1, gone: false, seenAt: 0, why: '', delay: 0, ph: null, editing: false });
-  flEl('flNote').textContent = ''; flEl('flManual').hidden = !!e.route; flPrefill(); apClose();
+  Object.assign(JR, { on: true, f: e.f, e, date: e.date, t: e.t, route: e.route, src: e.src, pts: null, track: [], live: null, scrub: null, rec: -1, gone: false, seenAt: 0, why: '', delay: 0, ph: null, editing: false, noTime: false, est: false });
+  flEl('flNote').textContent = ''; flEl('flManual').hidden = !!e.route; flPrefill(); apClose(); cabLoad(); $('flight').classList.remove('more'); $('flMore').setAttribute('aria-expanded', 'false'); $('flMore').textContent = 'details';
   if (e.route) jrPlan(); else JR.why = flWhy(e);
   jrRecorded();
   if (e.route && opt.keep !== false) logUpsert(e);
@@ -2936,9 +3036,9 @@ let mkPlanes = null, mkRings = null, mkSent = '', mkSentAt = 0;
 const MARKCS = new Set();
 function ownMarks() {
   const out = [], now = Date.now();
-  for (const e of LOG.list) { if (!e.plan || now < e.plan.t0 || now > e.plan.t1 + 20 * 60000) continue; const A = LIVE.byCs && LIVE.byCs.get(e.f.cs);
+  for (const e of LOG.list) { const A = LIVE.byCs && LIVE.byCs.get(e.f.cs); if (!e.plan || (e.plan.noTime ? !A || e.date !== todayISO() : now < e.plan.t0 || now > e.plan.t1 + 20 * 60000)) continue;
     if (A && !A.goneT) { const [lat, lon] = unplaceXY(A.x, -A.z); out.push({ e, lat, lon, trk: A.trk, alt: A.alt, A }); continue; }
-    if (now > e.plan.t1) continue; const p = planAt(e.plan.pts, now); if (p) out.push({ e, lat: p.lat, lon: p.lon, trk: Math.atan2(p.dx, -p.dz) * 180 / Math.PI, alt: p.alt }); }
+    if (now > e.plan.t1 || e.plan.noTime) continue; const p = planAt(e.plan.pts, now); if (p) out.push({ e, lat: p.lat, lon: p.lon, trk: Math.atan2(p.dx, -p.dz) * 180 / Math.PI, alt: p.alt }); }
   return out;
 }
 function updateMarks() {
@@ -2962,7 +3062,7 @@ function marksSend(force) {
 }
 setInterval(() => { marksSend(false); if (LOG.list.length) logRender(); }, 8000);
 function jrPlan() {
-  const p = planFor(JR.date, JR.route); JR.pts = p.pts; JR.D = p.D; JR.t0 = p.t0; JR.t1 = p.t1;
+  const p = planFor(JR.date, JR.route); JR.pts = p.pts; JR.D = p.D; JR.t0 = p.t0; JR.t1 = p.t1; JR.noTime = !!p.noTime; JR.ph = null;
 }
 // inside a recorded window: the real track replaces the plan
 function jrRecorded() {
@@ -2979,7 +3079,7 @@ function jrRecorded() {
   // the plan follows the recorded track, minute by minute
   JR.pts = track.map((p) => { const [lat, lon] = unplaceXY(p.x, -p.z); return { ...p, lat, lon, alt: (p.y - 0.02) * 40000, s: 0 }; });
   let s = 0; for (let i = 1; i < JR.pts.length; i++) { s += Math.hypot(JR.pts[i].x - JR.pts[i - 1].x, JR.pts[i].z - JR.pts[i - 1].z) * KM_PER_UNIT; JR.pts[i].s = s; } JR.D = s;
-  JR.t0 = JR.pts[0].t; JR.t1 = JR.pts[JR.pts.length - 1].t; JR.track = [];
+  JR.t0 = JR.pts[0].t; JR.t1 = JR.pts[JR.pts.length - 1].t; JR.track = []; JR.noTime = false;
 }
 // frame the whole journey: every point of the path as the camera will see it from its home angle (the arc rises with its height, so
 // it is fitted on screen, not on the ground), into the part of the screen the panel, the bar and the caption leave free, with a margin
@@ -3008,11 +3108,19 @@ function jrFrame() {
 // seen live: the projection runs on from where it really is. If it is nowhere near the planned route, this is another leg flown
 // under the same number, and the plan is dropped rather than shown wrong.
 function jrMatchLive() {
-  const L = JR.live, [x, y] = placeLL(L.lat, L.lon), P = JR.pts; let bi = 0, bd = 1e9;
-  for (let i = 0; i < P.length; i++) { const d = Math.hypot(P[i].x - x, P[i].z + y); if (d < bd) { bd = d; bi = i; } }
-  if (bd * KM_PER_UNIT > 220) { JR.pts = null; JR.route = null; JR.src = 'live'; JR.why = 'Live now, on a different leg from the one in the recorded schedules.'; return; }
-  const shift = Date.now() - P[bi].t; for (const p of P) p.t += shift; JR.t0 += shift; JR.t1 += shift;
-  JR.delay = JR.route && JR.route.tods ? shift : 0; JR.ph = null; // against the usual departure time: the delay, when it is known
+  const L = JR.live, [x, y] = placeLL(L.lat, L.lon), near = (P) => { let bi = 0, bd = 1e9; for (let i = 0; i < P.length; i++) { const d = Math.hypot(P[i].x - x, P[i].z + y); if (d < bd) { bd = d; bi = i; } } return [bd * KM_PER_UNIT, bi]; };
+  let [km, bi] = near(JR.pts);
+  if (km > 220 || (JR.e && JR.e.unsure)) { // which of the number's legs is this plane on? the one whose path it is nearest, and heading along
+    let best = null; for (const l of (JR.e ? JR.e.legs : [])) { if (!l.o || !l.d) continue; const pl = planFor(JR.date, l), [d, i] = near(pl.pts), a = pl.pts[Math.min(i, pl.pts.length - 2)], b = pl.pts[Math.min(i + 1, pl.pts.length - 1)], hd = Math.atan2(b.x - a.x, -(b.z - a.z)) * 180 / Math.PI, off = Math.abs(((L.trk - hd + 540) % 360) - 180);
+      const score = d + (off > 90 ? 400 : 0); if (!best || score < best.score) best = { l, score, d }; }
+    const cur = JR.route && JR.route.o.code ? JR.route.o.code + '-' + JR.route.d.code : '';
+    if (best && best.d <= 220 && best.l.o.code + '-' + best.l.d.code !== cur && (km > 220 || best.d < km - 40)) { const l = best.l; JR.route = { o: l.o, d: l.d, dur: l.dur, tods: l.tods, arrs: l.arrs }; JR.src = routeTimed(JR.route) ? 'schedule' : 'vrs'; jrPlan(); [km, bi] = near(JR.pts);
+      if (JR.e) { JR.e.route = JR.route; JR.e.o = l.o.code; JR.e.d = l.d.code; JR.e.src = JR.src; JR.e.plan = { pts: JR.pts, D: JR.D, t0: JR.t0, t1: JR.t1, noTime: JR.noTime }; if (logFind(JR.e.code, JR.e.date, JR.e.t)) logUpsert(JR.e); } flUrl(); }
+  }
+  if (km > 220) { JR.pts = null; JR.route = null; JR.src = 'live'; JR.why = 'Live now, on a leg the public route list does not have for this number.'; if (JR.e) JR.e.unsure = false; return; }
+  const P = JR.pts, shift = Date.now() - P[bi].t, timed = !JR.noTime; for (const p of P) p.t += shift; JR.t0 += shift; JR.t1 += shift;
+  JR.delay = timed && JR.route && JR.route.tods && JR.route.tods.length ? shift : 0; JR.ph = null; JR.noTime = false; JR.est = true; if (JR.e) JR.e.unsure = false; // against the usual departure time: the delay, when it is known
+  if (JR.e && JR.e.plan) { JR.e.plan.t0 = JR.t0; JR.e.plan.t1 = JR.t1; JR.e.plan.noTime = false; JR.e.plan.pts = P; }
 }
 // the live feed: the same cached snapshot the live mode uses, never faster than its cache refreshes
 async function jrPoll(force) {
@@ -3022,12 +3130,13 @@ async function jrPoll(force) {
   const d = await fetch('api/live').then((r) => (r.ok ? r.json() : null)).catch(() => null); if (!d || !d.ac || !JR.on) return;
   const row = d.ac.find((a) => a[1] === JR.f.cs) || (JR.f.as ? d.ac.find((a) => a[1] === JR.f.as) : null);
   if (row) {
-    const [, , lat, lon, alt, gs, trk] = row; JR.live = { lat, lon, alt, gs, trk }; JR.seenAt = now; JR.gone = false;
+    const [hex, , lat, lon, alt, gs, trk, type, , reg] = row; JR.live = { hex, lat, lon, alt, gs, trk, type: type || '', r: reg || '' }; JR.seenAt = now; JR.gone = false;
     const [x, y] = placeLL(lat, lon), last = JR.track[JR.track.length - 1], pt = { x, z: -y, y: 0.02 + clamp(alt, 0, 45000) / 40000, t: now };
     if (!last || Math.hypot(last.x - pt.x, last.z - pt.z) > 0.004) JR.track.push(pt);
     if (!JR.route) JR.src = 'live';
-    if (JR.pts && JR.rec < 0 && JR.track.length === 1) jrMatchLive(); // first sighting: line the plan up with where it really is
-    jrRedraw(); flRender(); if (JR.track.length === 1 && (!FV.on || FV.phase === 'view')) jrFrame();
+    const first = JR.track.length === 1, was = JR.noTime || !!(JR.e && JR.e.unsure);
+    if (JR.pts && JR.rec < 0 && first) jrMatchLive(); // first sighting: line the plan up with where it really is
+    jrRedraw(); flRender(); if (first && was && FV.on && JR.pts) { fvPlay(false); JR.scrub = null; fvEnter(true); } else if (first && (!FV.on || FV.phase === 'view')) jrFrame();
   } else if (JR.live) { JR.live = null; JR.gone = true; flRender(); }
 }
 setInterval(() => { if (JR.on) { jrPoll(false); flStatus(); } }, 5000);
@@ -3293,12 +3402,12 @@ function fvPhase(p) {
 // holds its moment) and fade where they are when it is not.
 function fvEnter(fast) {
   if (!JR.pts) return;
-  const re = FV.on, k = calmMotion ? 0.3 : fast ? 0.65 : 1, now = Date.now(), airNow = now > JR.t0 && now < JR.t1;
+  const re = FV.on, k = calmMotion ? 0.3 : fast ? 0.65 : 1, now = Date.now(), airNow = !JR.noTime && now > JR.t0 && now < JR.t1;
   if (!re && airNow && !LIVE.on && !DS && !['at', 't', 'paused', 'og', 'cine', 'shot', 'd'].some((q) => Q.has(q)) && !(Q.has('qa') && !Q.has('autolive'))) setLive(true); // in the air right now: the real sky around it
   const from = re ? fvShownT() : LIVE.on || !D ? now : (D.t0 + time.T) * 1000;
   FV.on = true; document.body.classList.add('fv'); clearSel(); closePops(); FV.playing = false; syncButtons();
   if (!re) { tlHover = null; liveHover = null; $('tlRead').classList.remove('on'); } // the world timeline's readout does not belong on the flight's
-  FV.goalNow = JR.date === todayISO() || (now > JR.t0 - 30 * 60000 && now < JR.t1 + 30 * 60000);
+  FV.goalNow = JR.date === todayISO() || (!JR.noTime && now > JR.t0 - 30 * 60000 && now < JR.t1 + 30 * 60000); FV.backAt = 0;
   const goal = FV.goalNow ? now : JR.t0, tw = goal / 1000 - (D ? D.t0 : 0), sky = LIVE.on ? FV.goalNow : !!D && (MODEL || (tw >= 0 && tw < TMAX));
   if (FV.land < 0.01 && !sky) FV.gen++;
   Object.assign(FV, { others: sky, landFrom: FV.land, landGoal: sky ? 0 : 1, landT0: performance.now(), landDur: 0.9 * k }); fvOthersBtn();
@@ -3309,7 +3418,7 @@ function fvEnter(fast) {
 }
 function fvFocus(goal) {
   if (XR.on) return;
-  const inAir = goal > JR.t0 && goal < JR.t1;
+  const inAir = !JR.noTime && goal > JR.t0 && goal < JR.t1;
   if (!inAir) { jrFrame(); FV.autoplay = true; return; }
   const p = JR.live && Date.now() - JR.seenAt < 5 * 60000 ? jrPose() : jrAt(goal); if (!p) { jrFrame(); return; }
   const f = jrFrameFit(JR.pts); JR.frameRect = f.rect;
@@ -3327,7 +3436,7 @@ function fvOthersBtn() { const b = $('fvOthers'); b.classList.toggle('on', FV.ot
 function fvScrubTo(t) { if (JR.pts) JR.scrub = (t - JR.t0) / ((JR.t1 - JR.t0) || 1); }
 function fvPlay(on) { // a preview of the whole flight, gate to gate, in about 24 seconds
   const S = on && JR.pts ? jrPhases() : null; if (S && (fvShownT() >= S.B - 60000 || fvShownT() < S.A)) fvScrubTo(S.A);
-  FV.playing = !!on && FV.on && !!JR.pts; syncButtons();
+  FV.playing = !!on && FV.on && !!JR.pts; FV.backAt = 0; syncButtons();
 }
 function fvNudge(dir, fine) { const S = jrPhases(); if (!S) return; fvPlay(false); fvScrubTo(clamp(fvShownT() + dir * (fine ? 60000 : 300000), S.A, S.B)); }
 const fvTAt = (e) => { const r = tl.getBoundingClientRect(), S = jrPhases(); return lerp(S.A, S.B, clamp((e.clientX - r.left) / r.width, 0, 1)); };
@@ -3342,10 +3451,12 @@ function stepFV(dt) {
   else if (FV.phase === 'glide') { const p = clamp(el / FV.dur.glide, 0, 1), to = FV.goalNow ? Date.now() : FV.to; FV.shown = to - (to - FV.from) * Math.pow(1 - p, 5); fvCaption(FV.shown);
     if (FV.log.length < 400) FV.log.push({ p: 'g', at: Date.now(), shown: Math.round(FV.shown) }); if (p >= 1) { FV.shown = to; fvPhase('reveal'); } }
   else if (FV.phase === 'reveal') { FV.reveal = clamp(el / FV.dur.reveal, 0, 1); if (FV.reveal >= 1) fvPhase('view'); }
-  else if (FV.phase === 'view' && FV.playing && JR.pts) { const S = jrPhases(), t = Math.min(S.B, fvShownT() + dt * (S.B - S.A) / 24); fvScrubTo(t); if (t >= S.B) fvPlay(false); }
+  else if (FV.phase === 'view' && FV.playing && JR.pts) { const S = jrPhases(), t = Math.min(S.B, fvShownT() + dt * (S.B - S.A) / 24); fvScrubTo(t); if (t >= S.B) { fvPlay(false); FV.backAt = now + 1100; } }
+  // the preview over: the bar goes back to the flight as it stands (now, or waiting at its gate), not left reading "landed"
+  if (FV.backAt && now > FV.backAt) { FV.backAt = 0; if (!FV.playing && !fvDrag && FV.phase === 'view') { JR.scrub = FV.goalNow || JR.noTime ? null : 0; fvTlKey = ''; } }
   // the rest of the sky at the flight's moment, when the loaded day has that moment (on this page only)
   if (JR.pts && D && !LIVE.on) { const tw = fvShownT() / 1000 - D.t0; FV.worldT = tw >= 0 && tw < TMAX ? tw : MODEL ? clamp(((tw % 86400) + 86400) % 86400, 0, TMAX - 1) : null; } else FV.worldT = null;
-  const nb = $('fvNow'), showNow = FV.phase === 'view' && !!JR.pts && JR.scrub != null && Math.abs(Date.now() - (JR.t0 + JR.t1) / 2) < (JR.t1 - JR.t0) / 2 + 6 * 3600000; if (nb.hidden === showNow) nb.hidden = !showNow;
+  const nb = $('fvNow'), showNow = FV.phase === 'view' && !!JR.pts && JR.scrub != null && !JR.noTime && !FV.playing && Math.abs(Date.now() - (JR.t0 + JR.t1) / 2) < (JR.t1 - JR.t0) / 2 + 6 * 3600000; if (nb.hidden === showNow) nb.hidden = !showNow;
 }
 
 // ---- the bar as the flight's timeline: its height profile from gate to gate, the phases, the delay when known, now, and a playhead
@@ -3374,7 +3485,9 @@ function fvBuild(S, W, H, dpr, X, Y, top, base) {
   g.fillStyle = `rgba(${INKRGB},.14)`; g.fillRect(0, base, W, 1);
   g.font = '500 9.5px ui-sans-serif, system-ui, sans-serif'; g.textBaseline = 'alphabetic';
   const h0 = new Date(S.A); h0.setMinutes(0, 0, 0); for (let q = h0.getTime() + 3600000; q < S.B; q += 3600000) { g.fillStyle = `rgba(${INKRGB},.22)`; g.fillRect(X(q) - 0.5, base + 1, 1, 3); }
-  const r = JR.route, dep = `${fmtClock(S.t0)}${r && r.o.code ? ' ' + r.o.code : ''}`, arr = `${fmtClock(S.t1)}${r && r.d.code ? ' ' + r.d.code : ''}`;
+  const r = JR.route, oc = r && r.o.code ? r.o.code : '', dc = r && r.d.code ? r.d.code : '', span = fmtSpan(S.t1 - S.t0), ab = JR.est ? '~' : '';
+  let dep = JR.noTime ? oc || 'departure' : `${ab}${fmtClock(S.t0)}${oc ? ' ' + oc : ''}`, arr = JR.noTime ? `${dc ? dc + ' · ' : ''}about ${span}` : `${ab}${fmtClock(S.t1)}${dc ? ' ' + dc : ''}`;
+  if (g.measureText(dep).width + g.measureText(arr).width + 14 > W) { dep = JR.noTime ? oc : fmtClock(S.t0).replace(/ ?[AP]M$/i, ''); arr = JR.noTime ? dc || span : fmtClock(S.t1).replace(/ ?[AP]M$/i, ''); } // a narrow bar: the short forms
   const dw = g.measureText(dep).width, aw = g.measureText(arr).width, dx = clamp(X(S.t0) - 2, 0, Math.max(0, W - dw - aw - 12)), ax = clamp(X(S.t1) + 2, Math.min(W, dx + dw + 12 + aw), W);
   g.fillStyle = `rgba(${INKRGB},.6)`; g.textAlign = 'left'; g.fillText(dep, dx, H - 1); g.textAlign = 'right'; g.fillText(arr, ax, H - 1);
   if (late) { const t = `+${late} min`, lx = dx + dw + 6; g.textAlign = 'left'; g.fillStyle = `rgb(${STOPRGB})`; if (lx + g.measureText(t).width < ax - aw - 6) g.fillText(t, lx, H - 1); }
@@ -3384,20 +3497,20 @@ function fvBuild(S, W, H, dpr, X, Y, top, base) {
 function drawFlightTimeline() {
   const S = jrPhases(), W = tl.clientWidth, H = tl.clientHeight, dpr = Math.min(devicePixelRatio, 2); if (!S || !W || !H) return;
   FVRGB = hexRGB(threadColor(JR.t));
-  const t = fvShownT(), nowMs = Date.now(), live = JR.scrub == null && FV.phase !== 'glide', key = `${FVRGB}:${W}:${H}:${dpr}:${Math.round(t / 1500)}:${fvHover == null ? '' : Math.round(fvHover / 15000)}:${Math.floor(nowMs / 20000)}:${S.t0}:${live}:${FV.phase}`;
+  const t = fvShownT(), nowMs = Date.now(), live = JR.scrub == null && FV.phase !== 'glide', key = `${JR.noTime}:${FVRGB}:${W}:${H}:${dpr}:${Math.round(t / 1500)}:${fvHover == null ? '' : Math.round(fvHover / 15000)}:${Math.floor(nowMs / 20000)}:${S.t0}:${live}:${FV.phase}`;
   if (key === fvTlKey) return; fvTlKey = key; tlDirty = true; tlLast = ''; liveTlKey = '';
   if (tlc.width !== Math.round(W * dpr) || tlc.height !== Math.round(H * dpr)) { tlc.width = Math.round(W * dpr); tlc.height = Math.round(H * dpr); }
   const top = TLG.top, base = H - TLG.bot, X = (q) => (q - S.A) / (S.B - S.A) * W, Y = (alt) => base - clamp(alt, 0, 1e5) / (S.mx * 1.1) * (base - top);
-  const id = `${FVRGB}:${W}:${H}:${dpr}:${S.t0}:${S.t1}:${S.P.length}:${JR.f.code}:${S.sched}`; if (fvCache.id !== id) { fvCache.id = id; fvBuild(S, W, H, dpr, X, Y, top, base); }
+  const id = `${FVRGB}:${W}:${H}:${dpr}:${S.t0}:${S.t1}:${S.P.length}:${JR.f.code}:${S.sched}:${JR.noTime}:${JR.est}`; if (fvCache.id !== id) { fvCache.id = id; fvBuild(S, W, H, dpr, X, Y, top, base); }
   const g = tlc.getContext('2d'), px = X(t), inside = t >= S.A && t <= S.B;
   g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, tlc.width, tlc.height); g.drawImage(fvCache.base, 0, 0);
   if (px > 0) { const w = Math.ceil(Math.min(W, px) * dpr); g.drawImage(fvCache.played, 0, 0, w, tlc.height, 0, 0, w, tlc.height); }
   g.setTransform(dpr, 0, 0, dpr, 0, 0); g.textBaseline = 'alphabetic';
-  const ph = fvPhaseAt(t), lab = inside ? `${fmtClock(t)}${ph ? ' · ' + ph : ''}${live ? ' · now' : ''}` : fmtLocal(t, { month: 'short', day: 'numeric' }); // gliding in from another day: the date too
-  g.font = '600 10px ui-sans-serif, system-ui, sans-serif'; const lw = g.measureText(lab).width, lx = clamp(px, lw / 2 + 1, W - lw / 2 - 1);
+  const ph = fvPhaseAt(t); let lab = JR.noTime ? (live ? 'not in the air yet' : t <= S.t0 ? 'at the gate' : t >= S.t1 ? 'arrived' : `${fmtSpan(t - S.t0)} in${ph ? ' · ' + ph : ''}`) : inside ? `${fmtClock(t)}${ph ? ' · ' + ph : ''}${live ? ' · now' : ''}` : fmtLocal(t, { month: 'short', day: 'numeric' }); // gliding in from another day: the date too
+  g.font = '600 10px ui-sans-serif, system-ui, sans-serif'; if (g.measureText(lab).width > W - 8 && !JR.noTime && inside) lab = fmtClock(t) + (live ? ' · now' : ''); const lw = g.measureText(lab).width, lx = clamp(px, lw / 2 + 1, W - lw / 2 - 1);
   g.font = '500 9.5px ui-sans-serif, system-ui, sans-serif'; g.textAlign = 'center';
   for (const [name, a, b] of S.segs) { const cx = (X(a) + X(b)) / 2, w = g.measureText(name).width; if (X(b) - X(a) < w + 6 || Math.abs(cx - lx) < (w + lw) / 2 + 8 || (fvHover != null && Math.abs(X(fvHover) - cx) < w / 2 + 70)) continue; g.fillStyle = `rgba(${INKRGB},${name === ph ? 0.75 : 0.4})`; g.fillText(name, cx, 9); }
-  if (nowMs >= S.A && nowMs <= S.B && !live) { const nx = X(nowMs); g.fillStyle = `rgba(${GORGB},.75)`; g.fillRect(nx - 0.5, top - 6, 1, base - top + 6); }
+  if (nowMs >= S.A && nowMs <= S.B && !live && !JR.noTime) { const nx = X(nowMs); g.fillStyle = `rgba(${GORGB},.75)`; g.fillRect(nx - 0.5, top - 6, 1, base - top + 6); }
   if (fvHover != null) { const hx = X(fvHover); g.fillStyle = `rgba(${INKRGB},.35)`; g.fillRect(hx - 0.5, top - 6, 1, base - top + 6); }
   const hx = clamp(px, 0.75, W - 0.75), p = inside && t >= S.t0 && t <= S.t1 ? jrAt(t) : null;
   g.fillStyle = live ? `rgb(${GORGB})` : `rgba(${INKRGB},${inside ? 1 : 0.45})`; g.fillRect(hx - 0.75, top - 6, 1.5, base - top + 7);
@@ -3406,15 +3519,16 @@ function drawFlightTimeline() {
 }
 function fvReadout(t, x) {
   const r = $('tlRead'), p = t >= JR.t0 && t <= JR.t1 ? jrAt(t) : null, ph = fvPhaseAt(t), up = p && p.alt > 500, where = up ? overWhat(p.lat, p.lon) : '';
-  r.innerHTML = `<b>${esc(fmtClock(t))}</b>${esc(ph)}${up ? ` · ${(Math.round(p.alt / 100) * 100).toLocaleString()} ft` : ''}${where ? `<em>${esc(where)}</em>` : ''}`;
+  r.innerHTML = `<b>${esc(JR.noTime ? (t <= JR.t0 ? 'gate' : fmtSpan(t - JR.t0) + ' in') : fmtClock(t))}</b>${esc(ph)}${up ? ` · ${(Math.round(p.alt / 100) * 100).toLocaleString()} ft` : ''}${where ? `<em>${esc(where)}</em>` : ''}`;
   r.style.left = clamp(x, 60, tl.clientWidth - 60) + 'px'; r.classList.add('on');
 }
 
 // ---- wiring
 function flToggle(on, quiet) { $('flight').classList.toggle('on', on); $('flightBtn').classList.toggle('on', on); if (on) { if (!flEl('flDate').value) flEl('flDate').value = todayISO(); if (!quiet) setTimeout(() => flEl('flCode').focus(), 30); } }
-function flClose() { if (PLN.close) PLN.close(); fvLeave(); flToggle(false); JR.on = false; if (jrDash) { jrDash.visible = jrSolid.visible = jrPlane.visible = jrDots.visible = false; jrEnds.forEach((m) => { m.visible = false; }); } if (location.pathname.startsWith('/f/') || Q.has('trip') || location.search.includes('trip=')) flUrl(); if (LOG.shared) logLoad(); else logRender(); }
+function flClose() { if (PLN.close) PLN.close(); fvLeave(); flToggle(false); JR.on = false; if (jrDash) { jrDash.visible = jrSolid.visible = jrPlane.visible = jrDots.visible = jrGlass.visible = false; jrEnds.forEach((m) => { m.visible = false; }); } if (location.pathname.startsWith('/f/') || Q.has('trip') || location.search.includes('trip=')) flUrl(); if (LOG.shared) logLoad(); else logRender(); }
 $('flightBtn').onclick = () => (FV.on ? flToggle(!isOpen('flight'), true) : isOpen('flight') ? flClose() : flToggle(true)); // in the flight view it only folds the panel away
 $('flightX').onclick = flClose;
+$('flMore').onclick = () => { const on = !$('flight').classList.contains('more'); $('flight').classList.toggle('more', on); $('flMore').setAttribute('aria-expanded', String(on)); $('flMore').textContent = on ? 'less' : 'details'; fx('press'); };
 $('flForm').addEventListener('submit', (e) => { e.preventDefault(); const code = flEl('flCode').value.trim(); if (!code) return; flOpen(code, flEl('flDate').value || todayISO(), JR.hint && JR.hintFor === canonCode(code) ? JR.hint : null); });
 flEl('flCode').addEventListener('input', () => { if (canonCode(flEl('flCode').value) !== JR.hintFor) JR.hint = null; });
 $('flFile').addEventListener('change', (e) => { const f = [...(e.target.files || [])]; if (f.length) readAny(f); });
@@ -3642,7 +3756,8 @@ load().then(() => {
       const v = runways.visible; runways.visible = true; const on = count(); runways.visible = false; const off = count(); runways.visible = v; renderer.render(scene, camera); return { on, off, diff: on - off }; } };
   $('fade').classList.add('gone');
   connect();
-  if (Q.has('live')) setLive(true); else setTimeout(livePrefetch, 2500);
+  // the sky right now is what the page opens on; the recorded afternoon, a modeled day, the film and the share image ask for themselves
+  if (Q.has('live') || !(DS || ['replay', 'at', 't', 'paused', 'og', 'shot', 'cine', 'd', 'solo', 'qa'].some((k) => Q.has(k)))) setLive(true); else setTimeout(livePrefetch, 2500);
   if (tourOK && (!Q.has('qa') || Q.has('tour')) && !store.get('grounded.tour')) setTimeout(startTour, 1400); // first visit; test pages only when they ask for it
 }).catch((err) => { console.error(err); $('loadMsg').textContent = 'could not load the flight data'; });
 </script>

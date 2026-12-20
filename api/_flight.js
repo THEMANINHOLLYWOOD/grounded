@@ -4,10 +4,11 @@
 import ROUTES from './_routes.json' with { type: 'json' };
 import LAND from './_land.json' with { type: 'json' };
 import AIRPORTS from './_airports.json' with { type: 'json' };
+import ICAO from './_icao.json' with { type: 'json' }; // airport ICAO ident -> IATA code, for the airports in _airports.json (built from OurAirports, public domain)
 export const routes = () => ROUTES;
 export const land = () => LAND;
 // airline designators: the two-character codes on tickets and the three-letter codes they fly under (callsigns)
-export const IATA_ICAO = { AA: 'AAL', UA: 'UAL', DL: 'DAL', WN: 'SWA', B6: 'JBU', AS: 'ASA', NK: 'NKS', F9: 'FFT', G4: 'AAY', HA: 'HAL', SY: 'SCX', MX: 'MXY', XP: 'CXP',
+export const IATA_ICAO = { AA: 'AAL', UA: 'UAL', DL: 'DAL', WN: 'SWA', B6: 'JBU', AS: 'ASA', NK: 'NKS', F9: 'FFT', G4: 'AAY', HA: 'HAL', SY: 'SCX', MX: 'MXY', XP: 'VXP',
   OO: 'SKW', YX: 'RPA', MQ: 'ENY', '9E': 'EDV', OH: 'JIA', PT: 'PDT', ZW: 'AWI', QX: 'QXE', YV: 'ASH', G7: 'GJS', C5: 'UCA', EV: 'ASQ', CP: 'CPZ', AX: 'LOF', KS: 'PEN', '3M': 'SIL', '9K': 'KAP',
   FX: 'FDX', '5X': 'UPS', '5Y': 'GTI', K4: 'CKS', AC: 'ACA', WS: 'WJA', PD: 'POE', TS: 'TSC', F8: 'FLE', AM: 'AMX', Y4: 'VOI', VB: 'VIV', CM: 'CMP', AV: 'AVA', LA: 'LAN', JJ: 'TAM', AD: 'AZU',
   BA: 'BAW', VS: 'VIR', LH: 'DLH', AF: 'AFR', KL: 'KLM', IB: 'IBE', EI: 'EIN', LX: 'SWR', OS: 'AUA', SK: 'SAS', AY: 'FIN', TP: 'TAP', AZ: 'ITY', TK: 'THY', FI: 'ICE', LO: 'LOT', DY: 'NOZ',
@@ -43,6 +44,24 @@ export const validDate = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d || '') && !isNaN(Da
 const apOut = (A) => ({ code: A[0], name: A[1], city: A[2], region: A[3], lat: A[4], lon: A[5], country: A[6] });
 let AP = null; // IATA code -> airport, worldwide (for routes typed by hand, and the airports that line up with a partly seen leg)
 export const airport = (code) => { if (!AP) AP = new Map(AIRPORTS.map((A) => [A[0], { code: A[0], name: A[1], city: A[2], country: A[3], lat: A[4], lon: A[5] }])); return AP.get(String(code || '').toUpperCase()) || null; };
+// an airport by its ICAO ident ("KIAD" -> "IAD"), and back; '' when the site does not know it
+export const iataOf = (icao) => ICAO[String(icao || '').toUpperCase()] || '';
+let IC = null;
+export const icaoOf = (iata) => { if (!IC) IC = new Map(Object.entries(ICAO).map(([k, v]) => [v, k])); return IC.get(String(iata || '').toUpperCase()) || ''; };
+// an airport in the shape a recorded leg carries it (code, name, city, region, lat, lon, country): from the recordings' own list when
+// it is there, so both read the same, else from the worldwide list; null when unknown
+let RA = null, WA = null;
+export function airportOut(code) {
+  const c = String(code || '').toUpperCase();
+  if (!RA) { RA = new Map(routes().airports.map((A) => [A[0], A])); WA = new Map(AIRPORTS.map((A) => [A[0], A])); }
+  const A = RA.get(c); if (A) return apOut(A);
+  const W = WA.get(c); return W ? { code: W[0], name: W[1], city: W[2], region: W[6] || '', lat: W[4], lon: W[5], country: W[3] } : null;
+}
+// minutes a leg takes when the recordings never saw it: the same estimate givenRoute uses
+export const estMin = (o, d) => Math.round(kmBetween([o.lat, o.lon], [d.lat, d.lon]) / 13.2 + 22);
+// the airline's name as people say it ("UA" -> "United"); '' when unknown
+const SAY = { B6: 'JetBlue', KL: 'KLM', XE: 'JSX', OH: 'PSA', '5X': 'UPS', FX: 'FedEx', NH: 'ANA', G7: 'GoJet', C5: 'CommuteAir', AM: 'Aeromexico', BR: 'EVA Air' };
+export const airlineName = (iata) => { const n = SAY[iata] || (NAMES.find(([, c]) => c === iata) || [''])[0]; return SAY[iata] ? n : n.toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase()); };
 // one recorded leg: both airports when it was seen whole; one airport, where it was seen and the airports on that line when seen in part
 function legOut(x) {
   const R = routes(), o = x[0] >= 0 ? apOut(R.airports[x[0]]) : null, d = x[1] >= 0 ? apOut(R.airports[x[1]]) : null;

@@ -54,6 +54,9 @@
     },
     "api/alerts.js": {
       "maxDuration": 60
+    },
+    "api/info.js": {
+      "maxDuration": 60
     }
   }
 }
