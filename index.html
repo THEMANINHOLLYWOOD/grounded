@@ -280,7 +280,8 @@
   body.fv #flight:not(.more) :is(#flInfo, #flCities, #flSrc, #flNear, #flObj, #flVid, #flPng, #flLog, #plList, #plRole) { display: none !important; }
   body.fv #flight:not(.more):not(.pick) #flLegs, body.fv #flight:not(.more) #flManual { display: none !important; }
   body:not(.fv) #flMore { display: none; } #flMore { margin-left: auto; }
-  body.fv #flAct { position: sticky; bottom: -10px; margin: 8px -14px -10px; padding: 8px 14px 10px; background: var(--panel); border-radius: 0 0 12px 12px; z-index: 1; }
+  body.fv #flAct { position: sticky; bottom: -10px; margin: 8px -14px -10px; padding: 8px 14px 10px; background: #fff; border-radius: 0 0 12px 12px; z-index: 1; }
+  body.fv #flight.more #flAct { flex-wrap: nowrap; border-top: 1px solid var(--faint); } body.fv #flight.more #flAct button { padding-left: 7px; padding-right: 7px; white-space: nowrap; } /* the row stays one line, and what scrolls under it never shows through */
   #flLegs span.q { color: var(--ink); font-weight: 600; flex-basis: 100%; }
   @media (max-width: 640px) {
     #flight, body.fv #flight { left: 10px; right: 10px; top: auto; bottom: 86px; width: auto; max-height: 30vh; max-height: 30dvh; transform-origin: 50% 100%; }
@@ -4021,7 +4022,7 @@ function drawFlightTimeline() {
   const ph = fvPhaseAt(t); let lab = JR.noTime ? (live ? 'not in the air yet' : t <= S.t0 ? 'at the gate' : t >= S.t1 ? 'preview · lands here' : `preview · ${fmtSpan(t - S.t0)} in${ph ? ' · ' + ph : ''}`) : inside ? (live ? `${ph || 'flight'} · now` : t > S.t0 && t < S.t1 ? `${fmtSpan(t - S.t0)} in${ph ? ' · ' + ph : ''}` : ph || 'gate') : FV.phase === 'glide' ? fmtLocal(t, { month: 'short', day: 'numeric' }) : live ? (t < S.A ? `departs in ${fmtSpan(S.t0 - t)}` : 'landed') : t < S.A ? 'gate' : 'landed'; // gliding in from another day: the date
   g.font = '600 10px ui-sans-serif, system-ui, sans-serif'; const lw = g.measureText(lab).width, lx = clamp(px, lw / 2 + 1, W - lw / 2 - 1);
   g.font = '500 9.5px ui-sans-serif, system-ui, sans-serif'; g.textAlign = 'center';
-  for (const [name, a, b] of S.segs) { const cx = (X(a) + X(b)) / 2, w = g.measureText(name).width; if (X(b) - X(a) < w + 6 || Math.abs(cx - lx) < (w + lw) / 2 + 8 || (fvHover != null && Math.abs(X(fvHover) - cx) < w / 2 + 70)) continue; g.fillStyle = `rgba(${INKRGB},${name === ph ? 0.75 : 0.4})`; g.fillText(name, cx, 9); }
+  for (const [name, a, b] of S.segs) { const cx = (X(a) + X(b)) / 2, w = g.measureText(name).width; if ((name === ph && lab.includes(name)) || X(b) - X(a) < w + 6 || Math.abs(cx - lx) < (w + lw) / 2 + 8 || (fvHover != null && Math.abs(X(fvHover) - cx) < w / 2 + 70)) continue; g.fillStyle = `rgba(${INKRGB},${name === ph ? 0.75 : 0.4})`; g.fillText(name, cx, 9); }
   if (nowMs >= S.A && nowMs <= S.B && !live && !JR.noTime) { const nx = X(nowMs); g.fillStyle = `rgba(${GORGB},.75)`; g.fillRect(nx - 0.5, top - 6, 1, base - top + 6); }
   if (fvHover != null) { const hx = X(fvHover); g.fillStyle = `rgba(${INKRGB},.35)`; g.fillRect(hx - 0.5, top - 6, 1, base - top + 6); }
   const hx = clamp(px, 0.75, W - 0.75), p = inside && t >= S.t0 && t <= S.t1 ? jrAt(t) : null;
