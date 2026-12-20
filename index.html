@@ -963,7 +963,7 @@ const minPlane = () => (XR.on ? 0 : 5 * (camera.top - camera.bottom) / camera.zo
 const DENS = { k: 1, a: 1 };
 function densStep(n, dt) { let k = 1, a = 1;
   if (!XR.on && !cine && !Q.has('og') && n > 300) { const ppu = innerHeight * camera.zoom / (camera.top - camera.bottom), sz = Math.max(planeSize(), minPlane()) * ppu, c = n * 0.4 * sz * sz / (125 * ppu * ppu); // the share of the land the planes would cover
-    if (c > 0.11) { k = Math.max(Math.min(1, 2.5 / sz), Math.sqrt(0.11 / c)); a = clamp(0.11 / (c * k * k), 0.38, 1); } }
+    if (c > 0.11) { k = Math.max(Math.min(1, 2.5 / sz), Math.sqrt(0.11 / c)); a = clamp(0.11 / (c * k * k), 0.3, 1); } }
   const q = dt > 0 ? Math.min(1, dt * 5) : 1; DENS.k += (k - DENS.k) * q; DENS.a += (a - DENS.a) * q; if (Math.abs(DENS.k - k) < 0.003) DENS.k = k; if (Math.abs(DENS.a - a) < 0.003) DENS.a = a;
   const m = PM[0] && PM[0].material; if (m) { const t = DENS.a < 0.995; if (m.transparent !== t) { m.transparent = t; m.depthWrite = !t; m.needsUpdate = true; } m.opacity = t ? DENS.a : 1; } }
 // one plane into the instance buffers: orientation, position, shadow, colour
@@ -2008,7 +2008,7 @@ function tlReadout(T, x) {
     if (FV.on) { if (fvTl()) { const t = fvTAt(e); fvHover = t; fvReadout(t, e.clientX - tl.getBoundingClientRect().left); if (fvDrag) fvScrubTo(t); } return; }
     if (LIVE.on) { const L = liveAt0(e); liveHover = L.t; liveReadout(L, e.clientX - tl.getBoundingClientRect().left); if (liveDrag) { if (L.now - L.t <= 20) histExit(); else if (histIn(L.t)) histSeek(L.t * 1000); } return; } const T = at(e); tlHover = { T }; tlReadout(T, e.clientX - tl.getBoundingClientRect().left);
     if (!scrub) return; scrub.T = T; const now = performance.now(); if (now - scrub.sent > 60) { scrub.sent = now; setClock(net.clock.playing, scrub.T, net.clock.speed, 'scrub'); } });
-  const end = () => { if (tlTouch) { liveHover = null; if (!scrub) tlHover = null; if (liveDrag || fvDrag || scrub) readOff(); } // (a touch that did not drag leaves its readout up for a moment; readOn's timer takes it down)
+  const end = () => { if (tlTouch) { liveHover = null; if (!fvDrag) fvHover = null; if (!scrub) tlHover = null; if (liveDrag || fvDrag || scrub) readOff(); } // (a touch that did not drag leaves its readout up for a moment; readOn's timer takes it down)
     if (liveTap) { const tap = !liveDrag; liveTap = null; if (tap) { const L = liveWin(); if (LIVE.at != null && liveHoverWas != null && liveHoverWas > L.now - 0.05 * (L.w1 - L.w0)) { histExit(); readOff(); } } } // a tap at the live end: back to now
     if (liveDrag) { liveDrag = false; return; } if (fvDrag) { fvDrag = false; if (!JR.live && (JR.noTime || FV.goalNow)) FV.backAt = performance.now() + 2600; if (coarse) { fvHover = null; readOff(); } return; } if (!scrub) return; tourEvent('scrub'); setClock(net.clock.playing, scrub.T, net.clock.speed, 'scrub'); if (MODEL && recAt(scrub.T)) openAt(D.t0 + scrub.T); scrub = null; if (coarse) { tlHover = null; readOff(); } };
   tl.addEventListener('pointerup', end); tl.addEventListener('pointercancel', end);
