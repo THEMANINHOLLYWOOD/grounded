@@ -273,6 +273,16 @@
   body.fv.fvready #views { display: flex; gap: 1px; } body.nolab #flCabin, body.nolab #landK, body.nolab #landList { display: none !important; } #views button { padding: 5px 11px; border-radius: 13px; color: var(--mid); transition: background .2s, color .2s; } #views button.on { background: var(--ink); color: #fff; font-weight: 600; }
   @media (max-width: 640px) { #views { top: 54px; } } @media (pointer: coarse) { #views button { padding: 8px 13px; } }
   body.cine #cursors, body.cine #tip, body.cine #card, body.cine #caption, body.rec #views { display: none !important; } body.cine canvas { cursor: default; }
+  /* inside an airport: the map's own furniture steps back, one small card says what is there */
+  body.apt :is(#bar, #menu, #views, #flight, #card, #caption, #tip, #cursors, #who, #find, #you, #people) { display: none !important; }
+  #aptL { position: fixed; inset: 0; pointer-events: none; z-index: 3; overflow: hidden; display: none; } body.apt #aptL { display: block; }
+  #aptL span { position: absolute; left: 0; top: 0; font: 600 10px/13px ui-sans-serif, system-ui, sans-serif; color: var(--mid); white-space: nowrap; text-shadow: 0 0 3px #fff, 0 0 6px #fff; will-change: transform; }
+  #aptL span.on { color: var(--ink); } #aptL span.rw { color: var(--muted); font-weight: 500; letter-spacing: .04em; }
+  #apt { left: 18px; top: 18px; width: 300px; padding: 13px 16px 12px; box-sizing: border-box; transform-origin: 20% 0; } #apt .flHead { padding-right: 26px; flex-wrap: wrap; row-gap: 2px; }
+  #aptCode { font: 700 20px/1.1 ui-sans-serif, system-ui, sans-serif; letter-spacing: -.01em; } #aptName { font: 500 14px/1.2 ui-sans-serif, system-ui, sans-serif; color: var(--mid); }
+  #aptLine { margin-top: 7px; font-size: 12.5px; line-height: 1.5; color: var(--ink); } #aptLine b { font-weight: 600; } #aptLine i { font-style: normal; color: var(--go); }
+  #aptSay { margin-top: 4px; font-size: 12px; line-height: 1.45; color: var(--mid); transition: opacity .6s ease; } #aptSay:empty { display: none; } #aptSrc { margin-top: 8px; font-size: 10.5px; line-height: 1.4; }
+  .aptGo { margin: 8px 0 0; padding: 5px 11px; border-radius: 12px; background: var(--faint); color: var(--ink); font-size: 11.5px; font-weight: 600; } #flInfo .aptGo { margin: 0 0 0 6px; padding: 2px 8px; font-size: 10.5px; }
   body.cine #flight :is(#flInfo, #flCities, #flSrc, #flNear, #flLegs, #flManual, #flScrubRow, #flAct, #flFacts, #flLog, #plList, #plRole) { display: none !important; } /* in the film the card is a caption: the flight and where it is, nothing else */
   #flInfo { margin-top: 10px; font-size: 11.5px; line-height: 1.5; color: var(--mid); } #flInfo:empty { display: none; } #flInfo .iK { margin: 12px 0 4px; font-size: 9.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); } #flInfo .iK:first-child { margin-top: 0; }
   #flInfo b { color: var(--ink); font-weight: 600; } #flInfo .iPh { display: block; margin: 2px 0 6px; color: var(--muted); font-size: 10px; text-decoration: none; } #flInfo .iPh img { display: block; width: 100%; aspect-ratio: 3 / 2; object-fit: cover; border-radius: 8px; background: var(--faint); margin-bottom: 3px; }
@@ -310,6 +320,7 @@
     #flight, body.fv #flight, #card, #goto, #about, #layers, #hist, #stats { bottom: calc(var(--sb) + 74px); max-height: 30vh; max-height: 30dvh; }
     body:not(.fv) :is(#card, #flight, #goto, #about, #layers, #hist, #stats) { bottom: calc(var(--sb) + 94px); } /* clear of the line of text that sits on the timeline */
     #caption { bottom: calc(var(--sb) + 80px); }
+    #apt { left: max(10px, var(--sl)); right: max(10px, var(--sr)); top: auto; bottom: calc(var(--sb) + 10px); width: auto; transform-origin: 50% 100%; } .aptGo { padding: 9px 14px; border-radius: 16px; } #flInfo .aptGo { padding: 6px 10px; }
     #find { max-height: 30vh; max-height: 30dvh; overflow: auto; overscroll-behavior: contain; }
   }
   @media (pointer: coarse) {
@@ -383,6 +394,8 @@
 <div id="cursors"><canvas id="trails" aria-hidden="true"></canvas><div id="lays" aria-hidden="true"></div><div id="ftags" aria-live="polite"></div><svg id="tows" aria-hidden="true"></svg></div>
 <div id="tour" aria-live="polite"><div id="tourRing"></div><div id="tourShip"></div><div id="tourCard"><p id="tourText"></p><div id="tourFoot"><span id="tourDots"></span><button id="tourSkip">skip</button><button id="tourNext">next</button></div></div></div>
 <div id="caption"></div>
+<div id="aptL" aria-hidden="true"></div>
+<div id="apt" class="panel" role="dialog" aria-label="Airport"><button type="button" class="x" id="aptX" aria-label="Leave the airport"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button><div class="flHead"><span id="aptCode"></span><span id="aptName"></span></div><div id="aptLine"></div><div id="aptSay" aria-live="polite"></div><div id="aptSrc" class="quiet"></div></div>
 <div id="views" role="group" aria-label="View"><button type="button" data-v="map" class="on" aria-pressed="true">map</button><button type="button" data-v="film" aria-pressed="false" title="A film of the flight: the camera cuts between shots">film</button><button type="button" data-v="pov" aria-pressed="false" title="The view from the plane">from the plane</button></div>
 <div id="tip"></div>
 <div id="toast"></div>
@@ -1250,7 +1263,7 @@ function renderCard() {
       cardKey = 'a' + a; listKey = '';
       card.innerHTML = `<button class="x" id="cardX" aria-label="Close">${X_SVG}</button><div class="k">Airport</div><h2>${A[0]}</h2><div class="sub">${esc(A[1])}${A[2] ? ' · ' + esc(A[2]) + ', ' + A[3] : ''}</div>
         <div class="meter"><div class="wax" id="cWax"></div><div id="cMeter"></div></div>
-        <dl><dt id="cLandK"></dt><dd id="cLand"></dd><dt>Inbound right now</dt><dd id="cIn"></dd></dl><div id="cList"></div>`;
+        <dl><dt id="cLandK"></dt><dd id="cLand"></dd><dt>Inbound right now</dt><dd id="cIn"></dd></dl>${APT_ON ? `<button type="button" class="aptGo" data-apt="${esc(A[0])}">go inside</button>` : ''}<div id="cList"></div>`;
     }
     const i = apIndex.get(a); $('cWax').style.height = (6 + 34 * Math.min(1, Math.max(0, cH[i]))).toFixed(1) + 'px';
     const mt = LIVE.on ? `<b>${liveTr ? liveTr[i] : 0}</b> planes low nearby right now` : `Last hour<br><b>${dep}</b> takeoffs · <b>${arr}</b> landings`;
@@ -1417,7 +1430,7 @@ const gl = renderer.domElement;
 // pick up a plane: this runs before the camera controls, and keeps them from panning while you hold it
 gl.addEventListener('pointerdown', (e) => {
   if (!ready || (e.pointerType === 'mouse' && e.button !== 0)) return;
-  if (CINE.on) return; // film: the tap takes the camera back (below), it does not pick a plane
+  if (CINE.on || APT.on) return; // film: the tap takes the camera back (below), it does not pick a plane; inside an airport the map's planes are not there
   const p = pick(e.clientX, e.clientY, true); if (p.kind !== 'f') return;
   e.stopImmediatePropagation(); e.preventDefault(); closePops();
   const lk = LIVE.on ? LIVE.list[p.id] : null;
@@ -1448,13 +1461,14 @@ gl.addEventListener('pointerdown', (e) => { if (CINE.on && !REC.on) { setView('m
 gl.addEventListener('pointerup', (e) => {
   if (!downAt || !D) return; const moved = Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y), dt = performance.now() - downAt.t; downAt = null;
   if (moved > 6 || dt > 500) return;
+  if (APT.on) { aptTap(e.clientX, e.clientY); return; }
   if (overFilm(e.clientX, e.clientY)) { window.open(FILM_URL, '_blank', 'noopener'); fx('press'); return; }
   const p = pick(e.clientX, e.clientY);
   if (p.kind === 'f') { if (LIVE.on) selectLive(LIVE.list[p.id].hex); else selectFlight(p.id, false); fx('open', 'card'); } else if (p.kind === 'a') { selectAirport(p.id); fx('open', 'card'); } else { clearSel(); if (coarse) hzTap(e.clientX, e.clientY); }
 });
-gl.addEventListener('dblclick', (e) => { if (pick(e.clientX, e.clientY).kind) return; wide(); });
+gl.addEventListener('dblclick', (e) => { if (APT.on) { flyTo(APT.M.x, APT.M.z, APT.M.fit(), false, true); return; } if (pick(e.clientX, e.clientY).kind) return; wide(); });
 gl.addEventListener('pointermove', (e) => {
-  if (!D) return; const now = performance.now();
+  if (!D || APT.on) return; const now = performance.now();
   if (coarse || e.buttons || grab) { $('tip').classList.remove('on'); return; } if (now - lastMove < 40) return; lastMove = now;
   const tip = $('tip');
   if (overFilm(e.clientX, e.clientY)) { hoverFlight = -1; tip.innerHTML = 'Burning Studio Productions<em>open ↗</em>'; tip.style.left = e.clientX + 'px'; tip.style.top = e.clientY + 'px'; tip.classList.add('on'); return; }
@@ -1486,7 +1500,8 @@ gl.addEventListener('contextmenu', (e) => e.preventDefault());
 // camera moves
 let fly = null, userTouched = false;
 function userMoved() { userTouched = true; fly = null; }
-function flyTo(x, z, zoom, home) { zoomGoal = null; fly = { t: 0, from: controls.target.clone(), to: new THREE.Vector3(x, 0, z), z0: camera.zoom, z1: zoom, home: home ? { p0: camera.position.clone().sub(controls.target), p1: homeOffset() } : null }; }
+let aptLock = false; // inside an airport only the airport moves the camera
+function flyTo(x, z, zoom, home, apt) { if (aptLock && !apt) return; zoomGoal = null; fly = { t: 0, from: controls.target.clone(), to: new THREE.Vector3(x, 0, z), z0: camera.zoom, z1: zoom, home: home ? { p0: camera.position.clone().sub(controls.target), p1: homeOffset() } : null }; }
 function stepFly(dt) {
   if (!fly) return; fly.t = Math.min(1, fly.t + dt / (1.1 * FV.slow)); /* (FV.slow is 1 except in slowed-down test recordings) */ const e = fly.t * fly.t * (3 - 2 * fly.t);
   const off = fly.home ? fly.home.p0.clone().lerp(fly.home.p1, e).setLength(HOME.dist) : camera.position.clone().sub(controls.target);
@@ -1615,7 +1630,7 @@ addEventListener('keydown', (e) => {
     if (LIVE.at == null) { if (e.key === 'ArrowLeft') { const g = histSegs().pop(); if (g) histSeek(Math.max(g[0], Date.now() / 1000 - 300) * 1000); } return; }
     if (e.key === ' ') { LIVE.hplay = !LIVE.hplay; syncButtons(); } else histSeek(LIVE.at + (e.key === 'ArrowRight' ? 300000 : -300000)); return; }
   if (e.key === ' ') { e.preventDefault(); setPlaying(!net.clock.playing); fx('press'); } else if (e.key === 'ArrowRight') seek(clockT() + 300); else if (e.key === 'ArrowLeft') seek(clockT() - 300);
-  else if (e.key === 'Escape') { if (menuOpen()) setMenu(false); else if (POPS.some(isOpen)) closePops(); else if (FV.on) flClose(); else if (LIVE.at != null) histExit(); else if (selFlight >= 0 || selAirport >= 0) { fx('close', 'card'); clearSel(); } else wide(); }
+  else if (e.key === 'Escape') { if (APT.on) aptLeave(); else if (menuOpen()) setMenu(false); else if (POPS.some(isOpen)) closePops(); else if (FV.on) flClose(); else if (LIVE.at != null) histExit(); else if (selFlight >= 0 || selAirport >= 0) { fx('close', 'card'); clearSel(); } else wide(); }
   else if (e.key === '/') { e.preventDefault(); openPop('find'); }
 });
 
@@ -2098,7 +2113,7 @@ function doAsk(q) {
   if (q.kind === 'flight') { done(); flToggle(true, true); flEl('flCode').value = q.code; flEl('flDate').value = q.date || todayISO(); flOpen(q.code, q.date || todayISO()); return true; }
   if (q.kind === 'route') { askRoute(q); return true; }
   if (q.kind === 'plan') { const l = q.legs && q.legs[0]; if (l && l.o && l.d) askRoute({ al: l.al, o: l.o, d: l.d, date: l.date }); else { done(); flToggle(true); } return true; }
-  if (q.kind === 'airport') { const i = D.airports.findIndex((A) => A && A[0] === q.code); done(); if (i >= 0) { const A = D.airports[i]; selectAirport(i); flyTo(A[4], -A[5], Math.max(camera.zoom, 6)); } else { const a = apByIata(q.code); if (a) { const [x, y] = placeLL(a[4], a[5]); flyTo(x, -y, Math.max(camera.zoom, 5)); } } return true; }
+  if (q.kind === 'airport') { if (APT_ON && /\b(go in|goes in|into|inside|enter|gates?|taxi|ground|runways?)\b/i.test($('q').value)) { done(); aptEnter(q.code); return true; } const i = D.airports.findIndex((A) => A && A[0] === q.code); done(); if (i >= 0) { const A = D.airports[i]; selectAirport(i); flyTo(A[4], -A[5], Math.max(camera.zoom, 6)); } else { const a = apByIata(q.code); if (a) { const [x, y] = placeLL(a[4], a[5]); flyTo(x, -y, Math.max(camera.zoom, 5)); } } return true; }
   if (q.kind === 'event' || q.kind === 'history') { done(); openPop('hist'); if (q.id) evLoad().then(() => histRender(q.id)); return true; }
   if (q.kind === 'stats' || q.kind === 'stat') { done(); openStats(q.id || ''); return true; }
   if (q.kind === 'when') { openAt(q.at); return true; }
@@ -3277,7 +3292,7 @@ function infoRender() {
     if (al) h += `<div class="iK">The airline</div><div><b>${esc(al.name)}</b>${al.founded ? ` · flying since ${esc(al.founded)}` : ''}${al.alliance ? ` · ${esc(al.alliance)}` : ''}</div><div>${al.fleet ? `${Number(al.fleet).toLocaleString()} aircraft${al.as_of ? ` (${esc(al.as_of)})` : ''}` : ''}${al.hubs && al.hubs.length ? `${al.fleet ? ' · ' : ''}hubs ${al.hubs.map(esc).join(', ')}` : ''}</div>`;
     if (A && A.ap && r && r.o.code) { let w = ''; for (const c of [r.o.code, r.d.code]) { const x = A.ap[c]; if (!x) continue; const wx = x.wx, f = (x.faa || []).filter((q) => q.k !== 'closed' || !/NON.?SKED|TRANSIENT|\bGA\b|\bPPR\b|\bEXC\b|\bMIL\b|\bHEL/i.test(q.reason || q.text || '')).map((q) => (q.k === 'closed' ? `The FAA lists ${c} as closed${q.until ? ' until ' + String(q.until).replace(/\.+$/, '') : ''}.` : q.text)).filter(Boolean);
         const line = wx ? [wx.temp_c != null ? `${Math.round(wx.temp_c * 9 / 5 + 32)}°F` : '', wx.wind_kt != null ? (wx.wind_kt < 3 ? 'calm' : `wind ${Math.round(wx.wind_kt)} kt${wx.gust_kt ? `, gusts ${Math.round(wx.gust_kt)}` : ''}`) : '', wx.sky || '', wx.wx || '', wx.vis_sm != null ? `${wx.vis_sm} mi visibility` : ''].filter(Boolean).join(', ') : '';
-        if (line || f.length) w += `<div class="${f.length ? 'iW' : ''}"><b>${esc(c)}</b>${line ? ' ' + esc(line) : ''}${f.length ? ' · ' + f.map(esc).join(' ') : ''}</div>`; }
+        if (line || f.length) w += `<div class="${f.length ? 'iW' : ''}"><b>${esc(c)}</b>${line ? ' ' + esc(line) : ''}${f.length ? ' · ' + f.map(esc).join(' ') : ''}${APT_ON ? `<button type="button" class="aptGo" data-apt="${esc(c)}">go inside</button>` : ''}</div>`; }
       if (w) h += `<div class="iK">The airports now</div>${w}`; }
     if (h) h += `<div class="iFine">Aircraft and position: adsb.fi and adsb.lol (ODbL). Cabins: the airline's own seat maps. Airports: FAA and the National Weather Service. Passenger and crew names are never shown.</div>`;
   }
@@ -4161,6 +4176,56 @@ function autoLive() {
   setLive(true); toast(`<b>${esc(air.map((e) => spacedCode(e.code)).join(', '))}</b> in the air now`);
 }
 
+// ---------- inside one airport (airport.js, loaded only when someone goes in): its real layout as a light wireframe, and the
+// aircraft on and around it now. The layout is fetched once; the aircraft are asked for every five seconds while the page is in view.
+const APT_ON = !NOGL && (LAB || Q.has('apt')); // (behind ?lab until it has been seen drawn on a real phone)
+const APT = { on: false, id: '', M: null, L: null, busy: false, save: null, poll: 0, sayT: 0, pick: null };
+const csSay = (cs) => { const m = /^([A-Z]{3})(\d.*)$/.exec(cs || ''); return m && ICAO_IATA_L[m[1]] ? `${ICAO_IATA_L[m[1]]} ${m[2]}` : cs || ''; };
+const aptMark = () => (JR.on && JR.live && JR.live.hex) || (JR.on ? tailHex() : '') || '';
+async function aptEnter(code) {
+  code = String(code || '').toUpperCase(); if (!APT_ON || APT.busy || XR.on || (APT.on && APT.id === code)) return;
+  APT.busy = true; try { await loadAirports(); } catch { /* said below */ } const a = apByIata(code); if (!a) { APT.busy = false; toast('That airport is not on the map'); return; }
+  toast(`Going into <b>${esc(a[2] || a[1] || code)}</b>`); let m = null, L = null;
+  try { [m, L] = await Promise.all([import('/airport.js'), fetch('/api/airport?id=' + code).then((r) => (r.ok ? r.json() : null))]); } catch { m = null; }
+  APT.busy = false; if (!m || !L || !Array.isArray(L.rw) || !ready) { toast('That airport could not be loaded just now'); return; }
+  if (APT.on) aptLeave(true); if (CINE.on) setView('map'); closePops(); clearSel(); setMenu(false);
+  if (!APT.save) APT.save = { target: controls.target.clone(), zoom: camera.zoom, near: camera.near, far: camera.far, minZoom: controls.minZoom, maxZoom: controls.maxZoom };
+  try { APT.M = m.openAirport({ THREE, camera, placeLL, heroGeometry, L, dpr: renderer.getPixelRatio(), coarse, accent: JR.on ? threadColor(JR.t) : '#ff6b4a', mark: aptMark(), viewW: () => innerWidth, viewH: () => innerHeight, labelEl: $('aptL'), codeOf: csSay,
+    lenOf: (t) => { const k = cabType(t), ty = k && CAB ? CAB.types[k] : null; return ty && ty.length_m ? ty.length_m : 0; }, pad: () => ({ top: innerWidth <= 640 ? 14 : 14, bottom: innerWidth <= 640 ? $('apt').offsetHeight + 26 : 14 }), say: aptSay }); }
+  catch (e) { console.warn('airport', e); APT.M = null; toast('That airport could not be drawn on this device'); aptRestore(); return; }
+  APT.on = true; APT.id = code; APT.L = L; APT.pick = null; document.body.classList.add('apt');
+  const d = camera.position.distanceTo(controls.target); camera.near = Math.max(0.1, d - 4); camera.far = d + 4; camera.updateProjectionMatrix();
+  const z = APT.M.fit(); controls.minZoom = z * 0.2; controls.maxZoom = z * 18; follow = false; FV.follow = false; autoPov = false; aptLock = true; flyTo(APT.M.x, APT.M.z, z, false, true);
+  setText('aptCode', code); setText('aptName', a[2] && a[1] && !a[1].includes(a[2]) ? `${a[2]} · ${a[1]}` : a[1] || a[2] || ''); $('aptSay').textContent = ''; aptLine();
+  const parts = [L.tw.length && 'taxiways', L.ap.length && 'aprons', L.tm.length && 'terminals', L.gt.length && 'gates'].filter(Boolean);
+  $('aptSrc').textContent = L.src === 'ourairports' ? 'Runways from OurAirports. OpenStreetMap has no layout for this airport yet.' : `Runways${parts.length ? ', ' + parts.join(', ') : ''} from OpenStreetMap contributors.`;
+  $('apt').classList.add('on'); aptPoll();
+}
+function aptRestore() { const s = APT.save; APT.save = null; aptLock = false; if (!s) return; camera.near = s.near; camera.far = s.far; controls.minZoom = s.minZoom; controls.maxZoom = s.maxZoom; camera.updateProjectionMatrix(); flyTo(s.target.x, s.target.z, clamp(s.zoom, s.minZoom, s.maxZoom)); }
+function aptLeave(stay) {
+  if (!APT.on) return; APT.on = false; clearTimeout(APT.poll); document.body.classList.remove('apt'); $('apt').classList.remove('on');
+  try { APT.M.dispose(); } catch { /* it is going anyway */ } APT.M = null; APT.id = ''; APT.pick = null; aptLock = false; if (!stay) aptRestore();
+}
+async function aptPoll() {
+  clearTimeout(APT.poll); if (!APT.on) return; const id = APT.id;
+  if (!document.hidden) { const j = await fetch('/api/airport?do=live&id=' + id).then((r) => (r.ok ? r.json() : null)).catch(() => null); if (!APT.on || APT.id !== id) return; if (j) { APT.M.setMark(aptMark()); APT.M.setLive(j); } aptLine(j); }
+  APT.poll = setTimeout(aptPoll, 5000);
+}
+function aptLine(j) {
+  if (!APT.M) return; const c = APT.M.counts(), n = (v, w) => `<b>${v}</b> ${w}`, el = $('aptLine'); let h;
+  if (APT.pick) { const q = APT.pick, a = APT.M.list().find((x) => x.hex === q.hex), d = a ? APT.M.describe(a) : q; h = `<b>${esc(d.name)}</b>${d.type ? ' · ' + esc(typeName(d.type, '')) : ''}${d.reg && d.reg !== d.name ? ' · ' + esc(d.reg) : ''}<br>${esc(d.doing)}`; }
+  else if (j === undefined && !c.ok) h = 'Looking for the aircraft here now.';
+  else if (!c.ok) h = 'No live positions for this airport just now.';
+  else if (!c.air && !c.moving && !c.parked) h = 'No aircraft are reporting here right now. <i>· live</i>';
+  else h = [c.moving ? n(c.moving, 'moving on the ground') : '', c.parked ? n(c.parked, 'stopped') : '', c.air ? n(c.air, 'in the air close by') : ''].filter(Boolean).join(' · ') + ` <i>· live</i>`;
+  if (el.dataset.v !== h) { el.dataset.v = h; el.innerHTML = h; }
+  if (APT.sayT && performance.now() - APT.sayT > 14000) { $('aptSay').style.opacity = '0'; APT.sayT = 0; }
+}
+function aptSay(s) { const el = $('aptSay'); el.textContent = s; el.style.opacity = '1'; APT.sayT = performance.now(); }
+function aptTap(x, y) { if (!APT.M) return; APT.pick = APT.M.pick(x, y); if (!APT.pick) APT.M.clearSel(); aptLine(null); }
+$('aptX').onclick = () => aptLeave();
+document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('[data-apt]'); if (b) { e.preventDefault(); aptEnter(b.dataset.apt); } });
+
 let XRF = null; // the current XRFrame while immersive
 function frame(now, xrFrame) {
   XRF = xrFrame || null;
@@ -4171,6 +4236,7 @@ function frame(now, xrFrame) {
   if (!ready) { renderer.render(scene, XR.on ? xrCam : camera); return; }
   time.playing = net.clock.playing; time.speed = net.clock.speed; time.T = scrub ? scrub.T : FV.on && FV.worldT != null ? FV.worldT : clockT();
   const pf0 = step(dt, now / 1000), pf1 = performance.now();
+  if (APT.on && APT.M) { APT.M.update(now, dt); renderer.render(APT.M.scene, camera); return; } // inside an airport: only the airport is drawn
   if (REC.on) recCamera(now); for (const P of PM) P.visible = !REC.on; if (trails) trails.visible = !REC.on; // the video: only the journey
   renderer.render(scene, XR.on ? xrCam : (CINE.on || REC.on) && !cine && cineFrame(now) ? CINE.cam : camera); takeStill(); if (REC.on && REC.track && REC.track.requestFrame) REC.track.requestFrame();
   perf.upd += pf1 - pf0; perf.ren += performance.now() - pf1; perf.n++; perf.dt += dt;
@@ -4221,7 +4287,7 @@ load().then(() => {
   if (SOLO) net.clock = { playing: !Q.has('paused'), T: START_T, speed: EVT ? 120 : 300, at: sNow(), set: 0 };
   syncButtons(); time.T = clockT(); time.prev = time.T;
   for (let i = 0; i < apList.length; i++) cH[i] = traffic(apList[i], time.T) / TRMAX; // start lit at the right height
-  ready = true; drawTimeline();
+  ready = true; drawTimeline(); if (Q.has('apt')) setTimeout(() => aptEnter(Q.get('apt')), 600);
   { const link = /^\/f\//.test(location.pathname), plan = /^\/t\/[\w-]{16,40}$/.test(location.pathname), trip = link && Q.has('trip');
     autoPov = !NOGL && (link || plan) && !trip && !calmMotion && !['og', 'shot', 'cine', 'paused', 'at', 't', 'replay', 'qa', 'map'].some((k) => Q.has(k));
     if (plan) shReady.then(() => (PLN.boot ? PLN.boot() : false)).catch(() => false).then((ok) => { if (!ok && !LOG.list.length) logLoad().catch(() => {}); }); // a live link: the plan it names, not the flights kept here

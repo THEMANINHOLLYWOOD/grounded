@@ -57,6 +57,9 @@
     },
     "api/info.js": {
       "maxDuration": 60
+    },
+    "api/airport.js": {
+      "maxDuration": 45
     }
   }
 }

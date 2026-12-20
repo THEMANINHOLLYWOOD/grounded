@@ -3,6 +3,7 @@
 //   VRS standing data (routes per callsign)  CC0 1.0  github.com/vradarserver/standing-data, and adsb.lol's per-callsign mirror of it
 //   adsb.fi open data (live aircraft)         personal, non-commercial, credit adsb.fi with a link; 1 request per second
 //   adsb.lol (live aircraft, day-long trace)  ODbL 1.0, credit adsb.lol; 500 requests a day per address without a key
+//   airplanes.live (aircraft at one airport)  non-commercial, one request a second, no key; asked only while someone is inside an airport
 //   adsbdb (aircraft facts)                   aircraft data credited to PlaneBase; its route data is not used (may not be republished)
 //   planespotters.net (one photo)             their photo API terms: see photo() below
 //   FAA NAS Status, aviationweather.gov       US Government works, public domain
@@ -90,6 +91,26 @@ async function lol(path, ms = 4000) { // 500 a day without a key: after a 429, l
   const r = await get('https://api.adsb.lol' + path, ms); if (r.s === 429) lolOff = Date.now() + 10 * MIN; return r;
 }
 const ms = (now) => (typeof now === 'number' && now > 0 ? (now < 1e11 ? now * 1000 : now) : Date.now()); // "now" comes in ms; seconds are read too
+// ---------- the aircraft on and around one airport: asked only while someone is looking at it ----------
+// airplanes.live first (non-commercial, one request a second, its own line here), then adsb.fi, then adsb.lol. One answer serves
+// everyone looking at that airport for four seconds.
+let alNext = 0, alOff = 0;
+async function al(path) {
+  const now = Date.now(), at = Math.max(now, alNext); if (now < alOff || at - now > 4000) return { s: 0, body: null };
+  alNext = at + 1100; if (at > now) await sleep(at - now);
+  const r = await get('https://api.airplanes.live' + path, 4000); if (r.s === 429) alOff = Date.now() + 30000; return r;
+}
+let NEAR = null;
+export function nearField(lat, lon, nm) {
+  NEAR = NEAR || cache(300);
+  return NEAR.keep(`${lat},${lon},${nm}`, async () => {
+    const p = `/${(+lat).toFixed(4)}/${(+lon).toFixed(4)}/${nm}`, ok = (r) => r.s === 200 && r.body && Array.isArray(r.body.ac);
+    let r = await al('/v2/point' + p); if (ok(r)) return { ac: r.body.ac, now: ms(r.body.now), src: 'airplanes.live' };
+    r = await fi(`/v3/lat/${(+lat).toFixed(4)}/lon/${(+lon).toFixed(4)}/dist/${nm}`); if (ok(r)) return { ac: r.body.ac, now: ms(r.body.now), src: 'adsb.fi' };
+    r = await lol('/v2/point' + p); if (ok(r)) return { ac: r.body.ac, now: ms(r.body.now), src: 'adsb.lol' };
+    return { ac: null, now: Date.now(), src: '' };
+  }, (v) => (v.ac ? 4000 : 8000));
+}
 // the aircraft flying under a callsign right now (callsigns come padded with spaces): the one heard most recently
 const pick = (body, cs) => (body && Array.isArray(body.ac) ? body.ac : []).filter((a) => a && String(a.flight || '').trim() === cs).sort((a, b) => (a.lat == null) - (b.lat == null) || (a.seen_pos ?? 1e9) - (b.seen_pos ?? 1e9))[0] || null;
 const LIVE = cache(600), LOLCS = cache(600), HEX = cache(600);
@@ -239,5 +260,5 @@ export const metars = (icaos) => MET.keep(icaos.join(','), async () => {
 }, (v) => (v.ok ? 2 * MIN : 15000));
 
 // for the tests: forget everything, and set the pace of the adsb.fi line
-export const _reset = () => { for (const c of ALL) c.clear(); FAA = null; fiNext = 0; fiOff = 0; lolOff = 0; };
+export const _reset = () => { for (const c of ALL) c.clear(); FAA = null; fiNext = 0; fiOff = 0; lolOff = 0; alNext = 0; alOff = 0; };
 export const _tune = (o = {}) => { if (o.fiGap != null) FI_GAP = o.fiGap; if (o.fiLine != null) FI_LINE = o.fiLine; return { fiGap: FI_GAP, fiLine: FI_LINE }; };
