@@ -9,6 +9,8 @@ november 13 2026. the faa stops every departure in america. this is a shared loo
 - flip to the live sky, whats flying right now
 - every airport glows brighter the more traffic it has
 
+- see your year: `/2026` puts every flight you took on one globe. type them in plain words, paste a page, or drop in boarding passes, pdfs, emails, calendars or a flight app's csv. it is read on your device
+
 ## run it
 
-`npm i` then `vercel dev`. flight data lives in the json and bin.gz files at the root
+`npm i` then `vercel dev`, or `node tools/dev.mjs` without the vercel cli. flight data lives in the json and bin.gz files at the root

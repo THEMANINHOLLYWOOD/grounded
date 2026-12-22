@@ -38,6 +38,14 @@
       "destination": "/api/flight?code=:code"
     },
     {
+      "source": "/2026",
+      "destination": "/year.html"
+    },
+    {
+      "source": "/y/:token",
+      "destination": "/api/year?t=:token"
+    },
+    {
       "source": "/t/:token",
       "destination": "/api/plan?page=:token"
     }
@@ -51,6 +59,10 @@
     },
     "api/plan.js": {
       "includeFiles": "index.html"
+    },
+    "api/year.js": {
+      "includeFiles": "year.html",
+      "maxDuration": 20
     },
     "api/alerts.js": {
       "maxDuration": 60

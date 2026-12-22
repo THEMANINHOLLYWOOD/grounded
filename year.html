@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<base href="/">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Your grounded 2026</title>
+<meta name="description" content="Every flight you took in 2026 on one globe. Type them in plain words or drop in your boarding passes. Read on your device.">
+<link rel="icon" href="/icon-192.png"><link rel="apple-touch-icon" href="/icon-180.png">
+<meta name="theme-color" content="#ffffff"><meta name="apple-mobile-web-app-title" content="Grounded">
+<meta property="og:title" content="Your grounded 2026">
+<meta property="og:description" content="Every flight you took in 2026 on one globe. Type them in plain words or drop in your boarding passes.">
+<meta property="og:image" content="https://grounded.inchipala.com/api/year?img=">
+<meta property="og:url" content="https://grounded.inchipala.com/2026">
+<meta property="og:type" content="website"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" as="fetch" crossorigin="anonymous" href="/world.json"><link rel="modulepreload" href="/globe.js"><link rel="modulepreload" href="/year.js">
+<style>
+  :root { --ink: #16191d; --mid: rgba(22,25,29,.68); --muted: rgba(22,25,29,.56); --faint: rgba(22,25,29,.065); --line: rgba(22,25,29,.13); --stop: #c93d21; --c: #ff6b4a; --panel: rgba(255,255,255,.96); --shadow: 0 1px 2px rgba(20,24,30,.06), 0 10px 34px rgba(20,24,30,.11);
+    --st: max(14px, env(safe-area-inset-top, 0px)); --sb: max(14px, env(safe-area-inset-bottom, 0px)); --sl: max(14px, env(safe-area-inset-left, 0px)); --sr: max(14px, env(safe-area-inset-right, 0px)); --spring: cubic-bezier(.2,.8,.2,1); --kb: 0px; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; background: #fff; color: var(--ink); font: 400 15px/1.45 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%; }
+  button { all: unset; box-sizing: border-box; cursor: pointer; font: inherit; color: inherit; touch-action: manipulation; user-select: none; -webkit-user-select: none; } [hidden] { display: none !important; }
+  button:focus-visible, a:focus-visible, .box:focus-within { outline: 2px solid var(--ink); outline-offset: 2px; } .box:focus-within { outline-width: 1.5px; outline-offset: 0; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  #home { position: fixed; z-index: 5; right: var(--sr); top: calc(var(--st) - 6px); display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px; color: var(--muted); font-size: 13px; text-decoration: none; transition: opacity .3s; }
+  #title { position: fixed; z-index: 2; left: 24px; right: 24px; top: calc(var(--st) + 44px); pointer-events: none; transition: opacity .4s ease, transform .6s var(--spring); }
+  h1 { margin: 0; font-weight: 200; font-size: clamp(34px, 11vw, 48px); line-height: 1.04; letter-spacing: -.025em; } #title p { margin: 10px 0 0; max-width: 19em; color: var(--mid); font-size: 15px; text-wrap: balance; }
+  /* one sheet at the bottom, where a thumb is. It rises with the keyboard */
+  .low { position: fixed; z-index: 4; left: var(--sl); right: var(--sr); bottom: calc(var(--sb) + var(--kb)); max-width: 440px; margin: 0 auto; transition: opacity .28s ease, transform .55s var(--spring), bottom .22s ease, visibility 0s; }
+  .low.off { opacity: 0; transform: translateY(26px); pointer-events: none; visibility: hidden; transition: opacity .2s ease, transform .4s ease, visibility 0s .4s; } #title.off { opacity: 0; transform: translateY(-12px); }
+  .card { background: var(--panel); border-radius: 24px; box-shadow: var(--shadow); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+  #add { display: flex; flex-direction: column; max-height: calc(100dvh - var(--st) - var(--sb) - var(--kb) - 20px); padding: 8px; }
+  #list { list-style: none; margin: 0 0 6px; padding: 0 6px; overflow-y: auto; overscroll-behavior: contain; min-height: 0; max-height: 42dvh; } #list:empty { display: none; }
+  #list li + li { border-top: 1px solid var(--faint); }
+  .row { display: grid; grid-template-columns: 58px minmax(0, 1fr) auto; align-items: center; gap: 8px; width: 100%; min-height: 50px; padding: 5px 4px 5px 6px; } .row time { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+  .row b { display: block; font-weight: 600; letter-spacing: .01em; } .row small { display: block; color: var(--muted); font-size: 12.5px; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .row em { font-style: normal; color: var(--stop); font-size: 13px; } .row i { width: 7px; height: 7px; margin-right: 8px; border-right: 1.5px solid var(--muted); border-bottom: 1.5px solid var(--muted); transform: rotate(45deg); transition: transform .25s; } li.open .row i { transform: rotate(-135deg); }
+  .edit { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; padding: 2px 6px 14px; } .edit label { min-width: 0; color: var(--muted); font-size: 12px; } .edit .wide { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; }
+  .edit input { display: block; width: 100%; min-width: 0; height: 40px; padding: 0; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; color: var(--ink); font: 500 16px/1.2 ui-sans-serif, system-ui, sans-serif; outline: none; -webkit-appearance: none; appearance: none; } .edit input:focus { border-color: var(--ink); } .edit input.bad { border-color: var(--stop); }
+  .pill { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 0 16px; border-radius: 22px; background: var(--faint); font-weight: 500; font-size: 14px; white-space: nowrap; transition: transform .2s var(--spring), background .15s; } .pill:active { transform: scale(.96); } .pill.dark { background: var(--ink); color: #fff; font-weight: 600; } .pill.plain { background: none; } .pill[disabled] { opacity: .45; pointer-events: none; }
+  .box { display: flex; align-items: flex-end; gap: 6px; padding: 4px 4px 4px 14px; border-radius: 18px; background: var(--faint); } #say { flex: 1; min-width: 0; height: 44px; max-height: 26dvh; padding: 11px 0; border: 0; background: none; resize: none; outline: none; color: var(--ink); font: 400 16px/22px ui-sans-serif, system-ui, sans-serif; } #say::placeholder { color: var(--muted); }
+  #go { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--ink); color: #fff; transition: opacity .2s, transform .25s var(--spring); } #go[disabled] { opacity: .22; pointer-events: none; } #go:active { transform: scale(.92); }
+  .acts { display: flex; gap: 6px; margin-top: 8px; } .acts .pill { flex: 1 1 auto; padding: 0 8px; min-width: 0; } #note { padding: 8px 10px 2px; color: var(--mid); font-size: 13px; } #note:empty { display: none; }
+  #fine { margin: 8px 10px 4px; color: var(--muted); font-size: 12px; line-height: 1.4; } #fine button { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line); color: var(--mid); padding: 6px 0; }
+  #make { margin-top: 8px; min-height: 50px; border-radius: 25px; width: 100%; font-size: 15.5px; }
+  #bar { display: flex; gap: 6px; padding: 6px; border-radius: 30px; } #bar .pill { flex: 1 1 0; min-height: 48px; border-radius: 24px; padding: 0 10px; }
+  .scrim { position: fixed; inset: 0; z-index: 6; background: rgba(255,255,255,.55); transition: opacity .3s, visibility 0s; } .scrim.off { opacity: 0; visibility: hidden; transition: opacity .25s, visibility 0s .25s; }
+  .sheet { z-index: 7; padding: 18px 18px 14px; max-height: calc(100dvh - var(--st) - var(--sb) - 10px); overflow-y: auto; overscroll-behavior: contain; } .sheet h2 { margin: 0 44px 4px 0; font-weight: 600; font-size: 18px; letter-spacing: -.01em; } .sheet > p { margin: 0 0 8px; color: var(--mid); font-size: 14px; }
+  .x { position: absolute; right: 8px; top: 8px; width: 44px; height: 44px; display: grid; place-items: center; color: var(--muted); }
+  #from dl { margin: 6px 0 0; } #from dt { padding-top: 12px; border-top: 1px solid var(--faint); font-weight: 600; font-size: 14.5px; } #from dd { margin: 2px 0 12px; color: var(--mid); font-size: 13.5px; line-height: 1.45; } #from .acts { position: sticky; bottom: -14px; margin: 0 -18px -14px; padding: 10px 18px 14px; background: #fff; }
+  #pic { display: block; height: min(46dvh, 400px); aspect-ratio: 9 / 16; margin: 10px auto 14px; border-radius: 16px; box-shadow: 0 0 0 1px var(--faint), 0 8px 26px rgba(20,24,30,.1); background: #fff; } #share .acts { flex-wrap: wrap; } #share .wide { flex-basis: 100%; }
+  #drop { position: fixed; inset: 12px; z-index: 9; display: grid; place-items: center; border-radius: 24px; border: 1.5px dashed var(--line); background: rgba(255,255,255,.86); font-weight: 300; font-size: 24px; opacity: 0; pointer-events: none; transition: opacity .18s; } #drop.on { opacity: 1; }
+  @media (max-height: 600px) { #title { top: calc(var(--st) + 24px); } h1 { font-size: 30px; } #title p { margin-top: 6px; font-size: 14px; } }
+  @media (max-width: 359px) { .acts { gap: 4px; } .acts .pill { font-size: 13px; padding: 0 6px; } h1 { font-size: 28px; } #title { top: calc(var(--st) + 34px); } }
+  body.typing #title p { display: none; }
+  @media (max-height: 480px) { body.typing #title { opacity: 0; } }
+  @media (min-width: 700px) { #title { left: 0; right: 0; text-align: center; } #title p { margin-left: auto; margin-right: auto; } }
+  @media (prefers-reduced-motion: reduce) { * { transition-duration: .01s !important; } }
+</style>
+</head>
+<body>
+<canvas id="cv" aria-hidden="true"></canvas>
+<a id="home" href="/">live map</a>
+<header id="title"><h1>Your grounded 2026</h1><p>Every flight you took this year, on one globe.</p></header>
+<div id="tell" class="sr" aria-live="polite"></div>
+
+<section id="add" class="low card" aria-label="Your flights">
+  <ul id="list" aria-label="Flights so far"></ul>
+  <form id="form" class="box"><textarea id="say" rows="1" aria-label="Where you flew, in your own words" placeholder="SF to Tokyo in March" enterkeyhint="send" autocomplete="off" spellcheck="false"></textarea><button id="go" type="submit" aria-label="Add these flights" disabled><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14.5v-11M4.2 8.2L9 3.4l4.8 4.8"/></svg></button></form>
+  <div id="note" role="status"></div>
+  <div class="acts"><button type="button" class="pill" id="files">Photos or files</button><button type="button" class="pill" id="paste">Paste</button><button type="button" class="pill" id="apps">From an app</button></div>
+  <input id="file" type="file" multiple hidden accept="image/*,.heic,.heif,application/pdf,.pdf,text/plain,.txt,.eml,.mbox,.ics,.csv,.pkpass">
+  <p id="fine">Files are read on your device, never uploaded. <button type="button" id="demo">See an example</button><button type="button" id="mine" hidden></button></p>
+  <button type="button" id="make" class="pill dark" hidden>Play my 2026</button>
+</section>
+
+<nav id="bar" class="low card off" aria-label="Your year"><button class="pill plain" id="edit">Edit</button><button class="pill plain" id="again">Replay</button><button class="pill dark" id="shareBtn">Share</button></nav>
+
+<div id="scrim" class="scrim off"></div>
+<section id="from" class="low card sheet off" role="dialog" aria-modal="true" aria-label="Bring flights from an app"><button class="x" data-x aria-label="Close"><svg width="13" height="13" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg></button>
+  <h2>Bring a whole year at once</h2><p>Copy or export it there, then paste or choose it here.</p>
+  <dl><dt>United and other airlines</dt><dd>Open your past trips or mileage activity, select the page, copy it and paste it here. Airlines don't let other sites sign in for you.</dd>
+    <dt>Boarding passes</dt><dd>Choose all the screenshots, PDFs or Wallet pass files together. The barcode is enough.</dd>
+    <dt>Email</dt><dd>Paste the confirmation, or choose it saved as a PDF, .eml or a whole .mbox.</dd>
+    <dt>Flighty or myFlightradar24</dt><dd>Export your flights from the app's settings and choose the CSV file.</dd>
+    <dt>TripIt or a calendar</dt><dd>Export the calendar and choose the .ics file.</dd></dl>
+  <div class="acts"><button type="button" class="pill" id="paste2">Paste</button><button type="button" class="pill dark" id="files2">Choose files</button></div></section>
+<section id="share" class="low card sheet off" role="dialog" aria-modal="true" aria-label="Share your year"><button class="x" data-x aria-label="Close"><svg width="13" height="13" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg></button>
+  <h2>Share your 2026</h2><img id="pic" alt="Your year as a picture"><div class="acts"><button type="button" class="pill dark wide" id="shLink">Share link</button><button type="button" class="pill" id="shPic">Picture</button><button type="button" class="pill" id="shVid">Video</button></div>
+  <p id="shNote" style="margin:10px 2px 0;color:var(--muted);font-size:12.5px">The link shows routes, months and airlines. No exact dates, flight numbers or names.</p></section>
+<div id="drop" aria-hidden="true">Drop your flights here</div>
+<script type="module" src="/year.js"></script>
+</body>
+</html>
