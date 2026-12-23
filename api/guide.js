@@ -3,7 +3,7 @@
 // OpenStreetMap (ODbL), which has no ratings, so they come with the complete entries first and are never called the best.
 // Nothing about the person asking is used or kept: only the city's name reaches Wikivoyage, only its middle OpenStreetMap.
 import { kv, kvOn } from './_kv.js';
-const UA = { 'user-agent': 'grounded-viewer (non-commercial; grounded.inchipala.com)' }, WV = 'https://en.wikivoyage.org/w/api.php?';
+const UA = { 'user-agent': 'grounded-viewer (non-commercial)' }, WV = 'https://en.wikivoyage.org/w/api.php?';
 const gcKm = (a, b, c, d) => { const R = Math.PI / 180, h = Math.sin((c - a) * R / 2) ** 2 + Math.cos(a * R) * Math.cos(c * R) * Math.sin((d - b) * R / 2) ** 2; return 12742 * Math.asin(Math.min(1, Math.sqrt(h))); };
 let calm = 0; // Wikivoyage asked for quiet until then
 async function wv(q) { if (Date.now() < calm) throw new Error('the guide is busy'); const r = await fetch(WV + new URLSearchParams({ format: 'json', formatversion: '2', redirects: '1', ...q }), { headers: UA, signal: AbortSignal.timeout(9000) }); if (r.status === 429 || r.status === 503) { calm = Date.now() + Math.min(300, Math.max(5, +r.headers.get('retry-after') || 30)) * 1000; throw new Error('the guide is busy'); } if (!r.ok) throw new Error(r.status + ' from wikivoyage'); return r.json(); }

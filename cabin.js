@@ -9,6 +9,7 @@
 // three.js is only imported inside openCabin (by its bare name, through the page's import map), so that node can
 // import this file for the test without resolving 'three'.
 
+import { studio, balance, seatCloth, paper, dress, Finish } from './render.js';
 const IN = 0.0254, GAP = 1.2, D = 0.59, TAU = Math.PI * 2;
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t, sstep = t => (t = clamp(t, 0, 1), t * t * (3 - 2 * t));
 const mix = (p, q, t) => [lerp(p[0], q[0], t), lerp(p[1], q[1], t), lerp(p[2], q[2], t)];
@@ -233,22 +234,22 @@ const back = t => 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2;   // 0 -> 1 with 
 // ───────────────────────────────────────── the scene (needs THREE, no DOM, no renderer)
 export function buildCabinScene(THREE, L, occ, opts = {}) {
   const S = shape(L), T = track(L), col = h => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; }, P = Object.fromEntries(Object.entries(PAL).map(([k, v]) => [k, col(v)]));
-  const geo = g => { const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.Float32BufferAttribute(g.p, 3)); b.setAttribute('color', new THREE.Float32BufferAttribute(g.c, 3)); b.setIndex(g.p.length / 3 > 65535 ? new THREE.Uint32BufferAttribute(g.ix, 1) : new THREE.Uint16BufferAttribute(g.ix, 1)); b.computeVertexNormals(); return b; };
+  const geo = g => { const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.Float32BufferAttribute(g.p, 3)); b.setAttribute('color', new THREE.Float32BufferAttribute(g.c, 3)); b.setIndex(g.p.length / 3 > 65535 ? new THREE.Uint32BufferAttribute(g.ix, 1) : new THREE.Uint16BufferAttribute(g.ix, 1)); b.computeVertexNormals(); return b.index && opts.dress ? opts.dress(b) : b; };
   const group = new THREE.Group(), n = L.seats.length, cap = Math.max(1, n), h = hash(String(opts.seed ?? 'cabin')), own = [];
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), pos = new THREE.Vector3(), sc = new THREE.Vector3(), cc = new THREE.Color();
   const inst = (g, mat, count) => { const m = new THREE.InstancedMesh(geo(g), mat, Math.max(1, count)); m.count = 0; m.frustumCulled = false; m.visible = false; own.push(m); group.add(m); return m; };
   const put = (m, i, x, y, z, sx, sy, sz, c) => { m.setMatrixAt(i, m4.compose(pos.set(x, y, z), q, sc.set(sx, sy, sz))); if (c) m.setColorAt(i, c); };
   const done = (m, count) => { m.count = count; m.visible = count > 0; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; };
 
-  const roomMesh = new THREE.Mesh(geo(roomGeo(L, S, T, P)), new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })); own.push(roomMesh); group.add(roomMesh);
-  const lit = new THREE.MeshLambertMaterial({ vertexColors: true });
+  const roomMesh = new THREE.Mesh(geo(roomGeo(L, S, T, P)), opts.panel ? opts.panel({ vertexColors: true, side: THREE.DoubleSide }) : new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })); own.push(roomMesh); group.add(roomMesh);
+  const lit = opts.cloth ? opts.cloth({ vertexColors: true }) : new THREE.MeshLambertMaterial({ vertexColors: true });
   // seats, and the shells of lie-flat suites
   const seatMesh = inst(seatGeo(), lit, n), podMesh = inst(podGeo(), lit, L.seats.filter(s => L.cabins[s.cabin].cls === 'suite').length);
   const cs = new THREE.Color(PAL.seat), cp = new THREE.Color(PAL.seatP), cpod = new THREE.Color(PAL.pod); let np = 0;
   L.seats.forEach((s, i) => { const c = L.cabins[s.cabin]; put(seatMesh, i, s.x, 0, s.z, s.w, 1, c.zs, c.premium ? cp : cs); if (c.cls === 'suite') put(podMesh, np++, s.x, 0, s.z, s.slot, 1, c.zs, cpod); });
   done(seatMesh, n); done(podMesh, np);
   // people: bodies in a few muted colours, heads in one warm grey. Only the taken seats are drawn (count = people on board).
-  const peopleMesh = inst(bodyGeo(), lit, n), headMesh = inst(headGeo(), new THREE.MeshLambertMaterial({ color: PAL.head }), n);
+  const peopleMesh = inst(bodyGeo(), lit, n), headMesh = inst(headGeo(), opts.cloth ? opts.cloth({ color: PAL.head }) : new THREE.MeshLambertMaterial({ color: PAL.head }), n);
   const cur = new Float32Array(n), tgt = new Uint8Array(n), wait = new Float32Array(n), tones = CLOTHES.map(c => new THREE.Color(c)); let busy = false, clock = 0;
   const people = () => { let j = 0;
     for (let i = 0; i < n; i++) { if (cur[i] <= .001) continue; const s = L.seats[i], k = back(cur[i]) * (.94 + .12 * rnd(h, i + 4001)), zs = L.cabins[s.cabin].zs;
@@ -337,8 +338,11 @@ export async function openCabin(opts = {}) {
   try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' }); } catch (e) { bail(e); }
   renderer.setClearColor(0xf4f3ef, 1); renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, coarse ? 1.75 : 2));
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(64, 1, .05, 140); scene.fog = new THREE.Fog(0xf4f3ef, 7, 52); cam.rotation.order = 'YXZ';
-  // light for the seats and the people (the room itself is unlit): up-facing surfaces come out at their own colour, fronts a little darker, sides darker still
-  const sun = new THREE.DirectionalLight(0xffffff, .75); sun.position.set(.35, 1, -.55); scene.add(new THREE.HemisphereLight(0xffffff, 0xdcd8cf, 2.55), sun);
+  // the cabin's own light: an HDR environment of soft walls and long ceiling strips, measured so that a surface facing up keeps its own colour
+  const env = studio(THREE, renderer, 'cabin'), SUN = new THREE.Vector3(.35, 1, -.55), bal = balance(THREE, renderer, env, SUN, .16), sun = new THREE.DirectionalLight(0xffffff, bal.sun); bal.done(); sun.position.copy(SUN); scene.add(sun); scene.environment = env; scene.environmentIntensity = bal.env;
+  const cloth = seatCloth(THREE), plain = paper(THREE), fin = new Finish(THREE, renderer, { level: coarse ? 2 : 3 }); fin.haze = 0; fin.blur = 0;
+  const finish = { dress: b => dress(THREE, b, 3, true), cloth: o => new THREE.MeshStandardMaterial({ roughness: .9, metalness: 0, normalMap: cloth[0], roughnessMap: cloth[1], normalScale: new THREE.Vector2(.5, .5), ...o }), panel: o => new THREE.MeshStandardMaterial({ roughness: .62, metalness: 0, normalMap: plain[0], normalScale: new THREE.Vector2(.15, .15), ...o }) };
+  const paintIt = dt => fin.render(scene, cam, { focus: 3, sun: SUN, dt });
 
   // ── state
   let L, built, occ, taken = 0, open = true, raf = 0, last = 0, dirty = 4, mapW = 1;
@@ -352,7 +356,7 @@ export async function openCabin(opts = {}) {
     const frac = keep && L ? clamp(z / L.length, 0, 1) : null;
     if (built) { scene.remove(built.group); built.dispose(); }
     L = layoutCabin(opts.config, opts.type); occ = fillSeats(L.total, opts.loadPct, seed(), L);
-    built = buildCabinScene(THREE, L, occ, { seed: seed() }); scene.add(built.group);
+    built = buildCabinScene(THREE, L, occ, { seed: seed(), ...finish }); scene.add(built.group);
     zMin = L.ends[0] + .7; zMax = L.ends[1] - .7; aisleT = Math.min(aisleT, built.aisleCount - 1); aisleBtn.hidden = built.aisleCount < 2;
     const segs = $('.cb-segs'); segs.textContent = ''; for (const c of L.cabins) { const i = document.createElement('i'); i.style.flexGrow = String(Math.max(.5, c.z1 - c.z0)); if (c.premium) i.className = 'cb-p'; i.title = `${c.name} · ${c.seats} seats`; segs.appendChild(i); }
     if (!L.cabins.length) segs.appendChild(document.createElement('i'));
@@ -370,7 +374,7 @@ export async function openCabin(opts = {}) {
   function fit() {
     const w = root.clientWidth || window.innerWidth, h = root.clientHeight || window.innerHeight;
     if (w !== size[0] || h !== size[1]) {   // resizing clears the canvas, so only when the size really changed, and draw again at once
-      size = [w, h]; renderer.setSize(w, h, false); cam.aspect = w / h; cam.fov = h > w ? 72 : 64; cam.updateProjectionMatrix(); if (shown[0] === shown[0]) renderer.render(scene, cam);
+      size = [w, h]; renderer.setSize(w, h, false); cam.aspect = w / h; cam.fov = h > w ? 72 : 64; cam.updateProjectionMatrix(); if (shown[0] === shown[0]) paintIt(0);
     }
     mapW = map.clientWidth || 1; root.style.setProperty('--cb-ch', card.offsetHeight + 'px'); shown[0] = NaN; dirty = 4;
   }
@@ -396,9 +400,9 @@ export async function openCabin(opts = {}) {
     while (i < R.length - 1 && Math.abs(R[i + 1].z - z) < Math.abs(R[i].z - z)) i++; while (i > 0 && Math.abs(R[i - 1].z - z) < Math.abs(R[i].z - z)) i--;
     if (i !== rowI) { rowI = i; built.setRow(R.length ? i : -1); const r = R[i], t = r ? `Row ${r.n} · ${L.cabins[r.cabin].name}` : 'Empty cabin'; if (t !== rowTxt) rowEl.textContent = rowTxt = t; }
     const moved = Math.abs(x - shown[0]) + Math.abs(z - shown[1]) + Math.abs(yaw + look - shown[2]) + Math.abs(pitch - shown[3]) > 1e-5;
-    if (built.tick(dt) || moved) dirty = Math.max(dirty, 1);
+    if (built.tick(dt) || moved) dirty = Math.max(dirty, 12);   // (a dozen more frames once it stops: the edges settle)
     if (dirty > 0) {   // draw only when something changed
-      dirty--; shown = [x, z, yaw + look, pitch]; renderer.render(scene, cam);
+      dirty--; shown = [x, z, yaw + look, pitch]; paintIt(dt);
       const f = clamp(z / L.length, 0, 1); dot.style.transform = `translateX(${(f * mapW).toFixed(1)}px)`; map.setAttribute('aria-valuenow', String(Math.round(f * 100)));
     }
   }
@@ -437,7 +441,7 @@ export async function openCabin(opts = {}) {
   // ── the handle
   function close(now) {
     if (!open) return; open = false; root.classList.remove('cb-on'); root.classList.add('cb-out'); for (const off of on) off(); on.length = 0; keys.clear(); held();
-    const end = () => { cancelAnimationFrame(raf); built.dispose(); renderer.dispose(); try { renderer.forceContextLoss(); } catch {} root.remove(); document.body.classList.remove('cabin-open');
+    const end = () => { cancelAnimationFrame(raf); built.dispose(); fin.free(); env.dispose(); for (const t of [...cloth, ...plain]) t.dispose(); renderer.dispose(); try { renderer.forceContextLoss(); } catch {} root.remove(); document.body.classList.remove('cabin-open');
       if (window.__cabin === dbg) delete window.__cabin; if (live === api) live = null; try { focusBack && focusBack.focus && focusBack.focus({ preventScroll: true }); } catch {} if (typeof opts.onClose === 'function') opts.onClose(); };
     if (now === true) end(); else setTimeout(end, calm ? 40 : 300);
   }

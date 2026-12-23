@@ -6,7 +6,7 @@
 //   k=turb    turbulence: the forecast areas (G-AIRMET Tango, 0 to 12 hours), warnings (SIGMET), and what pilots just reported (PIREP)
 import { File } from 'jsfive';
 import { kv, kvOn } from './_kv.js';
-const UA = { 'user-agent': 'grounded-viewer (non-commercial; grounded.inchipala.com)' };
+const UA = { 'user-agent': 'grounded-viewer (non-commercial)' };
 async function get(url, as = 'json', ms = 14000) {
   const r = await fetch(url, { headers: UA, signal: AbortSignal.timeout(ms) }); if (!r.ok) throw new Error(`${r.status} from ${new URL(url).host}`);
   if (as === 'json') { const t = await r.text(); return t.trim() ? JSON.parse(t) : []; }

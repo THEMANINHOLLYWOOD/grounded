@@ -8,7 +8,7 @@ const LEN = { A388: 73, B748: 76, B744: 71, B77W: 74, B77L: 64, B772: 64, B789: 
   A321: 44, A21N: 44, A320: 38, A20N: 38, A319: 34, A19N: 34, B739: 42, B39M: 42, B738: 40, B38M: 40, B737: 34, B37M: 36, BCS3: 39, BCS1: 35, E190: 36, E195: 39, E75L: 32, E75S: 32, E170: 30, CRJ9: 36, CRJ7: 32, CRJ2: 27, E145: 30, AT76: 27, AT72: 27, DH8D: 33, MD11: 61, DC10: 55, A306: 54, B712: 38 };
 
 export function openAirport(o) {
-  const T = o.THREE, L = o.L, cam = o.camera, scene = new T.Scene(), root = new T.Group(); scene.add(root);
+  const T = o.THREE, L = o.L, cam = o.camera, scene = new T.Scene(), root = new T.Group(); scene.add(root); if (o.light) o.light(scene);
   // metres (x east, y north) to the map's own units, from the map's projection at this spot
   const O = o.placeLL(L.lat, L.lon), E = o.placeLL(L.lat, L.lon + 1000 / L.mlon), N = o.placeLL(L.lat + 1000 / L.mlat, L.lon);
   const ex = (E[0] - O[0]) / 1000, ey = (E[1] - O[1]) / 1000, nx = (N[0] - O[0]) / 1000, ny = (N[1] - O[1]) / 1000, U = Math.hypot(ex, ey);
@@ -55,7 +55,7 @@ export function openAirport(o) {
 
   // ---- the aircraft ----
   const CAP = 400, planeG = o.heroGeometry();
-  const planes = put(new T.InstancedMesh(planeG, new T.MeshBasicMaterial({ color: 0xffffff, vertexColors: true }), CAP), 12);
+  const planes = put(new T.InstancedMesh(planeG, o.paint ? o.paint() : new T.MeshBasicMaterial({ color: 0xffffff, vertexColors: true }), CAP), 12); if (o.track) o.track(planes);
   planes.instanceColor = new T.InstancedBufferAttribute(new Float32Array(CAP * 3), 3); planes.count = 0;
   const shadows = put(new T.InstancedMesh(new T.CircleGeometry(0.5, 20).rotateX(-Math.PI / 2), flatMat(INK, 0.1), CAP), 10); shadows.count = 0;
   const cars = put(new T.Points(geo(new Array(64 * 3).fill(0)), new T.PointsMaterial({ color: INK, size: 2.5 * (o.dpr || 1), sizeAttenuation: false, transparent: true, opacity: 0.55, depthTest: false, depthWrite: false })), 9); cars.geometry.setDrawRange(0, 0);

@@ -445,6 +445,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { studio, balance, paper, skin, dress, Finish } from './render.js';
 import { makeReader, AIRLINE_NAME } from './read.js';
 import { apZone, offMin, REC_DAY, leftOn } from './tz.js';
 
@@ -497,7 +498,7 @@ function unplaceXY(x, y) {
 // which part of the country a point is over: 'ak', 'hi' or '' (the lower 48 and everything else)
 function regionOfLL(lat, lon) { if (lat > 17.5 && lat < 24 && lon > -162 && lon < -153.5) return 'hi'; if ((lat > 54 && lon < -129.4) || (lat > 50.5 && (lon < -141 || lon > 170))) return 'ak'; return ''; }
 
-// ---------- renderer / camera: one pass straight to the screen, no post-processing and no shadow maps ----------
+// ---------- renderer / camera. How a frame is lit and finished is in render.js ----------
 let NOGL = false;
 const renderer = (() => { try { return new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' }); } catch (e) { NOGL = true; console.warn('no WebGL', e);
   const cv = document.createElement('canvas'), nop = () => {}, xr = new Proxy({ enabled: false, isPresenting: false }, { get: (t, k) => (k in t ? t[k] : nop), set: (t, k, v) => { t[k] = v; return true; } });
@@ -537,9 +538,31 @@ function resize() {
 let tlDirty = true;
 addEventListener('resize', resize);
 
-// ---------- light: only the film house and the cargo jets are lit; the land and the candles shade themselves ----------
-scene.add(new THREE.HemisphereLight(0xffffff, 0xe7e3db, 2.6));
-const sun = new THREE.DirectionalLight(0xffffff, 1.4); sun.position.set(-14, 30, 18); scene.add(sun);
+// ---------- light: one studio for everything solid (render.js): an HDR environment for the soft light and the reflections, and a sun
+// that casts shadows. Both are measured, so a surface facing up comes out in its own colour and the land stays the land's grey ----------
+const sun = new THREE.DirectionalLight(0xffffff, 1), SUN_AT = new THREE.Vector3(-8, 30, 13); sun.position.copy(SUN_AT); scene.add(sun, sun.target);
+let ENV = null, BAL = null, FIN = null; const TEX = { paper: null, skin: null };
+if (!NOGL) { try {
+  ENV = studio(THREE, renderer); BAL = balance(THREE, renderer, ENV, SUN_AT); scene.environment = ENV; scene.environmentIntensity = BAL.env; sun.intensity = BAL.sun; TEX.paper = paper(THREE); TEX.skin = skin(THREE);
+  FIN = new Finish(THREE, renderer, { level: Q.has('og') || Q.has('shot') || cine ? 0 : Q.has('gfx') ? +Q.get('gfx') : coarse ? 2 : 3 }); if (Q.has('gfx')) FIN.pace.locked = true; if (matchMedia('(prefers-reduced-motion: reduce)').matches) FIN.blur = 0;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; sun.castShadow = FIN.level > 0; const c = sun.shadow; c.mapSize.setScalar(coarse ? 1024 : 2048); c.radius = coarse ? 2.2 : 3.2; c.bias = -0.0006; c.normalBias = 0.004; c.camera.near = 1; c.camera.far = 90;
+} catch (e) { console.warn('light', e); } }
+if (!ENV) { scene.add(new THREE.HemisphereLight(0xffffff, 0xe7e3db, 2.6)); sun.intensity = 1.4; }
+// painted, moulded or cut from paper: the three finishes
+const paint = (o = {}) => new THREE.MeshStandardMaterial({ roughness: 0.42, metalness: 0.08, normalMap: TEX.skin && TEX.skin[0], roughnessMap: TEX.skin && TEX.skin[1], normalScale: new THREE.Vector2(0.5, 0.5), ...o });
+const gloss = (o = {}) => new THREE.MeshPhysicalMaterial({ roughness: 0.38, metalness: 0.05, clearcoat: 0.8, clearcoatRoughness: 0.12, normalMap: TEX.skin && TEX.skin[0], roughnessMap: TEX.skin && TEX.skin[1], normalScale: new THREE.Vector2(0.35, 0.35), ...o });
+const card = (o = {}) => new THREE.MeshStandardMaterial({ roughness: 0.95, metalness: 0, normalMap: TEX.paper && TEX.paper[0], roughnessMap: TEX.paper && TEX.paper[1], normalScale: new THREE.Vector2(0.34, 0.34), ...o });
+const casts = (m, on = true) => { m.castShadow = on; return m; };
+// the sun's shadows cover what is on screen, moved in whole steps of their own pixels so that their edges hold still
+const _st = new THREE.Vector3();
+function aimSun(at, half, k) { if (!sun.castShadow) return; const cam = sun.shadow.camera; half = Math.pow(2, Math.ceil(Math.log2(half) * 2) / 2); if (cam.right !== half) { cam.left = cam.bottom = -half; cam.right = cam.top = half; cam.updateProjectionMatrix(); } const step = half * 2 / sun.shadow.mapSize.x * 8;
+  sun.target.position.set(Math.round(at.x / step) * step, 0, Math.round(at.z / step) * step); sun.position.copy(sun.target.position).add(SUN_AT); sun.shadow.intensity = k; }
+// every frame of the page goes through here
+function draw(sc, cam, dt = 0) {
+  if (!FIN || XR.on) { if (sun.castShadow && XR.on) sun.castShadow = false; renderer.render(sc, cam); return; } sun.castShadow = FIN.level > 0 && sc === scene;
+  if (cam.isPerspectiveCamera) { const f = Math.max(0.02, cam.position.distanceTo(_ca)); aimSun(_ca, clamp(f * 3, 0.4, 22), 0.85); FIN.render(sc, cam, { focus: f, film: true, sun: SUN_AT, dt, tick: !REC.on }); }
+  else { const z = camera.zoom, h = (camera.top - camera.bottom) / 2 / z; aimSun(controls.target, Math.min(30, h * Math.max(1, innerWidth / innerHeight) * 1.25 + 0.5), 0.2 + 0.6 * smooth(1.2, 7, z)); FIN.render(sc, cam, { focus: camera.position.distanceTo(controls.target), sun: SUN_AT, dt }); }
+}
 
 // ---------- the country: one lean slab of the lower 48, floating on white ----------
 const TH = 0.3, LAND = '#f1f0ec';
@@ -552,7 +575,7 @@ const ringPath = (g, w, h, pad = 0) => { for (const r of MAP.rings) { g.beginPat
   // every outline brings its own top and side groups; gather them into one top mesh and one side mesh, two draws in all
   const parts = [[], []], pos = geo.attributes.position.array; for (const g of geo.groups) parts[g.materialIndex].push(pos.subarray(g.start * 3, (g.start + g.count) * 3));
   parts.forEach((list, m) => { const arr = new Float32Array(list.reduce((a, l) => a + l.length, 0)); let o = 0; for (const l of list) { arr.set(l, o); o += l.length; }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(arr, 3)); scene.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: m ? '#dcd9d1' : LAND }))); });
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(arr, 3)); dress(THREE, g, 0.8); const mt = card({ color: m ? '#dcd9d1' : LAND }); if (BAL) BAL.match(mt, m ? '#f4f1e9' : LAND); const me = new THREE.Mesh(g, mt); me.receiveShadow = !m; scene.add(me); }); if (BAL) BAL.done();
   geo.dispose();
   // state lines, white hairlines just above the surface
   const pts = []; for (const b of MAP.borders) for (let i = 0; i < b.length - 2; i += 2) pts.push(b[i], 0.004, -b[i + 1], b[i + 2], 0.004, -b[i + 3]);
@@ -762,7 +785,7 @@ function classGeometry(cl) {
     case JUMBO: box(1, 0.15, 0.15, 0, 0, 0); box(0.3, 0.06, 0.1, 0.27, 0.08, 0); wing(0.2, 0.34, 0.33, 0.09, 0.49); pods([-0.17, 0.17, -0.33, 0.33], 0.1, 0.07, 0.17, -0.05); tail(0.46, false, 0.22); break; // four engines and the hump
     default: box(1, 0.11, 0.11, 0, 0, 0); wing(0.16, 0.3, 0.36, 0.12, 0.52); pods([-0.19, 0.19], 0.1, 0.06, 0.16); tail(0.4, false); // the 737 / A320 shape
   }
-  return mergeGeometries(P.map((g) => { const n = g.index ? g.toNonIndexed() : g; n.deleteAttribute('uv'); n.deleteAttribute('normal'); return n; }));
+  return dress(THREE, mergeGeometries(P.map((g) => { const n = g.index ? g.toNonIndexed() : g; n.deleteAttribute('uv'); n.deleteAttribute('normal'); return n; })), 2);
 }
 // your own plane: a clean airliner (round body, swept wings, fin, two engines), its shading baked in so that it reads from any angle
 function heroGeometry() {
@@ -777,7 +800,7 @@ function heroGeometry() {
   const g = mergeGeometries(P); g.computeVertexNormals();
   const n = g.attributes.normal, col = new Float32Array(n.count * 3);
   for (let i = 0; i < n.count; i++) { const y = n.getY(i), sh = 0.74 + 0.26 * Math.max(0, y) - 0.14 * Math.max(0, -y); col[i * 3] = col[i * 3 + 1] = col[i * 3 + 2] = sh; }
-  g.setAttribute('color', new THREE.BufferAttribute(col, 3)); return g;
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3)); return dress(THREE, g, 2);
 }
 // SHADOW-MAT-BEGIN
 function jrShadowMake() { const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { k: { value: 1 } },
@@ -789,9 +812,9 @@ const K = 6, TRAIL_DT = 60, REL = new Float32Array(8);
 const act = { n: 0, idx: null, pos: null };
 function buildPlanes() {
   CAP = Math.max(maxAir + 64, 8000); // the live sky on a weekday afternoon carries more than the replay ever does
-  const mat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  const mat = paint({ color: 0xffffff });
   for (let c = 0; c < NCLS; c++) { const m = new THREE.InstancedMesh(classGeometry(c), mat, CAP); m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(CAP * 3), 3);
-    m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; m.count = 0; m.renderOrder = 3; scene.add(m); PM.push(m); }
+    m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; m.count = 0; m.renderOrder = 3; scene.add(casts(m)); PM.push(m); if (FIN) FIN.track(m); }
   trailPos = new Float32Array(CAP * K * 2 * 3); trailCol = new Float32Array(CAP * K * 2 * 4);
   const tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.BufferAttribute(trailPos, 3)); tg.setAttribute('color', new THREE.BufferAttribute(trailCol, 4));
   trails = new THREE.LineSegments(tg, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false })); trails.frustumCulled = false; trails.renderOrder = 2; scene.add(trails);
@@ -1381,12 +1404,12 @@ function miniModel(cl, turnRate) {
   if (!mini.r) {
     mini.canvas = document.createElement('canvas'); mini.canvas.width = 184; mini.canvas.height = 116;
     try { mini.r = new THREE.WebGLRenderer({ canvas: mini.canvas, antialias: true, alpha: true }); } catch { mini.r = false; return; }
-    mini.r.setPixelRatio(1); mini.r.setSize(184, 116, false); mini.scene = new THREE.Scene(); mini.scene.add(new THREE.HemisphereLight(0xffffff, 0xd4d0c8, 2.3));
-    const dl = new THREE.DirectionalLight(0xffffff, 1.7); dl.position.set(-2, 3, 2); mini.scene.add(dl);
+    mini.r.setPixelRatio(1); mini.r.setSize(184, 116, false); mini.scene = new THREE.Scene(); mini.scene.environment = studio(THREE, mini.r); mini.scene.environmentIntensity = BAL ? BAL.env : 1;
+    const dl = new THREE.DirectionalLight(0xffffff, BAL ? BAL.sun : 1.7); dl.position.copy(SUN_AT); mini.scene.add(dl);
     mini.cam = new THREE.PerspectiveCamera(26, 184 / 116, 0.1, 20); mini.cam.position.set(0, 1.25, 2.55); mini.cam.lookAt(0, -0.05, 0);
   }
   if (!mini.r) return;
-  if (mini.cl !== cl) { if (mini.mesh) { mini.scene.remove(mini.mesh); mini.mesh.geometry.dispose(); } const g = classGeometry(cl); g.computeVertexNormals(); mini.mesh = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: '#4b5361' })); mini.scene.add(mini.mesh); mini.cl = cl; }
+  if (mini.cl !== cl) { if (mini.mesh) { mini.scene.remove(mini.mesh); mini.mesh.geometry.dispose(); } const g = classGeometry(cl); mini.mesh = new THREE.Mesh(g, gloss({ color: '#4b5361' })); mini.scene.add(mini.mesh); mini.cl = cl; }
   mini.bank += (clamp(turnRate * 25, -0.6, 0.6) - mini.bank) * 0.08;
   mini.mesh.rotation.set(0, performance.now() / 1000 * 0.45, 0); mini.mesh.rotateX(mini.bank); mini.r.render(mini.scene, mini.cam);
   const slot = $('cModelSlot'); if (slot && mini.canvas.parentNode !== slot) slot.appendChild(mini.canvas);
@@ -2412,13 +2435,13 @@ function liveHud(n) {
 const P3 = (lat, lon, y = 0) => { const [x, yN] = project(lat, lon); return new THREE.Vector3(x, y, -yN); };
 const FILM_URL = 'https://burningstudioproductions.com';
 const filmHouse = (() => {
-  const g = new THREE.Group(), white = new THREE.MeshLambertMaterial({ color: '#ffffff' }), roofM = new THREE.MeshLambertMaterial({ color: '#efece6', flatShading: true }), dark = new THREE.MeshLambertMaterial({ color: '#3a3f46' });
+  const g = new THREE.Group(), white = card({ color: '#ffffff' }), roofM = card({ color: '#efece6', flatShading: true }), dark = paint({ color: '#3a3f46' });
   const box = (w, h, d, m, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y + h / 2, z); return o; };
   g.add(box(0.026, 0.016, 0.02, white));
   const r = new THREE.Mesh(new THREE.CylinderGeometry(0.0001, 0.0175, 0.012, 4, 1), roofM); r.rotation.y = Math.PI / 4; r.scale.set(1.05, 1, 0.82); r.position.y = 0.022; g.add(r);
   g.add(box(0.006, 0.009, 0.001, new THREE.MeshBasicMaterial({ color: '#f29a1f' }), 0, 0, 0.0105));
   for (const x of [-0.006, 0.006]) { const reel = new THREE.Mesh(new THREE.CylinderGeometry(0.0055, 0.0055, 0.0016, 18), dark); reel.rotation.x = Math.PI / 2; reel.position.set(x, 0.034, 0); g.add(reel); }
-  g.position.copy(P3(38.78, -78.05)); g.rotation.y = -0.3; g.userData.s = 2.2; scene.add(g); return g;
+  g.position.copy(P3(38.78, -78.05)); g.rotation.y = -0.3; g.userData.s = 2.2; g.traverse((o) => { if (o.isMesh) casts(o); }); scene.add(g); return g;
 })();
 const _ray2 = new THREE.Raycaster();
 function overFilm(cx, cy) { ndc.set(cx / innerWidth * 2 - 1, -(cy / innerHeight) * 2 + 1); _ray2.setFromCamera(ndc, camera); return _ray2.intersectObject(filmHouse, true).length > 0; }
@@ -2460,8 +2483,8 @@ function beamMaterial(color) {
 }
 function jetFor(c) {
   if (c.jet) return c.jet;
-  const m = new THREE.Mesh(JET_GEO, new THREE.MeshLambertMaterial({ color: c.color, emissive: new THREE.Color(c.color).multiplyScalar(0.15) }));
-  m.renderOrder = 7; scene.add(m);
+  const m = new THREE.Mesh(JET_GEO, gloss({ color: c.color }));
+  m.renderOrder = 7; scene.add(casts(m)); if (!m.geometry.attributes.uv) dress(THREE, m.geometry, 2, true);
   const b = new THREE.Mesh(BEAM_GEO, beamMaterial(c.color)); b.visible = false; b.renderOrder = 8; b.frustumCulled = false; scene.add(b);
   c.jet = m; c.beam = b; c.carryWas = null; return m;
 }
@@ -2506,7 +2529,7 @@ vignette.position.z = -0.5; vignette.renderOrder = 1000; vignette.frustumCulled 
 // the cockpit, in metres around your head: a white dash with your colour along it and your name, two pillars, a roof bow, the nose
 // below you and a high wing either side with an engine under each half
 const cockpit = (() => {
-  const g = new THREE.Group(), white = new THREE.MeshLambertMaterial({ color: '#ffffff' }), soft = new THREE.MeshLambertMaterial({ color: '#e9e6df' }), stripe = new THREE.MeshBasicMaterial({ color: shownColor() });
+  const g = new THREE.Group(), white = card({ color: '#ffffff' }), soft = card({ color: '#e9e6df' }), stripe = new THREE.MeshBasicMaterial({ color: shownColor() });
   const parts = new Map([[white, []], [soft, []], [stripe, []]]); // merged into one mesh per material: three draws for the whole cockpit
   const box = (w, h, d, x, y, z, m = white, rx = 0) => { const q = new THREE.BoxGeometry(w, h, d); q.rotateX(rx); q.translate(x, y, z); q.deleteAttribute('uv'); parts.get(m).push(q); };
   box(1.15, 0.07, 0.4, 0, -0.36, -0.62); box(1.15, 0.014, 0.012, 0, -0.322, -0.424, stripe);
@@ -2864,7 +2887,7 @@ function updateFire(now) {
 }
 
 // volcanoes: a small cone for each US volcano above normal (its status today, from the USGS observatories)
-const volcMesh = new THREE.InstancedMesh((() => { const g = new THREE.ConeGeometry(1, 1.5, 24); g.translate(0, 0.75, 0); return g; })(), new THREE.MeshBasicMaterial({ color: 0xffffff }), 64);
+const volcMesh = new THREE.InstancedMesh((() => { const g = new THREE.ConeGeometry(1, 1.5, 24); g.translate(0, 0.75, 0); return g; })(), card({ color: 0xffffff }), 64); casts(volcMesh);
 volcMesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(64 * 3), 3); volcMesh.frustumCulled = false; volcMesh.count = 0; volcMesh.renderOrder = 2; scene.add(volcMesh);
 function updateVolc() {
   volcMesh.count = 0; if (!HZ.on.volc || HZ.hide) { HZ.shown.volc = 0; return; }
@@ -3122,7 +3145,7 @@ function jrBuild() {
   if (jrDash) return;
   jrDash = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineDashedMaterial({ color: new THREE.Color(...SEL), dashSize: 0.08, gapSize: 0.07, transparent: true, opacity: 0.85, depthWrite: false })); jrDash.frustumCulled = false; jrDash.renderOrder = 6;
   jrSolid = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: new THREE.Color(...SEL), transparent: true, opacity: 0.95, depthWrite: false })); jrSolid.frustumCulled = false; jrSolid.renderOrder = 6;
-  jrPlane = new THREE.Mesh(heroGeometry(), new THREE.MeshBasicMaterial({ color: new THREE.Color(...SEL), vertexColors: true, transparent: true })); jrPlane.matrixAutoUpdate = false; jrPlane.frustumCulled = false; jrPlane.renderOrder = 7;
+  jrPlane = casts(new THREE.Mesh(heroGeometry(), gloss({ color: new THREE.Color(...SEL).multiplyScalar(0.9), transparent: true, roughness: 0.28, clearcoat: 1, clearcoatRoughness: 0.06, envMapIntensity: 1.12 }))); if (FIN) FIN.track(jrPlane); jrPlane.matrixAutoUpdate = false; jrPlane.frustumCulled = false; jrPlane.renderOrder = 7;
   jrShadow = jrShadowMake(); jrShadow.matrixAutoUpdate = false; jrShadow.visible = false; scene.add(jrShadow);
   jrDots = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ color: new THREE.Color(...SEL), size: 3.2, sizeAttenuation: false, transparent: true, opacity: 0.9, depthWrite: false })); jrDots.frustumCulled = false; jrDots.renderOrder = 6; scene.add(jrDots);
   jrEnds = [0, 1].map((i) => { const m = new THREE.Mesh(new THREE.RingGeometry(0.62, 1, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: i ? 0xffffff : new THREE.Color(...INK), side: THREE.DoubleSide, depthWrite: false })); m.renderOrder = 6; return m; });
@@ -3192,7 +3215,7 @@ let jrFade = 1; const _gv = new THREE.Vector2();
 function updateJourney() {
   updateLogViz();
   if (!JR.on || !jrPlane) { if (jrPlane) { jrPlane.visible = false; jrGlass.visible = false; jrShadow.visible = false; } return; }
-  const jc = threadColor(JR.t); if (jrPlane.userData.hex !== jc) { jrPlane.userData.hex = jc; jrPlane.material.color.set(jc); }
+  const jc = threadColor(JR.t); if (jrPlane.userData.hex !== jc) { jrPlane.userData.hex = jc; jrPlane.material.color.set(jc).multiplyScalar(ENV ? 0.86 : 1); }
   const rv = FV.on && !REC.on ? FV.reveal : 1, p = REC.on ? recPose() : jrPose(); jrPlane.visible = !!p && rv > 0.45;
   const zoomK = 1 / Math.pow(vz(), 0.8); jrDash.material.dashSize = 0.08 * zoomK; jrDash.material.gapSize = 0.07 * zoomK;
   const er = 0.06 * zoomK; jrEnds.forEach((m, i) => { const e = i ? smooth(0.62, 0.86, rv) : smooth(0, 0.22, rv); m.scale.setScalar(er * Math.max(1e-4, e * (1 + 0.5 * Math.sin(Math.PI * e)))); m.visible = !!JR.pts && e > 0.01; });
@@ -3536,7 +3559,7 @@ function lvDots(P, D) { const n = clamp(Math.round((D || 1000) / 9), 40, 1200), 
   for (let i = 0; i < n; i++) { const sw = sMax * i / (n - 1); while (j < P.length - 2 && P[j + 1].s < sw) j++; const A = P[j], B = P[j + 1], k = clamp((sw - A.s) / ((B.s - A.s) || 1), 0, 1); a[i * 3] = lerp(A.x, B.x, k); a[i * 3 + 1] = lerp(A.y, B.y, k); a[i * 3 + 2] = lerp(A.z, B.z, k); } return a; }
 function updateLogViz() {
   const on = FV.on && !REC.on && !XR.on, rv = smooth(0.4, 1, FV.reveal), t = on ? fvShownT() : 0, keep = new Set(), size = planeSize() * 1.7;
-  if (!lvPlanes) { lvPlanes = new THREE.InstancedMesh(PM[5].geometry, new THREE.MeshBasicMaterial({ color: 0xffffff }), 48); lvPlanes.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(48 * 3), 3); lvPlanes.frustumCulled = false; lvPlanes.renderOrder = 7; lvPlanes.count = 0; scene.add(lvPlanes); }
+  if (!lvPlanes) { lvPlanes = new THREE.InstancedMesh(PM[5].geometry, gloss({ color: 0xffffff }), 48); lvPlanes.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(48 * 3), 3); lvPlanes.frustumCulled = false; casts(lvPlanes); lvPlanes.renderOrder = 7; lvPlanes.count = 0; scene.add(lvPlanes); }
   let n = 0; const m = lvPlanes.instanceMatrix.array, col = lvPlanes.instanceColor.array, c3 = new THREE.Color();
   for (const e of LOG.list) {
     if (!e.plan) continue; let v = LV.get(e); keep.add(e);
@@ -3566,7 +3589,7 @@ function ownMarks() {
   return out;
 }
 function updateMarks() {
-  if (!mkPlanes) { mkPlanes = new THREE.InstancedMesh(PM[5].geometry, new THREE.MeshBasicMaterial({ color: 0xffffff }), 64); mkPlanes.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(64 * 3), 3); mkPlanes.frustumCulled = false; mkPlanes.renderOrder = 7; scene.add(mkPlanes);
+  if (!mkPlanes) { mkPlanes = new THREE.InstancedMesh(PM[5].geometry, gloss({ color: 0xffffff }), 64); mkPlanes.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(64 * 3), 3); mkPlanes.frustumCulled = false; casts(mkPlanes); mkPlanes.renderOrder = 7; scene.add(mkPlanes);
     mkRings = new THREE.InstancedMesh(new THREE.RingGeometry(0.8, 1, 40), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, depthTest: false, side: THREE.DoubleSide }), 64); mkRings.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(64 * 3), 3); mkRings.frustumCulled = false; mkRings.renderOrder = 8; scene.add(mkRings); }
   const on = LIVE.on && LIVE.at == null && !FV.on && !REC.on; let n = 0; if (!on) MARKCS.clear(); // (your flights are marked on the live sky, not on the last day's)
   if (on) {
@@ -4164,7 +4187,7 @@ async function aptEnter(code) {
   APT.busy = false; if (!m || !L || !Array.isArray(L.rw) || !ready) { toast('That airport could not be loaded just now'); return; }
   if (APT.on) aptLeave(true); if (CINE.on) setView('map'); closePops(); clearSel(); setMenu(false);
   if (!APT.save) APT.save = { off: camera.position.clone().sub(controls.target), target: controls.target.clone(), zoom: camera.zoom, near: camera.near, far: camera.far, minZoom: controls.minZoom, maxZoom: controls.maxZoom };
-  try { APT.M = m.openAirport({ THREE, camera, placeLL, heroGeometry, L, dpr: renderer.getPixelRatio(), coarse, accent: JR.on ? threadColor(JR.t) : '#ff6b4a', mark: aptMark(), viewW: () => innerWidth, viewH: () => innerHeight, labelEl: $('aptL'), codeOf: csSay,
+  try { APT.M = m.openAirport({ THREE, camera, placeLL, heroGeometry, light: ENV ? (sc) => { sc.environment = ENV; sc.environmentIntensity = BAL.env; const l = new THREE.DirectionalLight(0xffffff, BAL.sun); l.position.copy(SUN_AT); sc.add(l); } : null, paint: ENV ? () => gloss({ color: 0xffffff }) : null, track: (m) => { if (FIN) FIN.track(m); }, L, dpr: renderer.getPixelRatio(), coarse, accent: JR.on ? threadColor(JR.t) : '#ff6b4a', mark: aptMark(), viewW: () => innerWidth, viewH: () => innerHeight, labelEl: $('aptL'), codeOf: csSay,
     lenOf: (t) => { const k = cabType(t), ty = k && CAB ? CAB.types[k] : null; return ty && ty.length_m ? ty.length_m : 0; }, pad: () => ({ top: innerWidth <= 640 ? 14 : 14, bottom: innerWidth <= 640 ? $('apt').offsetHeight + 26 : 14 }), say: aptSay }); }
   catch (e) { console.warn('airport', e); APT.M = null; toast('That airport could not be drawn on this device'); aptRestore(); return; }
   APT.on = true; APT.id = code; APT.L = L; APT.pick = null; document.body.classList.add('apt');
@@ -4184,7 +4207,7 @@ function aptAim() {
 function aptRestore() { const s = APT.save; APT.save = null; aptLock = false; if (!s) return; camera.position.copy(controls.target).add(s.off); camera.lookAt(controls.target); camera.near = s.near; camera.far = s.far; controls.minZoom = s.minZoom; controls.maxZoom = s.maxZoom; camera.updateProjectionMatrix(); flyTo(s.target.x, s.target.z, clamp(s.zoom, s.minZoom, s.maxZoom)); }
 function aptLeave(stay) {
   if (!APT.on) return; APT.on = false; clearTimeout(APT.poll); document.body.classList.remove('apt'); $('apt').classList.remove('on');
-  try { APT.M.dispose(); } catch { /* it is going anyway */ } APT.M = null; APT.id = ''; APT.pick = null; aptLock = false; if (!stay) aptRestore();
+  if (FIN) FIN.untrack(APT.M.scene); try { APT.M.dispose(); } catch { /* it is going anyway */ } APT.M = null; APT.id = ''; APT.pick = null; aptLock = false; if (!stay) aptRestore();
 }
 async function aptPoll() {
   clearTimeout(APT.poll); if (!APT.on) return; const id = APT.id;
@@ -4214,13 +4237,13 @@ function frame(now, xrFrame) {
   if (!innerWidth || !innerHeight || cine) return;
   if (CABIN && document.body.classList.contains('cabin-open')) { last = now; return; } // inside the cabin: the map rests
   terrFrame(dt);
-  if (!ready) { renderer.render(scene, XR.on ? xrCam : camera); return; }
+  if (!ready) { draw(scene, XR.on ? xrCam : camera); return; }
   time.playing = net.clock.playing; time.speed = net.clock.speed; time.T = scrub ? scrub.T : FV.on && FV.worldT != null ? FV.worldT : clockT();
   const pf0 = step(dt, now / 1000), pf1 = performance.now();
-  if (APT.on && APT.M) { APT.M.update(now, dt); renderer.render(APT.M.scene, camera); return; } // inside an airport: only the airport is drawn
+  if (APT.on && APT.M) { APT.M.update(now, dt); draw(APT.M.scene, camera, dt); return; } // inside an airport: only the airport is drawn
   if (REC.on) recCamera(now); for (const P of PM) P.visible = !REC.on; if (trails) trails.visible = !REC.on; // the video: only the journey
   if (labelMesh) labelMesh.visible = !CINE.on; // the airport names lie flat, north up: from a film camera they would read sideways
-  renderer.render(scene, XR.on ? xrCam : (CINE.on || REC.on) && !cine && cineFrame(now) ? CINE.cam : camera); takeStill(); if (REC.on && REC.track && REC.track.requestFrame) REC.track.requestFrame();
+  draw(scene, XR.on ? xrCam : (CINE.on || REC.on) && !cine && cineFrame(now) ? CINE.cam : camera, dt); takeStill(); if (REC.on && REC.track && REC.track.requestFrame) REC.track.requestFrame();
   perf.upd += pf1 - pf0; perf.ren += performance.now() - pf1; perf.n++; perf.dt += dt;
 }
 

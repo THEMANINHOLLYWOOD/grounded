@@ -14,3 +14,6 @@ november 13 2026. the faa stops every departure in america. this is a shared loo
 ## run it
 
 `npm i` then `vercel dev`, or `node tools/dev.mjs` without the vercel cli. flight data lives in the json and bin.gz files at the root
+
+## Rendering
+`render.js` lights and finishes every 3D view (map, films, window view, airports, cabin). An HDR environment is made at start-up and pre-filtered for reflections; solid things are physically based materials with normal and roughness maps; a sun casts shadows. Each frame then gets ambient occlusion, contact shadows, distance haze, temporal anti-aliasing, motion blur, a little bloom, a highlight roll-off and sharpening. It drops a level when frames take too long, and `?gfx=0` to `?gfx=3` fixes the level for testing. Virtual reality, link pictures and level 0 draw straight to the screen.
