@@ -6,7 +6,8 @@ import { ImageResponse } from '@vercel/og';
 import { origin } from './_kv.js';
 import AIRPORTS from './_airports.json' with { type: 'json' };
 import WORLD_ from '../world.json' with { type: 'json' };
-import { YEAR, build, unpack, unpackWorld, frame, lens, num, plural } from '../globe.js';
+import { YEAR, build, unpack, unpackWorld, frame, lens, num, plural, pt } from '../globe.js';
+import { markSvg } from '../marks.js';
 const BY = new Map(AIRPORTS.map((a) => [a[0], a])), ap = (c) => BY.get(c); let WORLD = null, PAGE = null;
 async function page(req) {
   if (PAGE) return PAGE;
@@ -15,13 +16,13 @@ async function page(req) {
 }
 const attr = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 function globe(Y) {
-  WORLD = WORLD || unpackWorld(WORLD_); const W = 760, H = 630, pts = Y.legs.length ? Y.legs.flatMap((l) => l.pts) : null, v = pts ? frame(pts, W - 130, H - 130, true) : frame([[...lonlat(39, -97)]], W, H), R = pts ? v.R : 300, L = lens(v.c, v.tilt, R, W / 2, H / 2), f = (n) => n.toFixed(1);
-  const ring = (r) => { let s = '', any = false, pen = false; for (let i = 0; i < r.f.length; i += 3) { const p = [r.f[i], r.f[i + 1], r.f[i + 2]]; let [x, y, z] = L.to(p); if (z < 0) { if (r.line) { pen = false; continue; } const u = x - L.px, w = y - L.py, k = R / (Math.hypot(u, w) || 1); x = L.px + u * k; y = L.py + w * k; } else any = true; s += (pen ? 'L' : 'M') + f(x) + ' ' + f(y); pen = true; } return any ? s + (r.line ? '' : 'Z') : ''; };
+  WORLD = WORLD || unpackWorld(WORLD_); const W = 760, H = 630, pts = Y.legs.length ? Y.legs.flatMap((l) => l.pts) : null, v = pts ? frame(pts, W - 130, H - 130, true) : frame([pt(39, -97)], W, H), R = pts ? v.R : 300, L = lens(v.c, v.tilt, R, W / 2, H / 2), f = (n) => n.toFixed(1);
+  const ring = (r) => { let s = '', any = false, pen = false; for (let i = 0; i < r.f.length; i += 5) { const p = [r.f[i], r.f[i + 1], r.f[i + 2]]; let [x, y, z] = L.to(p); if (z < 0) { if (r.line) { pen = false; continue; } const u = x - L.px, w = y - L.py, k = R / (Math.hypot(u, w) || 1); x = L.px + u * k; y = L.py + w * k; } else any = true; s += (pen ? 'L' : 'M') + f(x) + ' ' + f(y); pen = true; } return any ? s + (r.line ? '' : 'Z') : ''; };
   const land = WORLD.land.map(ring).join(''), st = R > 500 ? WORLD.lines.map(ring).join('') : '', arch = Y.legs.map((l) => { let s = '', pen = false; for (const p of l.pts) { const q = L.to(p); if (q[3]) { pen = false; continue; } s += (pen ? 'L' : 'M') + f(q[0]) + ' ' + f(q[1]); pen = true; } return s; }).join('');
-  const dots = Y.places.map((p) => L.to(p.v)).filter((q) => q[2] > 0.02).map((q) => `<circle cx="${f(q[0])}" cy="${f(q[1])}" r="6" fill="#f29a1f" stroke="#fff" stroke-width="2.5"/>`).join('');
+  const stand = [], used = []; for (const p of Y.places.slice().sort((a, b) => b.n - a.n)) { const q = L.to(p.v), r = [q[0] - 42, q[1] - 84, q[0] + 42, q[1] + 6]; if (q[2] < 0.06 || r[1] < 4 || r[2] > W - 4 || stand.length >= 7 || used.some((o) => r[0] < o[2] && r[2] > o[0] && r[1] < o[3] && r[3] > o[1])) continue; used.push(r); stand.push([p, q]); } stand.sort((a, b) => a[1][1] - b[1][1]);
+  const dots = Y.places.filter((p) => !stand.some((s) => s[0] === p)).map((p) => L.to(p.v)).filter((q) => q[2] > 0.02).map((q) => `<circle cx="${f(q[0])}" cy="${f(q[1])}" r="6" fill="#f29a1f" stroke="#fff" stroke-width="2.5"/>`).join('') + stand.map(([p, q]) => markSvg(p.code, q[0], q[1], 82)).join('');
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><circle cx="${f(L.px)}" cy="${f(L.py)}" r="${f(R)}" fill="#fbfaf8"/><path d="${land}" transform="translate(0 5)" fill="#dedbd3"/><path d="${land}" fill="#eeece6" stroke="#fff" stroke-width="1.2"/><path d="${st}" fill="none" stroke="#fff" stroke-width="1"/><path d="${arch}" fill="none" stroke="#ff6b4a" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>${dots}</svg>`;
 }
-const lonlat = (la, lo) => { const r = Math.PI / 180; return [Math.cos(la * r) * Math.cos(lo * r), Math.cos(la * r) * Math.sin(lo * r), Math.sin(la * r)]; };
 const h = (style, ...children) => ({ type: 'div', props: { style: { display: 'flex', ...style }, children: children.length === 1 ? children[0] : children } });
 function card(Y) {
   const n = Y.legs.length, grey = 'rgba(22,25,29,.58)';

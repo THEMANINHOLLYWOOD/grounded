@@ -14,7 +14,7 @@
 <meta property="og:url" content="https://grounded.inchipala.com/2026">
 <meta property="og:type" content="website"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="preload" as="fetch" crossorigin="anonymous" href="/world.json"><link rel="modulepreload" href="/globe.js"><link rel="modulepreload" href="/year.js">
+<link rel="preload" as="fetch" crossorigin="anonymous" href="/world.json"><link rel="modulepreload" href="/globe.js"><link rel="modulepreload" href="/marks.js"><link rel="modulepreload" href="/year.js">
 <style>
   :root { --ink: #16191d; --mid: rgba(22,25,29,.68); --muted: rgba(22,25,29,.56); --faint: rgba(22,25,29,.065); --line: rgba(22,25,29,.13); --stop: #c93d21; --c: #ff6b4a; --panel: rgba(255,255,255,.96); --shadow: 0 1px 2px rgba(20,24,30,.06), 0 10px 34px rgba(20,24,30,.11);
     --st: max(14px, env(safe-area-inset-top, 0px)); --sb: max(14px, env(safe-area-inset-bottom, 0px)); --sl: max(14px, env(safe-area-inset-left, 0px)); --sr: max(14px, env(safe-area-inset-right, 0px)); --spring: cubic-bezier(.2,.8,.2,1); --kb: 0px; }
@@ -45,6 +45,21 @@
   #fine { margin: 8px 10px 4px; color: var(--muted); font-size: 12px; line-height: 1.4; } #fine button { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line); color: var(--mid); padding: 6px 0; }
   #make { margin-top: 8px; min-height: 50px; border-radius: 25px; width: 100%; font-size: 15.5px; }
   #bar { display: flex; gap: 6px; padding: 6px; border-radius: 30px; } #bar .pill { flex: 1 1 0; min-height: 48px; border-radius: 24px; padding: 0 10px; }
+  #bar { flex-wrap: wrap; } #when { flex: 1 0 100%; display: block; height: 30px; margin: 0; padding: 0 12px; background: none; -webkit-appearance: none; appearance: none; --p: 0%; cursor: pointer; touch-action: none; }
+  #when::-webkit-slider-runnable-track { height: 3px; border-radius: 2px; background: linear-gradient(90deg, var(--c) var(--p), var(--line) var(--p)); } #when::-moz-range-track { height: 3px; border-radius: 2px; background: var(--line); } #when::-moz-range-progress { height: 3px; border-radius: 2px; background: var(--c); }
+  #when::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; margin-top: -7.5px; border-radius: 50%; background: #fff; border: 0; box-shadow: 0 0 0 1px var(--line), 0 2px 6px rgba(20,24,30,.18); } #when::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 0; box-shadow: 0 0 0 1px var(--line), 0 2px 6px rgba(20,24,30,.18); }
+  #view { position: fixed; z-index: 5; right: var(--sr); top: calc(var(--st) - 4px); display: flex; padding: 3px; border-radius: 22px; background: var(--panel); box-shadow: var(--shadow); transition: opacity .3s, visibility 0s; } #view button { min-width: 54px; min-height: 38px; padding: 0 12px; border-radius: 19px; font-size: 13px; font-weight: 500; color: var(--mid); transition: background .25s, color .25s; } #view button[aria-pressed=true] { background: var(--ink); color: #fff; }
+  #view.off, #home.off { opacity: 0; visibility: hidden; pointer-events: none; }
+  /* a city or a flight you touched */
+  #info { bottom: calc(var(--sb) + 104px); display: flex; align-items: center; gap: 10px; padding: 10px 6px 10px 16px; border-radius: 22px; } #info > div { flex: 1; min-width: 0; } #info b { display: block; font-weight: 600; font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #info span { display: block; color: var(--mid); font-size: 13px; line-height: 1.35; } #info .x { position: static; flex: none; margin-left: -6px; } #info .pill { flex: none; }
+  /* tapping your flights in */
+  #tap { padding: 8px; } #ask { position: fixed; z-index: 3; left: 20px; right: 156px; top: calc(var(--st) + 2px); font-weight: 300; font-size: 25px; line-height: 1.12; letter-spacing: -.02em; pointer-events: none; transition: opacity .3s; } #ask.off { opacity: 0; } #ask small { display: block; margin-top: 5px; color: var(--mid); font-size: 13px; font-weight: 400; letter-spacing: 0; line-height: 1.35; white-space: nowrap; }
+  #leg { padding: 4px 6px 8px; } #leg header { display: flex; align-items: center; gap: 8px; min-height: 40px; } #leg header b { flex: 1; min-width: 0; font-weight: 600; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #leg header button { min-height: 40px; padding: 0 10px; color: var(--mid); font-size: 13px; }
+  .q { margin: 0 0 6px; color: var(--mid); font-size: 13px; } .months { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; } .chip { min-height: 40px; padding: 0 12px; border-radius: 13px; background: var(--faint); font-size: 13.5px; font-weight: 500; white-space: nowrap; flex: none; transition: background .15s, color .15s, transform .2s var(--spring); } .chip:active { transform: scale(.94); } .months .chip { padding: 0; } .chip { text-align: center; } .chip[aria-pressed=true] { background: var(--ink); color: #fff; } .chip small { display: block; font-size: 10.5px; font-weight: 400; opacity: .66; line-height: 1.1; } .chip em { font-style: normal; font-weight: 400; opacity: .7; margin-left: 5px; }
+  .strip { display: flex; gap: 5px; margin: 0 -6px 7px; padding: 0 6px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; } .strip::-webkit-scrollbar { display: none; } .strip .day { min-width: 42px; padding: 0 6px; text-align: center; }
+  #tapRow { display: flex; gap: 6px; } #tapRow .box { flex: 1; min-width: 0; padding: 0 6px 0 14px; border-radius: 24px; align-items: center; } #tapSay { flex: 1; min-width: 0; height: 48px; border: 0; background: none; outline: none; color: var(--ink); font: 400 16px/22px ui-sans-serif, system-ui, sans-serif; } #tapSay::placeholder { color: var(--muted); } #tapRow .pill { min-height: 48px; border-radius: 24px; }
+  #found { display: flex; gap: 5px; overflow-x: auto; scrollbar-width: none; } #found:not(:empty) { padding: 0 0 8px; } #found::-webkit-scrollbar { display: none; }
+  #tapBtn { width: 100%; min-height: 50px; border-radius: 25px; margin-bottom: 8px; font-size: 15.5px; }
   .scrim { position: fixed; inset: 0; z-index: 6; background: rgba(255,255,255,.55); transition: opacity .3s, visibility 0s; } .scrim.off { opacity: 0; visibility: hidden; transition: opacity .25s, visibility 0s .25s; }
   .sheet { z-index: 7; padding: 18px 18px 14px; max-height: calc(100dvh - var(--st) - var(--sb) - 10px); overflow-y: auto; overscroll-behavior: contain; } .sheet h2 { margin: 0 44px 4px 0; font-weight: 600; font-size: 18px; letter-spacing: -.01em; } .sheet > p { margin: 0 0 8px; color: var(--mid); font-size: 14px; }
   .x { position: absolute; right: 8px; top: 8px; width: 44px; height: 44px; display: grid; place-items: center; color: var(--muted); }
@@ -67,7 +82,8 @@
 
 <section id="add" class="low card" aria-label="Your flights">
   <ul id="list" aria-label="Flights so far"></ul>
-  <form id="form" class="box"><textarea id="say" rows="1" aria-label="Where you flew, in your own words" placeholder="SF to Tokyo in March" enterkeyhint="send" autocomplete="off" spellcheck="false"></textarea><button id="go" type="submit" aria-label="Add these flights" disabled><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14.5v-11M4.2 8.2L9 3.4l4.8 4.8"/></svg></button></form>
+  <button type="button" id="tapBtn" class="pill dark">Tap where you flew</button>
+  <form id="form" class="box"><textarea id="say" rows="1" aria-label="Where you flew, in your own words" placeholder="or say it: SF to Tokyo" enterkeyhint="send" autocomplete="off" spellcheck="false"></textarea><button id="go" type="submit" aria-label="Add these flights" disabled><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14.5v-11M4.2 8.2L9 3.4l4.8 4.8"/></svg></button></form>
   <div id="note" role="status"></div>
   <div class="acts"><button type="button" class="pill" id="files">Photos or files</button><button type="button" class="pill" id="paste">Paste</button><button type="button" class="pill" id="apps">From an app</button></div>
   <input id="file" type="file" multiple hidden accept="image/*,.heic,.heif,application/pdf,.pdf,text/plain,.txt,.eml,.mbox,.ics,.csv,.pkpass">
@@ -75,7 +91,12 @@
   <button type="button" id="make" class="pill dark" hidden>Play my 2026</button>
 </section>
 
-<nav id="bar" class="low card off" aria-label="Your year"><button class="pill plain" id="edit">Edit</button><button class="pill plain" id="again">Replay</button><button class="pill dark" id="shareBtn">Share</button></nav>
+<div id="view" class="off" role="group" aria-label="How to see it"><button type="button" data-v="0" aria-pressed="true">Globe</button><button type="button" data-v="1" aria-pressed="false">Map</button></div>
+<div id="ask" class="off" aria-live="polite"></div>
+<section id="tap" class="low card off" aria-label="Tap your flights in"><div id="leg" hidden></div><div id="found"></div>
+  <form id="tapRow"><div class="box"><input id="tapSay" aria-label="Type a city or an airport" placeholder="Or type a city" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="go"></div><button type="button" id="tapDone" class="pill dark">Done</button></form></section>
+<section id="info" class="low card off" aria-live="polite"></section>
+<nav id="bar" class="low card off" aria-label="Your year"><input id="when" type="range" min="0" max="1000" value="0" step="1" aria-label="Where in the year"><button class="pill plain" id="edit">Edit</button><button class="pill plain" id="again">Replay</button><button class="pill dark" id="shareBtn">Share</button></nav>
 
 <div id="scrim" class="scrim off"></div>
 <section id="from" class="low card sheet off" role="dialog" aria-modal="true" aria-label="Bring flights from an app"><button class="x" data-x aria-label="Close"><svg width="13" height="13" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg></button>
