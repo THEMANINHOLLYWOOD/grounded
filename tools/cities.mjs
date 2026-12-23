@@ -1,0 +1,8 @@
+// Keeps the featured cities' lines and companies with the site: node tools/cities.mjs [name ...] -> d/c1/<city>.json
+// One question at a time, with a rest between them, as the open map's public servers ask. Files that are there already are left alone
+// unless the city is named. To renew them all, move to a new folder (d/c2) here and in hub.js: /d/ is cached for a year.
+import fs from 'node:fs'; import { PLACES, slug } from '../hub.js'; import { lines, spots } from '../api/world.js';
+const dir = new URL('../d/c1/', import.meta.url), only = process.argv.slice(2).map(slug), wait = (s) => new Promise((r) => setTimeout(r, s * 1000)); fs.mkdirSync(dir, { recursive: true });
+const get = async (f, a, b) => { for (let i = 0; i < 6; i++) { try { return await f(a, b); } catch (e) { console.log('   ', e.message); await wait(12 + i * 15); } } return null; };
+for (const [name, , lat, lon] of PLACES) { const s = slug(name), f = new URL(s + '.json', dir); if (only.length ? !only.includes(s) : fs.existsSync(f)) continue; const a = Math.round(lat * 100) / 100, b = Math.round(lon * 100) / 100, l = await get(lines, a, b); await wait(2); const p = await get(spots, a, b); await wait(2); if (!l || !p) { console.log(s, 'skipped'); continue; } fs.writeFileSync(f, JSON.stringify({ at: new Date().toISOString().slice(0, 10), lines: l, spots: p })); console.log(s, l.lines.length, 'lines', l.st.length, 'stops', p.spots.length, 'spots', Math.round(fs.statSync(f).size / 1024) + 'K'); }
+const done = PLACES.map((p) => slug(p[0])).filter((s) => fs.existsSync(new URL(s + '.json', dir))); fs.writeFileSync(new URL('../saved.js', import.meta.url), `export default ${JSON.stringify(done)};\n`); console.log(done.length, 'cities kept');

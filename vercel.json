@@ -42,6 +42,10 @@
       "destination": "/year.html"
     },
     {
+      "source": "/world",
+      "destination": "/world.html"
+    },
+    {
       "source": "/y/:token",
       "destination": "/api/year?t=:token"
     },
@@ -72,6 +76,9 @@
     },
     "api/airport.js": {
       "maxDuration": 45
+    },
+    "api/world.js": {
+      "maxDuration": 60
     },
     "api/tick.js": {
       "maxDuration": 60,
