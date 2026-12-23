@@ -26,3 +26,16 @@ export function offMin(a, ms) {
   return Math.round(a.lon / 15) * 60;
 }
 export const REC_DAY = Date.UTC(2026, 10, 14, 12); // the recordings' times of day are UTC on Nov 13-14 2026; airlines keep local times across daylight saving
+
+// ---- which day did the plane in the air leave? A red-eye seen after midnight left yesterday, and the reader may be in another time zone.
+// legs: what the number flies ({ o, d, tods }), p: where it is now ({ lat, lon, gs in knots }). -> { o, d, date: 'YYYY-MM-DD' at the airport it left }
+const far = (a, b) => { const r = Math.PI / 180, h = Math.sin((b.lat - a.lat) * r / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin((b.lon - a.lon) * r / 2) ** 2; return 12742 * Math.asin(Math.min(1, Math.sqrt(h))); };
+const dayAt = (a, ms) => new Date(ms + offMin(a, ms) * 60000).toISOString().slice(0, 10);
+export function leftOn(legs, p, now) {
+  const L = (legs || []).filter((l) => l && l.o && l.d && l.o.lat != null && l.d.lat != null).map((l) => ({ l, off: far(l.o, p) + far(p, l.d) - far(l.o, l.d) })).sort((a, b) => a.off - b.off)[0];
+  if (!L || L.off > 500) return { o: null, d: null, date: dayAt({ lat: p.lat, lon: p.lon }, now - 2 * 3600000) }; // no route that passes here: the day it was two hours ago, under the plane
+  const { o, d, tods } = L.l, up = now - (far(o, p) / Math.max(380, (p.gs || 0) * 1.852 * 0.92) + 0.15) * 3600000, min = new Date(up + offMin(o, up) * 60000), m = min.getUTCHours() * 60 + min.getUTCMinutes();
+  // it belongs to the day it was meant to leave: one planned for 11:50 PM that left at 12:20 is still last night's flight
+  const late = (tods || []).map((t) => (((m - (t + offMin(o, REC_DAY))) % 1440) + 1440) % 1440).sort((a, b) => a - b)[0];
+  return { o, d, date: dayAt(o, late != null && late < 300 && late > m ? up - (m + 1) * 60000 : up) };
+}

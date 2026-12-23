@@ -170,7 +170,7 @@ export function aim(Y, F, t, box, flat = false) { // where the camera should be 
 export const far = (a) => { const la = Math.asin(a.c[2]) / D, lo = Math.atan2(a.c[1], a.c[0]) / D; return { ...a, c: vec(la * 0.4, lo + 100), tilt: 0.2, R: a.R * 0.2 }; };
 const words = (g, s, x, y, w, px, weight, color, align = 'left') => { let p = px; do { g.font = `${weight} ${p}px ${FONT}`; p *= 0.94; } while (g.measureText(s).width > w && p > px * 0.45); g.fillStyle = color; g.textAlign = align; g.textBaseline = 'alphabetic'; g.fillText(s, x, y); return g.measureText(s).width; }; // always fits its room
 const label = (g, s, x, y, u, color = 'rgba(22,25,29,.5)', align = 'left') => { g.font = `500 ${9.5 * u}px ${FONT}`; g.fillStyle = color; g.textAlign = align; g.textBaseline = 'alphabetic'; try { g.letterSpacing = `${2.2 * u}px`; } catch { /* an older browser: plain spacing */ } g.fillText(s, x, y); try { g.letterSpacing = '0px'; } catch { /* same */ } };
-// o: u the unit, top and bottom room, m the flat map (0..1), sel the city or flight being looked at, still: one picture, nothing eases in
+// o: u the unit, top and bottom room, m the flat map (0..1), sel the city or flight being looked at, still: one picture, nothing eases in, calm: less motion was asked for
 export function paint(g, W, H, Y, F, t, clock, cam, world, o) {
   const u = o.u, m = o.m || 0, L = lens(cam.c, cam.tilt, cam.R, cam.x, cam.y, m), done = ease((t - F.end) / 1.1), sel = o.sel || null; g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); drawLand(g, L, world, W, H, u);
   const hot = (i) => 1 - ease((t - F.at(i) - F.G) / 0.9), names = [], cur = F.now(t), mine = (l) => !sel || sel === l || sel === l.a || sel === l.b, playing = t < F.end;
@@ -188,10 +188,10 @@ export function paint(g, W, H, Y, F, t, clock, cam, world, o) {
     if (o.still || (playing && !sel)) p.k = goal; else { const d = goal - (p.k || 0); p.kv = ((p.kv || 0) + d * 0.11) * 0.72; p.k = (p.k || 0) + p.kv; } q.h = p.k > 0.12 ? 60 * u * p.k : 0; }
   names.sort((a, b) => a.y - b.y);
   for (const q of names) { g.globalAlpha = 1; if (!q.h) drawCandle(g, q.x, q.y, q.lit * (q.dim ? 0.3 : 1), q.n, clock, u); }
-  for (const q of names) if (q.h) drawMark(g, q.name, q.x, q.y, 60 * u * Math.max(0.5, Math.min(1.25, playing && !sel ? 1 : q.p.k)), playing && !sel ? q.p.k : Math.min(1.12, q.p.k / 0.6), playing ? 0 : 0.012 * Math.sin(clock * 1.7 + q.x));
+  for (const q of names) if (q.h) drawMark(g, q.name, q.x, q.y, 60 * u * Math.max(0.5, Math.min(1.25, playing && !sel ? 1 : q.p.k)), playing && !sel ? q.p.k : Math.min(1.12, q.p.k / 0.6), playing || o.calm ? 0 : 0.012 * Math.sin(clock * 1.7 + q.x));
   if (playing && t > F.at(0) - 0.6) { const l = Y.legs[cur], k = F.grow(cur, t), a = clamp((t - F.at(cur) + 0.2) / 0.2) * (1 - clamp((t - F.at(cur) - F.G) / 0.25)); drawPlane(g, L, l, k, u, 1.05, a); }
   // and then the whole year flies at once, over and over
-  if (!playing && F.n) { const list = sel && sel.pts ? [sel] : Y.legs, step = Math.max(1, Math.ceil(list.length / 40)); for (let i = 0; i < list.length; i += step) { const l = list[i]; if (!mine(l)) continue; const T2 = 3.2 + l.w * 4.5, k = ((clock + i * 1.37) % T2) / T2, a = clamp(k * 9) * clamp((1 - k) * 9) * clamp((t - F.end) / 1.4); drawPlane(g, L, l, k, u, sel === l ? 1 : 0.6, a); } }
+  if (!playing && F.n && !o.calm) { const list = sel && sel.pts ? [sel] : Y.legs, step = Math.max(1, Math.ceil(list.length / 40)); for (let i = 0; i < list.length; i += step) { const l = list[i]; if (!mine(l)) continue; const T2 = 3.2 + l.w * 4.5, k = ((clock + i * 1.37) % T2) / T2, a = clamp(k * 9) * clamp((1 - k) * 9) * clamp((t - F.end) / 1.4); drawPlane(g, L, l, k, u, sel === l ? 1 : 0.6, a); } }
   const X = 24 * u, T = o.top, B = H - o.bottom; drawNames(g, names, [4 * u, T + 128 * u, W - 4 * u, B - 78 * u], u);
   // the words stand on white that fades out, so nothing on the globe ever runs under them
   for (const [y0, y1] of [[T + 158 * u, T + 104 * u], [B - 112 * u, B - 70 * u]]) { const s = g.createLinearGradient(0, y0, 0, y1); s.addColorStop(0, 'rgba(255,255,255,0)'); s.addColorStop(1, 'rgba(255,255,255,.96)'); g.fillStyle = s; if (y1 < y0) g.fillRect(0, 0, W, y0); else g.fillRect(0, y0, W, H - y0); }
