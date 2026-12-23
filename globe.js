@@ -1,4 +1,5 @@
-// Grounded: the globe of the year page. Plain maths and a 2D canvas, no WebGL, so it opens at once and runs smoothly on any phone.
+// Grounded: the globe of the year page. Plain maths and a 2D canvas, so it opens at once on any phone; the detailed Earth (earth.js,
+// WebGL) slides in underneath when it has loaded.
 // Shared by the page (year.js: the screen, the picture, the video) and the server (api/year.js: the link's preview).
 // Every flight is an arch: a small plane flies it from the first airport to the next and leaves the line behind it. Every airport is a
 // candle, taller each visit, and its city's landmark (marks.js) springs up when the plane lands. The same scene can unroll into a flat map.
@@ -92,6 +93,11 @@ function trace(g, L, r, W, H, k = 0) {
   if (!r.line) g.closePath(); return seen;
 }
 export function drawLand(g, L, world, W, H, u = 1) {
+  // where the graphics chip can, the land is the paper Earth (earth.js); the plain one below stands in until that has loaded, and wherever it cannot
+  const E = world.earth, born = E && E.ready ? clamp((performance.now() - E.ready) / 700) : 0, sun = [0.2, L.lon - 0.95]; if (born === 1 && E.onto(g, L, W, H, u, { night: 0.5, sun })) return;
+  landPlain(g, L, world, W, H, u); if (born > 0) { g.globalAlpha = born; E.onto(g, L, W, H, u, { night: 0.5, sun }); g.globalAlpha = 1; }
+}
+function landPlain(g, L, world, W, H, u) {
   const all = L.R < Math.hypot(W, H) && L.m < 1, ks = L.m ? [-1, 0, 1] : [0]; if (all) { g.globalAlpha = (1 - L.m) ** 2; const s = g.createRadialGradient(L.px, L.py - L.R * 0.25, L.R * 0.2, L.px, L.py, L.R); s.addColorStop(0, '#ffffff'); s.addColorStop(0.8, '#fcfbf9'); s.addColorStop(1, '#f3f1ec'); g.fillStyle = s; g.beginPath(); g.arc(L.px, L.py, L.R * (1 + L.m), 0, TAU); g.fill(); g.globalAlpha = 1; }
   let coast = world.land; for (const [t, l] of world.soft || []) if (t * L.R < (L.m > 0 && L.m < 1 ? 4.5 : 0.9)) coast = l;
   // while it unrolls, the far side fades in where it will lie

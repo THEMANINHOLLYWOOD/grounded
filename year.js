@@ -213,5 +213,7 @@ function record(on) { // played once into a hidden canvas, in real time
 
 // ---- begin
 list_(); if (new URLSearchParams(location.search).has('map')) { setView(true); turn = 1; } if (TOKEN) { $('add').classList.add('off'); $('title').classList.add('off'); $('home').classList.add('off'); }
-fetch('/world.json').then((r) => r.json()).then((w) => { WORLD = unpackWorld(w); }).catch((e) => console.warn('world', e)); requestAnimationFrame(tick);
+// the paper Earth, once the page is up: not on a browser without WebGL 2, nor where data is being saved
+function paper(w) { const c = navigator.connection; if ((c && c.saveData) || !window.WebGL2RenderingContext) return; const go = () => Promise.all([import('three'), import('/earth.js')]).then(([T, m]) => { const E = new m.Earth(T, { coarse: matchMedia('(pointer: coarse)').matches }); E.land(w); WORLD.earth = E; }).catch((e) => console.warn('earth', e)); (window.requestIdleCallback || setTimeout)(go, { timeout: 900 }); }
+fetch('/world.json').then((r) => r.json()).then((w) => { WORLD = unpackWorld(w); paper(w); }).catch((e) => console.warn('world', e)); requestAnimationFrame(tick);
 airports().then(() => { if (TOKEN) { const l = unpack(TOKEN).filter((f) => ap(f.o) && ap(f.d)); if (l.length) play(l, 'link'); else { home(); note('That link has no flights in it. You can start your own here.'); } } else list_(); }).catch(() => note('The airports could not be loaded. Check your connection and reload.'));

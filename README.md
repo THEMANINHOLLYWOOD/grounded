@@ -17,3 +17,9 @@ november 13 2026. the faa stops every departure in america. this is a shared loo
 
 ## Rendering
 `render.js` lights and finishes every 3D view (map, films, window view, airports, cabin). An HDR environment is made at start-up and pre-filtered for reflections; solid things are physically based materials with normal and roughness maps; a sun casts shadows. Each frame then gets ambient occlusion, contact shadows, distance haze, temporal anti-aliasing, motion blur, a little bloom, a highlight roll-off and sharpening. It drops a level when frames take too long, and `?gfx=0` to `?gfx=3` fixes the level for testing. Virtual reality, link pictures and level 0 draw straight to the screen.
+
+## The paper Earth
+
+`earth.js` draws the planet for the year page (and any page that wants it) on the graphics chip: heights and sea depths cut into stacked paper sheets, raised coasts, borders, air around the rim, day and night. It uses the same lens as `globe.js`, so it turns, zooms and unrolls into the flat map with whatever is drawn on top, and into the picture and the video. Until it has loaded, and on browsers without WebGL 2, the plain land in `globe.js` is shown.
+
+Heights: `d/w/relief.webp`, made by `tools/relief.mjs` from [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) (Mapzen; SRTM, GMTED2010, ETOPO1 and others). Borders: [OpenFreeMap](https://openfreemap.org) tiles, © OpenMapTiles, data © OpenStreetMap contributors (ODbL), read by `mvt.js`.
