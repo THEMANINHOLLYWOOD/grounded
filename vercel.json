@@ -28,6 +28,18 @@
       ]
     }
   ],
+  "redirects": [
+    {
+      "source": "/world",
+      "destination": "/",
+      "permanent": false
+    },
+    {
+      "source": "/world.html",
+      "destination": "/",
+      "permanent": false
+    }
+  ],
   "rewrites": [
     {
       "source": "/f/:code/:date",
@@ -40,10 +52,6 @@
     {
       "source": "/2026",
       "destination": "/year.html"
-    },
-    {
-      "source": "/world",
-      "destination": "/world.html"
     },
     {
       "source": "/y/:token",
@@ -78,15 +86,19 @@
       "maxDuration": 45
     },
     "api/world.js": {
-      "maxDuration": 60
+      "maxDuration": 60,
+      "includeFiles": "api/_roads_*.json"
     },
     "api/tick.js": {
-      "maxDuration": 60,
+      "maxDuration": 300,
       "experimentalTriggers": [
         {
           "type": "schedule/v1beta"
         }
       ]
+    },
+    "api/live.js": {
+      "maxDuration": 90
     }
   },
   "schedules": {

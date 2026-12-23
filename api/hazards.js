@@ -1,6 +1,7 @@
 // GET /api/hazards?k=KIND&... : what the ground is doing under the planes, for the time on screen. All public data, re-served
 // small and cached at the CDN, so every visitor at the same moment shares one fetch.
-//   k=quakes&day=2026-11-13  every US earthquake M1.5+ that UTC day (USGS ComCat)  -> [lat, lon, depthKm, mag, unixSec, place]
+//   k=quakes&w=1&day=2026-11-13  every earthquake that UTC day (USGS ComCat): M1.5+ in the US, M2.5+ elsewhere -> [lat, lon, depthKm, mag, unixSec, place]
+//                            (without w=1 only the US, as pages opened before the map covered the world expect)
 //   k=warn&t=UNIX            storm-based NWS warnings in force at t (Iowa Environmental Mesonet archive) -> polygons
 //   k=fire&t=UNIX            wildfires of 100+ acres burning at t (NIFC WFIGS, this year)            -> [lat, lon, acres, name, contained%]
 //   k=volc                   US volcanoes above normal right now (USGS HANS)                         -> [lat, lon, name, colour, level]
@@ -21,18 +22,18 @@ async function get(url, as = 'json', ms = 12000) {
 // the US and its waters: the lower 48, Alaska with the Aleutians, Hawaii, Puerto Rico
 const inUS = (la, lo) => (la > 24 && la < 50 && lo > -126 && lo < -66) || (la > 51 && la < 72 && (lo < -129 || lo > 170)) || (la > 18 && la < 23 && lo > -161 && lo < -154) || (la > 17.5 && la < 19 && lo > -68 && lo < -65);
 
-async function quakes(day) {
+async function quakes(day, world) {
   const t0 = Date.parse(day + 'T00:00:00Z') / 1000; if (!Number.isFinite(t0)) throw new Error('bad day');
   const base = `https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&eventtype=earthquake&minmagnitude=1.5&orderby=time-asc&limit=6000&starttime=${iso(t0)}&endtime=${iso(t0 + DAY)}`;
   // two boxes, because the Aleutians run past 180
-  const [a, b] = await Promise.all([get(base + '&minlatitude=17&maxlatitude=72&minlongitude=-180&maxlongitude=-64'), get(base + '&minlatitude=50&maxlatitude=56&minlongitude=170&maxlongitude=180').catch(() => ({ features: [] }))]);
-  const out = [];
-  for (const f of [...(a.features || []), ...(b.features || [])]) {
+  const none = () => ({ features: [] }), [a, b, c] = await Promise.all([get(base + '&minlatitude=17&maxlatitude=72&minlongitude=-180&maxlongitude=-64'), get(base + '&minlatitude=50&maxlatitude=56&minlongitude=170&maxlongitude=180').catch(none), world ? get(base.replace('minmagnitude=1.5', 'minmagnitude=2.5')) : none()]);
+  const out = [], all = [...(a.features || []), ...(b.features || [])].map((f) => [f, true]); for (const f of c.features || []) all.push([f, false]);
+  for (const [f, us] of all) {
     const [lo, la, dp] = f.geometry?.coordinates || [], p = f.properties || {};
-    if (la == null || p.mag == null || !inUS(la, lo)) continue;
+    if (la == null || p.mag == null || inUS(la, lo) !== us) continue; // each quake once: the US ones come from the finer lists
     out.push([r3(la), r3(lo), Math.round(dp ?? 0), Math.round(p.mag * 10) / 10, Math.round(p.time / 1000), String(p.place || '').slice(0, 60)]);
   }
-  return { day, n: out.length, q: out, ttl: past(t0 + DAY, 6 * 3600) ? 31536000 : 300 };
+  out.sort((x, y) => x[4] - y[4]); return { day, n: out.length, q: out, ttl: past(t0 + DAY, 6 * 3600) ? 31536000 : 300 };
 }
 
 // storm-based warnings only: they come with their own polygon. TO tornado, SV severe thunderstorm, FF flash flood, FA areal flood,
@@ -124,7 +125,7 @@ export default async function handler(req, res) {
       return res.status(200).send(png);
     }
     let out;
-    if (k === 'quakes') out = await quakes(String(q.day || new Date().toISOString().slice(0, 10)).slice(0, 10));
+    if (k === 'quakes') out = await quakes(String(q.day || new Date().toISOString().slice(0, 10)).slice(0, 10), q.w === '1');
     else if (k === 'warn') out = await warn(Math.floor(tq / 600) * 600);
     else if (k === 'fire') out = await fire(Math.floor(tq / DAY) * DAY + DAY / 2);
     else if (k === 'volc') out = await volc();

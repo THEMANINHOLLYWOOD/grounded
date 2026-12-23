@@ -1,9 +1,9 @@
-// Keeps the featured cities' lines and companies with the site: node tools/cities.mjs [name ...] -> d/c1/<city>.json
+// Keeps the featured cities' lines and companies with the site: node tools/cities.mjs [name ...] -> d/c2/<city>.json
 // One question at a time, with a rest between them, as the open map's public servers ask. Files that are there already are left alone
-// unless the city is named. To renew them all, move to a new folder (d/c2) here and in hub.js: /d/ is cached for a year.
+// unless the city is named. MINUTES=20 stops asking after twenty minutes; MINUTES=0 only writes the list of what is there (saved.js). To renew them all, move to a new folder (d/c3) here and in hub.js: /d/ is cached for a year.
 import fs from 'node:fs'; import { PLACES, slug } from '../hub.js'; import { lines, spots } from '../api/world.js';
-const dir = new URL('../d/c1/', import.meta.url), only = process.argv.slice(2).map(slug), wait = (s) => new Promise((r) => setTimeout(r, s * 1000)); fs.mkdirSync(dir, { recursive: true });
-const half = new Map(), todo = PLACES.filter(([n]) => (only.length ? only.includes(slug(n)) : !fs.existsSync(new URL(slug(n) + '.json', dir)))), end = Date.now() + (+process.env.MINUTES || 60) * 60e3; let calm = 6;
+const dir = new URL('../d/c2/', import.meta.url), only = process.argv.slice(2).map(slug), wait = (s) => new Promise((r) => setTimeout(r, s * 1000)); fs.mkdirSync(dir, { recursive: true });
+const half = new Map(), todo = PLACES.filter(([n]) => (only.length ? only.includes(slug(n)) : !fs.existsSync(new URL(slug(n) + '.json', dir)))), end = Date.now() + +(process.env.MINUTES || 60) * 60e3; let calm = 6;
 // refused: on to the next question after a longer rest (up to four minutes); what a city did get is kept for the next round
 const one = async (k, f, a, b) => { if (half.has(k)) return half.get(k); try { const r = await f(a, b); half.set(k, r); calm = 6; await wait(3); return r; } catch (e) { console.log('   ', k, e.message, `resting ${calm} s`); await wait(calm); calm = Math.min(240, calm * 2); return null; } };
 while (todo.length && Date.now() < end) { const [name, cc, lat, lon, ...x] = todo.shift(), s = slug(name), f = new URL(s + '.json', dir), a = Math.round(lat * 100) / 100, b = Math.round(lon * 100) / 100, l = await one(s + ' lines', lines, a, b), p = l && await one(s + ' spots', spots, a, b); if (!l || !p) { todo.push([name, cc, lat, lon, ...x]); continue; } fs.writeFileSync(f, JSON.stringify({ at: new Date().toISOString().slice(0, 10), lines: l, spots: p })); console.log(new Date().toISOString().slice(11, 19), s, l.lines.length, 'lines', l.st.length, 'stops', p.spots.length, 'spots', Math.round(fs.statSync(f).size / 1024) + 'K'); }

@@ -56,6 +56,8 @@ is('ASA12', flight('AS12'));
 is('VXP101', flight('XP101')); // Avelo's callsign code
 is('avelo 101', flight('XP101'));
 is('UA 857 yesterday', flight('UA857', YESTERDAY));
+for (const q of ['UA1 dec 22, SQ12 dec 24', 'ua 1 on dec 22 and sq 12 on dec 24', 'dec 22 UA1, dec 24 SQ12', 'united 1 dec 22 SQ12 dec 24']) assert.deepEqual(parseAsk(q, ctx).intents.map((i) => i.code + ' ' + i.date), ['UA1 2026-12-22', 'SQ12 2026-12-24'], q); // each flight has its own day
+assert.deepEqual(parseAsk('UA1 and SQ12 tomorrow', ctx).intents.map((i) => i.code + ' ' + i.date), ['UA1 ' + TOMORROW, 'SQ12 ' + TOMORROW]);
 assert.equal(parseAsk('united 1930', ctx).intents[0].say, 'United 1930 · today');
 assert.equal(parseAsk('  UA   1930 ', ctx).text, 'ua 1930');
 ok('flights: codes, callsigns, names, glued and spaced');

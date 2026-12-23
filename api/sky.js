@@ -35,12 +35,12 @@ async function sats() {
   if (SATS && Date.now() - SATS.t < STALE) return SATS.b; throw new Error('no orbits just now');
 }
 
-// ---- the aurora: how likely it is overhead (0 to 100), one byte for each degree of longitude (0 to 359) and latitude (35 to 90 north)
+// ---- the aurora: how likely it is overhead (0 to 100), one byte for each degree of longitude (0 to 359) and latitude (g: 35 to 90 north, s: the same south)
 async function aurora() {
   const [a, k] = await Promise.all([get('https://services.swpc.noaa.gov/json/ovation_aurora_latest.json'), get('https://services.swpc.noaa.gov/products/noaa-planetary-k-index-forecast.json').catch(() => [])]);
-  const g = Buffer.alloc(360 * 56); let max = 0; for (const [lo, la, p] of a.coordinates || []) if (la >= 35 && la <= 90) { g[(la - 35) * 360 + ((lo % 360) + 360) % 360] = p; if (p > max) max = p; }
+  const g = Buffer.alloc(360 * 56), s = Buffer.alloc(360 * 56); let max = 0, maxS = 0; for (const [lo, la, p] of a.coordinates || []) { const j = Math.abs(la) - 35; if (j < 0 || j > 55) continue; (la > 0 ? g : s)[j * 360 + ((lo % 360) + 360) % 360] = p; if (la > 0) max = Math.max(max, p); else maxS = Math.max(maxS, p); }
   const rows = (Array.isArray(k) ? k : []).map((r) => (Array.isArray(r) ? { time_tag: r[0], kp: +r[1] } : r)).filter((r) => r && Number.isFinite(+r.kp)).map((r) => [Date.parse(String(r.time_tag).replace(' ', 'T') + 'Z') / 1000, r2(+r.kp)]).filter((r) => r[0] > Date.now() / 1000 - 10800);
-  return { t: Date.parse(a['Forecast Time']) / 1000, max, g: g.toString('base64'), kp: rows, ttl: 300 };
+  return { t: Date.parse(a['Forecast Time']) / 1000, max, maxS, g: g.toString('base64'), s: s.toString('base64'), kp: rows, ttl: 300 };
 }
 
 // ---- lightning: the last three 20-second files from each satellite. East of 106 W is GOES-19's, west of it GOES-18's

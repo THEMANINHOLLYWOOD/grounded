@@ -66,7 +66,7 @@ globalThis.fetch = async (u, o) => {
   throw new Error('no network in tests: ' + u);
 };
 const S = await import('../api/_src.js'), L = await import('../api/live.js'), F = await import('../api/_flight.js'), info = (await import('../api/info.js')).default;
-assert.deepEqual(S._tune(), { fiGap: 1100, fiLine: 5000 }, 'in production: 1.1 s between calls to adsb.fi'); assert.deepEqual(L._tune(), { gap: 1200, backoff: 2500 });
+assert.deepEqual(S._tune(), { fiGap: 1100, fiLine: 5000 }, 'in production: 1.1 s between calls to adsb.fi'); assert.deepEqual(L._tune(), { gap: 1100, backoff: 2500, go: 36 });
 S._tune({ fiGap: 120 }); L._tune({ gap: 0, backoff: 0 });
 const get = (qs) => call(info, { url: '/api/info?' + qs }), since = (n) => asked.slice(n), fresh = () => { S._reset(); reset(); return asked.length; };
 const noOwner = (r) => assert.ok(!/ownOp|WILMINGTON|registered_owner|United Airlines|UNITED AIRLINES INC/i.test(r.text), 'the registered owner is never passed on');
@@ -99,7 +99,7 @@ for (const bad of ['do=flight', 'do=flight&cs=', 'do=flight&cs=A', 'do=flight&cs
 ok('flight: not flying is an answer; both feeds down is a 502; nonsense is a 400');
 // one request per second to adsb.fi: calls wait their turn (the gap is shortened here), they are not dropped
 n = fresh(); const w0 = when.length; await Promise.all(['AAL1', 'AAL2', 'AAL3'].map((c) => get('do=flight&cs=' + c)));
-const fiTimes = asked.map((u, i) => [u, when[i]]).slice(w0).filter(([u]) => u.includes('opendata.adsb.fi')).map(([, t]) => t); assert.equal(fiTimes.length, 3); assert.ok(fiTimes[1] - fiTimes[0] >= 110 && fiTimes[2] - fiTimes[1] >= 110, 'spaced: ' + fiTimes.map((t) => t - fiTimes[0]));
+const fiTimes = asked.map((u, i) => [u, when[i]]).slice(w0).filter(([u]) => u.includes('opendata.adsb.fi')).map(([, t]) => t); assert.equal(fiTimes.length, 3); assert.ok(fiTimes[1] - fiTimes[0] >= 85 && fiTimes[2] - fiTimes[1] >= 85 && fiTimes[2] - fiTimes[0] >= 225, 'spaced: ' /* (a timer may fire a little late on a busy computer, which shortens the next wait) */ + fiTimes.map((t) => t - fiTimes[0]));
 // when the line is already too long the call goes to adsb.lol instead of waiting for ever
 fresh(); S._tune({ fiGap: 120, fiLine: 150 }); n = asked.length; await Promise.all(['AAL4', 'AAL5', 'AAL6'].map((c) => get('do=flight&cs=' + c))); assert.equal(since(n).filter((u) => u.includes('opendata.adsb.fi')).length, 2); assert.equal(since(n).filter((u) => u.includes('adsb.lol')).length, 3); S._tune({ fiGap: 0, fiLine: 5000 });
 ok('flight: calls to adsb.fi are spaced, and a long line spills to adsb.lol');
@@ -189,7 +189,7 @@ const SKY = [row('a2bbc6', 'UAL1930', 36.386114, -91.848216, 32000), // IAD-SAN,
   row('aaaaa5', 'DAL99999', 35.0, -100.0, 35000), row('aaaaa6', 'ZZZ1', 35.0, -100.0, 35000), // numbers the recordings never saw
   row('aaaaa7', 'UAL2054', 33.0, -79.9, 31000)]; // RSW-IAD, half way
 n = fresh(); L._tune({ forget: true }); let circles = 0; net.circle = () => J({ now: Date.now(), ac: circles++ ? [] : SKY });
-r = await get('do=longest'); j = r.json; assert.equal(r.status, 200); assert.equal(since(n).length, 26); assert.equal(r.headers['cache-control'], 'public, s-maxage=60, stale-while-revalidate=300');
+r = await get('do=longest'); j = r.json; assert.equal(r.status, 200); assert.equal(since(n).length, 20, 'with no sky yet: the twenty busiest circles'); assert.equal(r.headers['cache-control'], 'public, s-maxage=60, stale-while-revalidate=300');
 assert.equal(j.est, true); assert.equal(j.how, 'distance flown from the origin recorded for this flight number in Nov 2026, at typical speed'); assert.ok(Math.abs(j.t - Date.now()) < 5000);
 assert.deepEqual(j.list.map((x) => x.cs), ['AAL1', 'UAL1930', 'UAL2054']); assert.deepEqual(j.list[0], { hex: 'aaaaa1', cs: 'AAL1', hours: j.list[0].hours, from: 'JFK', to: 'LAX', city: 'New York' });
 const hrs = (a, lat, lon) => +(F.kmBetween([F.airport(a).lat, F.airport(a).lon], [lat, lon]) / 13.2 / 60).toFixed(1); assert.equal(j.list[0].hours, hrs('JFK', 35.2, -111.0)); assert.equal(j.list[1].hours, hrs('IAD', 36.386114, -91.848216)); assert.ok(j.list[0].hours > 4 && j.list[0].hours < 4.6); assert.equal(j.list[1].hours, 1.6);

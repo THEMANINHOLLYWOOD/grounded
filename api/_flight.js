@@ -1,12 +1,9 @@
-// Shared by /api/route, /api/og and /api/flight: reading a flight code, finding its route in the recorded schedules,
-// and the map projection (a copy of grounded-data/proj.mjs, so the share image draws the route where the page does).
-// static imports, so the function bundler ships the two data files with the function
+// Shared by /api/route, /api/og and /api/flight: reading a flight code and finding its route in the recorded schedules.
+// static imports, so the function bundler ships the data files with the function
 import ROUTES from './_routes.json' with { type: 'json' };
-import LAND from './_land.json' with { type: 'json' };
 import AIRPORTS from './_airports.json' with { type: 'json' };
 import ICAO from './_icao.json' with { type: 'json' }; // airport ICAO ident -> IATA code, for the airports in _airports.json (built from OurAirports, public domain)
 export const routes = () => ROUTES;
-export const land = () => LAND;
 // airline designators: the two-character codes on tickets and the three-letter codes they fly under (callsigns)
 export const IATA_ICAO = { AA: 'AAL', UA: 'UAL', DL: 'DAL', WN: 'SWA', B6: 'JBU', AS: 'ASA', NK: 'NKS', F9: 'FFT', G4: 'AAY', HA: 'HAL', SY: 'SCX', MX: 'MXY', XP: 'VXP',
   OO: 'SKW', YX: 'RPA', MQ: 'ENY', '9E': 'EDV', OH: 'JIA', PT: 'PDT', ZW: 'AWI', QX: 'QXE', YV: 'ASH', G7: 'GJS', C5: 'UCA', EV: 'ASQ', CP: 'CPZ', AX: 'LOF', KS: 'PEN', '3M': 'SIL', '9K': 'KAP',
@@ -87,23 +84,7 @@ export function givenRoute(f, r) {
   const seen = f ? [...legsOf(f.cs), ...lookup(f).partners.flatMap((p) => p.legs)].find((l) => l.o && l.d && l.o.code === o.code && l.d.code === d.code) : null;
   return { o, d, dur: seen ? seen.dur : Math.round(kmBetween([o.lat, o.lon], [d.lat, d.lon]) / 13.2 + 22), tods: seen ? seen.tods : null, src: seen ? 'schedule' : 'given' };
 }
-// ---------- the page's map: Albers for the lower 48, true distance and direction beyond (see grounded-data/proj.mjs) ----------
-const R_ = Math.PI / 180, p1 = 29.5 * R_, p2 = 45.5 * R_, p0 = 37.5 * R_, l0 = -96 * R_, n = (Math.sin(p1) + Math.sin(p2)) / 2, C = Math.cos(p1) ** 2 + 2 * n * Math.sin(p1), rho0 = Math.sqrt(C - 2 * n * Math.sin(p0)) / n, K = 27.7;
-const C0 = [39.5, -97.5], RC = 0.44, TURN = 0.3, sC = Math.sin(C0[0] * R_), cC = Math.cos(C0[0] * R_), sm = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
-const albers = (lat, lon) => { const rho = Math.sqrt(Math.max(0, C - 2 * n * Math.sin(lat * R_))) / n, th = n * (lon * R_ - l0); return [K * rho * Math.sin(th), K * (rho0 - rho * Math.cos(th))]; };
-export function place(lat, lon) {
-  const sp = Math.sin(lat * R_), cp = Math.cos(lat * R_), dl = (lon - C0[1]) * R_, d = Math.acos(Math.max(-1, Math.min(1, sC * sp + cC * cp * Math.cos(dl))));
-  if (d <= RC) return albers(lat, lon);
-  const b = Math.atan2(Math.sin(dl) * cp, cC * sp - sC * cp * Math.cos(dl)), sq = sC * Math.cos(RC) + cC * Math.sin(RC) * Math.cos(b), qlat = Math.asin(sq), qlon = C0[1] * R_ + Math.atan2(Math.sin(b) * Math.sin(RC) * cC, Math.cos(RC) - sC * sq), cq = Math.cos(qlat);
-  const dq = lon * R_ - qlon, a = Math.atan2(Math.sin(dq) * cp, cq * sp - sq * cp * Math.cos(dq)), lean = n * (qlon - l0), e = d - RC, r = a - lean * (1 - sm(e / TURN)), [qx, qy] = albers(qlat / R_, qlon / R_);
-  return [qx + K * e * Math.sin(r), qy + K * e * Math.cos(r)];
-}
-// points along the great circle from a to b ([lat, lon] each)
-export function greatCircle(a, b, N = 64) {
-  const v = (la, lo) => [Math.cos(la * R_) * Math.cos(lo * R_), Math.cos(la * R_) * Math.sin(lo * R_), Math.sin(la * R_)], A = v(...a), B = v(...b), om = Math.acos(Math.max(-1, Math.min(1, A[0] * B[0] + A[1] * B[1] + A[2] * B[2]))), out = [];
-  for (let i = 0; i <= N; i++) { const f = i / N, s0 = om > 1e-9 ? Math.sin((1 - f) * om) / Math.sin(om) : 1 - f, s1 = om > 1e-9 ? Math.sin(f * om) / Math.sin(om) : f, x = A[0] * s0 + B[0] * s1, y = A[1] * s0 + B[1] * s1, z = A[2] * s0 + B[2] * s1; out.push([Math.atan2(z, Math.hypot(x, y)) / R_, Math.atan2(y, x) / R_]); }
-  return out;
-}
+const R_ = Math.PI / 180;
 export const kmBetween = (a, b) => { const h = Math.sin((b[0] - a[0]) * R_ / 2) ** 2 + Math.cos(a[0] * R_) * Math.cos(b[0] * R_) * Math.sin((b[1] - a[1]) * R_ / 2) ** 2; return 12742 * Math.asin(Math.min(1, Math.sqrt(h))); };
 export const fmtDate = (d) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
 export const spaced = (code) => code.replace(/^([A-Z0-9]{2,3}?)(\d)/, '$1 $2');

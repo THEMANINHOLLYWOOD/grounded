@@ -8,6 +8,8 @@ const get = async (f) => { const r = await R.readOne(f); return r ? r.found.map(
 
 assert.deepEqual(await get('UA 1880 SFO to EWR Jan 5'), ['SFO-EWR 2026-01-05 UA1880']); ok('a date with no year is in the year asked for');
 assert.deepEqual(await get('Flight   UA523\nTue,   Mar   3,   2026\nSan   Francisco   (SFO)   to   New   York   (JFK)'), ['SFO-JFK 2026-03-03 UA523']); ok('a PDF with several spaces between its words');
+for (const t of ['UA1 dec 28, SQ12 dec 30', 'UA 1 dec 28 and SQ 12 dec 30', 'dec 28 UA1, dec 30 SQ12', 'UA1 on Dec 28 2026\nSQ12 on Dec 30 2026']) assert.deepEqual(await get(t), ['?-? 2026-12-28 UA1', '?-? 2026-12-30 SQ12'], t);
+assert.deepEqual(await get('UA 1 dec 28'), ['?-? 2026-12-28 UA1']); ok('several flights in one line, each with its own day');
 assert.deepEqual(await get('my pass: ' + 'M1' + 'DOE/JANE'.padEnd(20) + 'EABC123 SFOJFKUA 0523 062Y012A0001 100'), ['SFO-JFK 2026-03-03 UA523']); ok('a barcode pasted inside a line');
 const pass = (o, d, al, n, day) => 'M1' + 'DOE/JANE'.padEnd(20) + 'E' + 'ABC123 ' + o + d + al.padEnd(3) + String(n).padStart(4, '0') + ' ' + String(day).padStart(3, '0') + 'Y012A0001 100';
 assert.deepEqual(await get(pass('SFO', 'JFK', 'UA', 523, 5)), ['SFO-JFK 2026-01-05 UA523']); ok('a boarding pass barcode');

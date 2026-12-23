@@ -1,1 +1,1 @@
-export default ["beijing", "hong-kong", "london", "new-york", "paris", "seoul", "shanghai", "singapore", "tokyo"];
+export default ["new-york","london","paris","tokyo","hong-kong","singapore","seoul","shanghai","beijing","mumbai","bangkok","istanbul","moscow","berlin","madrid"];

@@ -2,7 +2,7 @@
   "id": "/",
   "name": "Grounded",
   "short_name": "Grounded",
-  "description": "Every flight over America as it flies, and your own flights live.",
+  "description": "The whole world moving on one flat map: planes, ships, trains, streets, and your own flights live.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

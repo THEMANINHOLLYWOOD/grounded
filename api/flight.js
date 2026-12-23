@@ -35,7 +35,7 @@ export default async function handler(req, res) {
     set(/(<meta name="description" content=")[^"]*"/, `$1${attr(desc)}"`);
     set(/(<meta property="og:title" content=")[^"]*"/, `$1${attr(title)}"`); set(/(<meta name="twitter:title" content=")[^"]*"/, `$1${attr(title)}"`);
     set(/(<meta property="og:description" content=")[^"]*"/, `$1${attr(desc)}"`); set(/(<meta name="twitter:description" content=")[^"]*"/, `$1${attr(desc)}"`);
-    set(/(<meta property="og:image" content=")[^"]*"/, `$1${attr(img)}"`); set(/(<meta name="twitter:image" content=")[^"]*"/, `$1${attr(img)}"`);
+    set(/(<meta property="og:image" content=")[^"]*"/, `$1${attr(img)}"`); set(/(<meta name="twitter:image" content=")[^"]*"/, `$1${attr(img)}"`); set(/(<meta property="og:image:alt" content=")[^"]*"/, `$1${attr(title)}, drawn on a flat paper map"`);
     set(/(<meta property="og:url" content=")[^"]*"/, `$1${attr(host + path)}"`);
     set(/\n?<meta property="og:video[^>]*>/g, ''); // a flight's page shares its own card, not the site's video
   }

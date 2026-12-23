@@ -9,7 +9,7 @@ const S = kvStore(), port = await S.listen();
 process.env.KV_REST_API_URL = `http://127.0.0.1:${port}`; process.env.KV_REST_API_TOKEN = 'test-token';
 const planApi = (await import('../api/plan.js')).default, alertsApi = (await import('../api/alerts.js')).default;
 const pushed = [];
-const ok = (m) => console.log('ok  ' + m), wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const ok = (m) => console.log('ok  ' + m), wait = (ms) => new Promise((r) => setTimeout(r, ms)), until = async (f, ms = 6000) => { const t0 = Date.now(); while (!f() && Date.now() - t0 < ms) await wait(20); };
 const day = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10), D1 = day(1), D2 = day(2);
 const realFetch = globalThis.fetch, realInterval = globalThis.setInterval;
 let FAA = { ATL: [{ k: 'stop', title: 'Ground stop for ATL', text: 'Flights to ATL are being held at their gates until 5:30 PM.' }], SFO: [{ k: 'dep', title: 'Departure delays at SFO', text: 'Departures from SFO are running 31 to 45 minutes late.' }] };
@@ -63,7 +63,7 @@ const A = await browser('/', [{ code: 'AA100', date: D2, o: 'EWR', d: 'ATL', t: 
 assert.equal(A.st().on, false); assert.equal(A.$('shBox').hidden, true); assert.equal(A.$('plHead').hidden, true);
 await A.flOpen('UA1880', D1); assert.equal(A.LOG.list.length, 2); assert.equal(A.path(), `/f/UA1880/${D1}`);
 A.SH.sheet(); assert.equal(A.$('shBox').hidden, false); assert.match(A.st().sheet, /Copy live link/); assert.match(A.st().sheet, /This flight.*All 2 flights/);
-await A.click('#shBox [data-a="make"]', 250); A.$('plTitle').value = 'Newark run'; A.$('plTitle').dispatchEvent(new A.w.Event('change', { bubbles: true })); await wait(400);
+await A.click('#shBox [data-a="make"]', 250); await until(() => A.st().on); A.$('plTitle').value = 'Newark run'; A.$('plTitle').dispatchEvent(new A.w.Event('change', { bubbles: true })); await until(() => A.st().title === 'Newark run'); await wait(400);
 let a = A.st(); assert.equal(a.on, true); assert.equal(a.role, 'o'); assert.deepEqual(a.links.sort(), ['edit', 'own', 'view']); assert.equal(a.title, 'Newark run');
 assert.deepEqual(a.fl, [{ code: 'UA1880', date: D1, o: 'SFO', d: 'EWR', t: 0 }]); assert.deepEqual(a.acc, { view: true, edit: false, pub: false });
 const rec = Object.values(JSON.parse(A.store.get('grounded.plans')))[0], OWN = rec.k, VIEW = rec.view; assert.equal(rec.role, 'o'); assert.notEqual(OWN, VIEW);

@@ -539,7 +539,10 @@ export function parseAsk(text, ctx) {
   // Spirit stopped flying on 2 May 2026: a date said without a year means the last time that day came round before then
   const gone = (fl.some((f) => f.al === 'NK') || (r && r.al === 'NK')) && r && r.dates[0] && r.dates[0].f(S.base) > '2026-05-02' ? '2026-05-02' : '';
   const date1 = r && r.dates[0] ? r.dates[0].f(S.base, gone) || dateOf(r.dates[0]) : S.base;
-  for (const f of fl) res.push({ kind: 'flight', code: f.al + f.num + f.sfx, date: date1 || S.base, say: `${alSay(f.al)} ${f.num}${f.sfx} · ${daySay(date1 || S.base, S.base)}` });
+  // several flights with several days, "UA1 dec 28, SQ12 dec 30" or "dec 28 UA1, dec 30 SQ12": each has its own
+  fl.sort((a, b) => a.i - b.i); const days = fl.length > 1 ? S.spans.filter((s) => s.type === 'date').sort((a, b) => a.i - b.i) : [], lead = days.length > 1 && days[0].i < fl[0].i;
+  const dayOf = (f) => (days.length < 2 ? '' : dateOf(lead ? days.filter((s) => s.i < f.i).pop() : days.find((s) => s.i > f.i) || days[days.length - 1])) || date1 || S.base;
+  for (const f of fl) { const d = dayOf(f); res.push({ kind: 'flight', code: f.al + f.num + f.sfx, date: d, say: `${alSay(f.al)} ${f.num}${f.sfx} · ${daySay(d, S.base)}` }); }
   let subject = fl.length > 0 || !!plan;
   if (r) {
     const leadGo = !T[0].sp && GO_W.has(T[0].w), bare = !r.al && !r.dates.length && !r.tod && r.time == null && !fl.length;

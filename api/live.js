@@ -1,67 +1,76 @@
-// GET /api/live : airline flights over the lower 48 right now, from the adsb.fi open data API
-// (https://adsb.fi, personal non-commercial use, 1 request per second). The API only answers circles of up to
-// 250 NM, so one refresh walks 26 circles, one request every 1.2 s, and the CDN keeps the result for 30 s and
-// serves it stale while the next walk runs. A page polls this every few seconds and dead-reckons in between.
-// One aircraft is a row: [0 hex, 1 callsign, 2 lat, 3 lon, 4 feet, 5 knots, 6 track, 7 type, 8 ms of the position, 9 registration,
-// 10 climb rate ft/min, 11 squawk, 12 year built, 13 wind speed kt and 14 direction the aircraft measures, 15 outside air temperature C,
-// 16 Mach, 17 the altitude dialled into the autopilot (ft)]; the numbers from 12 on are null when the feed does not send them.
+// GET /api/live?w=1          every airline flight being received anywhere in the world right now, in columns (packed.js)
+// GET /api/live?at=lat,lon   the same within 250 nautical miles of a place, a few seconds old, with each aircraft's details and the ones on
+//                            the ground: for a page that is zoomed in there. Rows as in _sky.js.
+// GET /api/live              the flights over America alone, in rows: for the pages of the older map (air.html, classic.html)
+// Both from the adsb.fi open data API (https://adsb.fi, personal non-commercial use, one request a second). The world is put together
+// from 140 circles (_sky.js): while anyone watches, one instance keeps going around them, a request every 1.1 s, and shares what it has
+// through the store; every answer is what is known at that moment, at once. A page moves each plane along its heading in between.
+import zlib from 'node:zlib';
+import { CELLS, OLD, merge, row, urgent, share, km, america } from './_sky.js';
+import { pack, unpack } from '../packed.js';
+import { kv, kvOn } from './_kv.js';
 import { record } from './_hist.js';
-const CELLS = [
-  [47, -119.5], [47, -108.9], [47, -98.3], [47, -87.7], [47, -77.1], [47, -68.5],
-  [41, -122.5], [41, -113], [41, -103.5], [41, -94], [41, -84.5], [41, -75],
-  [35, -120.5], [35, -111.7], [35, -102.9], [35, -94.1], [35, -85.3], [35, -76.5],
-  [29, -107.5], [29, -99], [29, -90.8], [29, -82.6],
-  [61.2, -149.9], [64.8, -147.9], [57.8, -134.8], [20.8, -157.3], // Alaska (Anchorage, Fairbanks, the Southeast) and Hawaii
-];
-const AIRLINE = /^[A-Z]{3}\d[0-9A-Z]{0,4}$/, FRESH = 25000;
-let GAP = 1200, BACKOFF = 2500; // ms between circles, and the pause after a 429 (the tests shorten both through _tune)
-const num = (v, dp = 0) => (typeof v === 'number' && Number.isFinite(v) ? +v.toFixed(dp) : null);
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-let cache = null, inflight = null; // per instance: never walk twice at once, and reuse a fresh walk
-
-async function walk() {
-  const seen = new Map(); let ok = 0, last = 0;
-  for (const [lat, lon] of CELLS) {
-    const wait = last + GAP - Date.now(); if (wait > 0) await sleep(wait); last = Date.now();
-    try {
-      const r = await fetch(`https://opendata.adsb.fi/api/v3/lat/${lat}/lon/${lon}/dist/250`, { headers: { 'user-agent': 'grounded-viewer (non-commercial)' }, signal: AbortSignal.timeout(8000) });
-      if (r.status === 429) { await sleep(BACKOFF); continue; }
-      if (!r.ok) continue;
-      const d = await r.json(), now = d.now || Date.now(); ok++;
-      for (const a of d.ac || []) {
-        const cs = (a.flight || '').trim();
-        if (!AIRLINE.test(cs) || a.lat == null || a.lon == null || a.alt_baro === 'ground' || typeof a.alt_baro !== 'number' || (a.seen_pos ?? 99) > 60) continue;
-        const ak = a.lat > 51 && (a.lon < -129 || a.lon > 170), hi = a.lat > 17 && a.lat < 24.5 && a.lon > -162.5 && a.lon < -153;
-        if (!ak && !hi && (a.lat < 23 || a.lat > 50.5 || a.lon < -128 || a.lon > -64)) continue;
-        const t = Math.round(now - (a.seen_pos || 0) * 1000), prev = seen.get(a.hex);
-        if (prev && prev[8] >= t) continue;
-        seen.set(a.hex, [a.hex, cs, +a.lat.toFixed(4), +a.lon.toFixed(4), Math.round(a.alt_baro), Math.round(a.gs || 0), Math.round(a.track ?? 0), a.t || '', t, a.r || '', typeof a.baro_rate === 'number' ? Math.round(a.baro_rate) : null, a.squawk || '', // registration, climb rate and squawk for the card (never owner or operator)
-          +a.year > 1900 ? +a.year : null, num(a.ws), num(a.wd), num(a.oat), num(a.mach, 3), num(a.nav_altitude_mcp)]);
-      }
-    } catch { /* one circle missing is fine */ }
-  }
-  return { now: Date.now(), cells: ok, of: CELLS.length, source: 'adsb.fi', ac: [...seen.values()] };
+const UA = { 'user-agent': 'grounded-viewer (non-commercial)' }, sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+let GAP = 1100, BACKOFF = 2500, GO = 36; // ms between requests, the pause after a 429, circles in one go (the tests change them through _tune)
+const S = { t: 0, by: new Map(), seen: new Float64Array(CELLS.length) }; // the sky as this instance knows it: when a circle was last added, the flights, when each circle was last asked
+let running = null, nextAt = 0, looked = 0, saved = 0;
+const turn = async () => { const now = Date.now(), at = Math.max(now, nextAt); nextAt = at + GAP; if (at > now) await sleep(at - now); };
+async function circle(la, lo, line = Infinity) { // line: how long a question may wait for its turn, in ms
+  if (nextAt - Date.now() > line) throw new Error('a long line'); await turn(); const r = await fetch(`https://opendata.adsb.fi/api/v3/lat/${la}/lon/${lo}/dist/250`, { headers: UA, signal: AbortSignal.timeout(8000) });
+  if (r.status === 429) nextAt = Math.max(nextAt, Date.now() + BACKOFF); if (!r.ok) throw new Error('adsb.fi ' + r.status); const d = await r.json(); return { ac: d.ac || [], now: d.now || Date.now(), src: 'adsb.fi' };
 }
-
-async function get() {
-  if (cache && Date.now() - cache.now < FRESH) return cache;
-  if (!inflight) inflight = walk().then(async (d) => { if (d.cells) { cache = d; try { await record(d); } catch { /* the history misses one snapshot */ } } return cache || d; }).finally(() => { inflight = null; }); // (record: at most every 5 minutes, see _hist.js)
-  return inflight;
+// ---- shared between instances: the sky, and one walker at a time
+let loading = null; const load = () => loading || (loading = read().finally(() => { loading = null; })); // (whoever comes in while it is being read waits for it too)
+async function read() {
+  if (!kvOn() || Date.now() - looked < 4000) return; looked = Date.now(); const [t] = await kv([['GET', 'g:sky:t']]); if (!(+t > S.t + 3000)) return;
+  const [b] = await kv([['GET', 'g:sky']]); if (!b) return; const d = JSON.parse(zlib.gunzipSync(Buffer.from(b, 'base64')).toString());
+  for (const r of unpack(d)) { const o = S.by.get(r[0]); if (!o || o[8] < r[8] - 1500) S.by.set(r[0], o ? [...r, ...o.slice(9)] : [...r, '', null, '', null, null, null, null, null, null]); }
+  d.seen.forEach((v, i) => { if (v * 1000 > S.seen[i]) S.seen[i] = v * 1000; }); S.t = Math.max(S.t, d.now);
 }
+async function save() { if (!kvOn()) return; saved = Date.now(); const now = S.t, b = zlib.gzipSync(JSON.stringify({ ...pack(rows(), now), seen: Array.from(S.seen, (v) => Math.round(v / 1000)) })).toString('base64'); await kv([['SET', 'g:sky', b, 'EX', '86400'], ['SET', 'g:sky:t', String(now), 'EX', '86400']]); }
+const rows = () => { const old = Date.now() - OLD, L = []; for (const r of S.by.values()) if (r[8] > old) L.push(r); return L; };
+async function walk(n) {
+  const most = Math.round(n * GAP * 1.4 + 9000), end = Date.now() + most; if (kvOn()) { try { const [ok] = await kv([['SET', 'g:sky:lock', String(Date.now()), 'NX', 'PX', String(most)]]); if (ok !== 'OK') return; await load(); } catch { /* the store is away: walk anyway */ } }
+  let ok = 0; for (const i of urgent(S.seen, Date.now(), n)) { if (Date.now() > end) break; // (a slow feed: the lock is about to open)
+    try { const d = await circle(CELLS[i][0], CELLS[i][1]); merge(S.by, CELLS[i], d.ac, d.now); S.seen[i] = S.t = Date.now(); ok++; } catch { S.seen[i] += 20000; /* one circle missing is fine: its turn comes again */ }
+    if (ok && Date.now() - saved > 14000) save().catch(() => {}); }
+  try { if (ok) { await save(); if (share(S.seen, Date.now(), 7 * 60000) > 0.7) await record(rows(), Date.now()); } } catch { /* the history misses one snapshot */ } finally { if (kvOn()) kv([['DEL', 'g:sky:lock']]).catch(() => {}); }
+}
+const go = (n) => { if (!running) running = walk(n).catch(() => {}).finally(() => { running = null; }); return running; };
+// work that goes on after the answer is sent: the platform is told to keep the instance awake for it
+const later = (p) => { try { const c = globalThis[Symbol.for('@vercel/request-context')], x = c && c.get && c.get(); if (x && x.waitUntil) { x.waitUntil(p); return true; } } catch { /* not there */ } return !process.env.VERCEL; };
 
-// the sky as last walked (walking it first when there is none fresh), for /api/info; and whether a walk is under way in this instance
-export const snapshot = () => get();
-export const walking = () => !!inflight;
-export const _tune = (o = {}) => { if (o.gap != null) GAP = o.gap; if (o.backoff != null) BACKOFF = o.backoff; if (o.forget) cache = null; return { gap: GAP, backoff: BACKOFF }; }; // (for the tests)
+// the sky as it is known, for /api/info; walked first when there is none
+export async function snapshot() { await load().catch(() => {}); if (!S.by.size || Date.now() - S.t > 20 * 60000) await go(Math.min(20, GO)); const ac = rows(); return { now: Date.now(), cells: ac.length ? S.seen.filter((t) => t > 0).length : 0, of: CELLS.length, source: 'adsb.fi', ac }; }
+// what is known without asking anybody, by callsign: for the alerts (_watch.js), when a flight cannot be asked for by name
+export async function known() { await load().catch(() => {}); return new Map(rows().map((r) => [r[1], r])); }
+export const walking = () => !!running;
+// for the schedule (tick.js): when nobody has watched for a while, look around once, so that the last day has no holes and the next visitor finds a sky
+export async function keepUp(ms = 12.5 * 60000, n = 80) { if (!kvOn()) return false; await load(); if (Date.now() - S.t < ms) return false; await go(n); return true; }
+export const _tune = (o = {}) => { if (o.gap != null) GAP = o.gap; if (o.backoff != null) BACKOFF = o.backoff; if (o.go != null) GO = o.go; if (o.forget) { S.t = 0; S.by.clear(); S.seen.fill(0); looked = saved = nextAt = 0; AREA.clear(); lolAt = 0; } return { gap: GAP, backoff: BACKOFF, go: GO }; };
+
+// ---- one place
+const AREA = new Map(); let lolAt = 0; // "lat,lon" -> { t, p }: one question serves everyone looking there for five seconds
+// adsb.fi; when it does not answer, adsb.lol, which takes 500 questions a day; else what the sky holds there, so that many people looking at
+// many places at once get older positions rather than none
+function area(la, lo) {
+  const k = la + ',' + lo, c = AREA.get(k); if (c && Date.now() - c.t < 5000) return c.p; if (AREA.size > 60) AREA.delete(AREA.keys().next().value);
+  const lol = async () => { if (Date.now() - lolAt < 180000) throw new Error('rationed'); lolAt = Date.now(); const r = await fetch(`https://api.adsb.lol/v2/lat/${la}/lon/${lo}/dist/250`, { headers: UA, signal: AbortSignal.timeout(6000) }); if (!r.ok) throw new Error('adsb.lol ' + r.status); const j = await r.json(); return { ac: j.ac || [], now: j.now || Date.now(), src: 'adsb.lol' }; };
+  const p = (async () => { const d = await circle(la, lo, 4500).catch(lol).catch(() => null);
+    if (!d) { await load().catch(() => {}); const ac = rows().filter((r) => Math.abs(r[2] - la) < 4.2 && km(la, lo, r[2], r[3]) < 463); if (!ac.length) throw new Error('nothing known there'); return { now: Date.now(), at: [la, lo], km: 463, source: 'adsb.fi', ac }; }
+    merge(S.by, [la, lo], d.ac, d.now); return { now: Date.now(), at: [la, lo], km: 463, source: d.src, ac: d.ac.map((a) => row(a, d.now, true)).filter(Boolean) }; })();
+  AREA.set(k, { t: Date.now(), p }); p.catch(() => AREA.delete(k)); return p;
+}
 
 export default async function handler(req, res) {
+  const out = (code, o, cache) => { res.statusCode = code; res.setHeader('content-type', 'application/json'); res.setHeader('cache-control', cache); res.end(JSON.stringify(o)); };
   try {
-    const d = await get();
-    res.setHeader('content-type', 'application/json');
-    res.setHeader('cache-control', d.cells ? 'public, max-age=5, s-maxage=30, stale-while-revalidate=300' : 'no-store');
-    res.statusCode = d.cells ? 200 : 503;
-    res.end(JSON.stringify(d));
-  } catch (e) {
-    res.statusCode = 502; res.setHeader('cache-control', 'no-store'); res.end(JSON.stringify({ error: 'live feed unavailable' }));
-  }
+    const q = new URL(req.url, 'http://x').searchParams, at = q.get('at');
+    if (at != null) { const [la, lo] = at.split(',').map((v) => Math.round(parseFloat(v))); if (!(Math.abs(la) <= 85) || !(Math.abs(lo) <= 180)) return out(400, { error: 'at is lat,lon' }, 'no-store'); return out(200, await area(la, lo), 'public, max-age=3, s-maxage=6, stale-while-revalidate=20'); }
+    await load().catch(() => {}); let p = Date.now() - S.t > 3000 ? go(GO) : null; if (!rows().length) { const t0 = Date.now(); while (running && Date.now() - t0 < 14000 && (S.by.size < 1500 || !S.t)) await sleep(Math.min(300, GAP + 5)); }
+    if (p && !later(p)) await p; const L = rows(); p = null;
+    if (!L.length) return out(503, { error: 'the live feed is busy', cells: 0, of: CELLS.length }, 'no-store');
+    if (q.get('w') !== '1') { const at = CELLS.map(([la, lo], i) => (america(la, lo) ? S.seen[i] : -1)).filter((t) => t >= 0); return out(200, { now: Date.now(), cells: at.filter((t) => t > Date.now() - 8 * 60000).length, of: at.length, source: 'adsb.fi', ac: L.filter((r) => america(r[2], r[3])) }, 'public, max-age=5, s-maxage=12, stale-while-revalidate=900'); }
+    return out(200, { ...pack(L, Date.now()), cells: S.seen.filter((t) => t > Date.now() - 8 * 60000).length, of: CELLS.length, source: 'adsb.fi' }, 'public, max-age=5, s-maxage=12, stale-while-revalidate=900');
+  } catch { return out(502, { error: 'live feed unavailable' }, 'no-store'); }
 }

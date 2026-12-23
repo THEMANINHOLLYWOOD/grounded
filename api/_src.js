@@ -98,7 +98,7 @@ let alNext = 0, alOff = 0;
 async function al(path) {
   const now = Date.now(), at = Math.max(now, alNext); if (now < alOff || at - now > 4000) return { s: 0, body: null };
   alNext = at + 1100; if (at > now) await sleep(at - now);
-  const r = await get('https://api.airplanes.live' + path, 4000); if (r.s === 429) alOff = Date.now() + 30000; return r;
+  const r = await get('https://api.airplanes.live' + path, 4000); if (r.s === 429) alOff = Date.now() + 30000; else if (r.s === 401 || r.s === 403) alOff = Date.now() + HOUR; /* (it asks for a key at times) */ return r;
 }
 let NEAR = null;
 export function nearField(lat, lon, nm) {
@@ -123,6 +123,12 @@ export function liveCs(cs) {
     if (l.a) return { a: l.a, now: l.now, src: 'adsb.lol', ok: true };
     return { a: null, now: Date.now(), src: f.s === 200 ? 'adsb.fi' : 'adsb.lol', ok: f.s === 200 || l.s === 200 };
   }, () => 4000);
+}
+// the same from adsb.fi alone, for the alerts (_watch.js), which ask every few minutes: the fallback is rationed. Somebody else may be
+// using up the one question a second, so it is asked up to three times
+export async function askFi(cs, tries = 3) {
+  for (let i = 1; ; i++) { const now = Date.now(), at = Math.max(now, fiNext); fiNext = at + FI_GAP; if (at > now) await sleep(at - now);
+    const r = await get('https://opendata.adsb.fi/api/v2/callsign/' + encodeURIComponent(cs), 4000), ok = r.s === 200 && !!r.body && Array.isArray(r.body.ac); if (ok || i >= tries) return { ok, a: ok ? pick(r.body, cs) : null, now: ms(r.body && r.body.now) }; await sleep(FI_GAP * (0.4 + Math.random())); }
 }
 // one airframe by its 24-bit address, when it is transmitting: { s, a }
 export const liveHex = (hex) => HEX.keep(hex, async () => { const r = await fi('/v2/hex/' + hex), a = r.s === 200 && r.body && Array.isArray(r.body.ac) ? r.body.ac.find((x) => x && String(x.hex || '').toLowerCase() === hex) || null : null; return { s: r.s, a }; }, (v) => (v.a ? MIN : 20000));

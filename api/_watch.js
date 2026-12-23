@@ -1,11 +1,15 @@
 // Alerts for a flight someone asked to be told about. A browser subscribes (Web Push) and names its flights; every few minutes
-// tick() looks at the live sky and at the FAA's airport status and sends what changed: a delay program at its airports, not in the
-// air well after its usual departure, in the air (and how late), about half an hour from landing, landed.
-// Times are the "usual" ones from the recordings, so a message says "usual time", never "scheduled"; and the live feed only sees
-// the United States, so "not seen in the air" is only ever said about a departure from an airport it covers.
-import { kv, kvOn, origin } from './_kv.js';
+// tick() asks where each one is and looks at the FAA's airport status, and sends what changed: a delay program at its airports, not in
+// the air well after its usual departure, in the air (and how late), about half an hour from landing, landed.
+// Times are the "usual" ones from the recordings, so a message says "usual time", never "scheduled"; and receivers do not hear every
+// corner of the world, so "not seen in the air" is only ever said about a departure from the United States, where they do.
+import { kv, kvOn } from './_kv.js';
 import { goodSub, subId, vapid, signer, push } from './_push.js';
 import { parseCode, validDate, airport, lookup, kmBetween, spaced } from './_flight.js';
+import { askFi } from './_src.js';
+import { row } from './_sky.js';
+import { known } from './live.js';
+import { ahead } from '../packed.js';
 
 const MIN = 60000, HOUR = 3600000, ABOUT = 'https://grounded.inchipala.com';
 const kDoc = (id) => 'g:w:' + id, SET = 'g:ws', MAX_FL = 60, MAX_SUBS = 20000;
@@ -106,25 +110,35 @@ export function step(w, ctx) {
   return out;
 }
 
+// ---- where the flights people asked about are right now, each asked for by its callsign, a question a second. When that gets no answer, the
+// sky as the live map last had it may still know. What there is no time for in one run waits for the next (a long list is begun further
+// on every time), and nothing is said about a flight nobody could look for
+const same = (w) => w.cs.join(), ROUND = 30;
+export async function find(ws, ask = askFi, ms = 42000, sky = known) {
+  let map = null; const live = new Map(), sure = new Set(), all = [...new Map(ws.map((w) => [same(w), w.cs])).values()], end = Date.now() + ms, from = all.length > ROUND ? Math.floor(Date.now() / (3 * MIN)) * ROUND % all.length : 0;
+  for (let i = 0; i < all.length && Date.now() < end; i++) { const cs = all[(from + i) % all.length]; let ok = true;
+    for (const c of cs) { const r = await ask(c).catch(() => null), q = r && r.ok && r.a ? row(r.a, r.now) : null; if (q) { live.set(c, q); ok = true; break; } if (!r || !r.ok) ok = false; }
+    if (ok) { sure.add(cs.join()); continue; } map = map || await sky().catch(() => new Map()); const t = Date.now(), k = cs.map((c) => map.get(c)).find((x) => x && t - x[8] < 6 * MIN); if (k) live.set(k[1], [k[0], k[1], ...ahead(k, t), ...k.slice(4)]); }
+  return { live, sure };
+}
 // ---- every few minutes: look, and tell. One run at a time (a lock in the store), and never more often than every 50 seconds.
-export async function tick(req, opt = {}) {
+export async function tick(opt = {}) {
   if (!kvOn()) return { on: false };
   const now = Date.now(), [lock] = await kv([['SET', 'g:wl', String(now), 'NX', 'EX', '50']]); if (lock !== 'OK') return { on: true, skipped: true };
   const [ids] = await kv([['SMEMBERS', SET]]); if (!ids || !ids.length) return { on: true, subs: 0, sent: 0 };
   const docs = []; for (let i = 0; i < ids.length; i += 200) { const part = ids.slice(i, i + 200), [vals] = await kv([['MGET', ...part.map(kDoc)]]); part.forEach((id, j) => { let d = null; try { d = vals && vals[j] ? (typeof vals[j] === 'string' ? JSON.parse(vals[j]) : vals[j]) : null; } catch { d = null; } docs.push([id, d]); }); }
   const near = docs.some(([, d]) => d && d.fl.some((w) => !(w.st && w.st.done) && now > w.t0 - 4 * HOUR && now < w.t1 + 6 * HOUR));
-  let live = new Map(), liveOk = false, faa = null;
+  let got = { live: new Map(), sure: new Set() }, faa = null;
   if (near) {
-    const get = opt.live || (() => fetch(origin(req) + '/api/live', { signal: AbortSignal.timeout(45000) }).then((r) => (r.ok ? r.json() : null)));
-    const [d, f] = await Promise.all([get().catch(() => null), delays().catch(() => null)]);
-    if (d && Array.isArray(d.ac)) { live = new Map(d.ac.map((a) => [a[1], a])); liveOk = d.cells >= d.of * 0.6 && now - d.now < 6 * MIN; }
-    faa = f && f.ok ? f.ap : null;
+    const due = docs.flatMap(([, d]) => (d && d.fl) || []).filter((w) => !(w.st && w.st.done) && now > w.t0 - 75 * MIN && now < w.t1 + 5 * HOUR); // (the hours in which step() wants to know)
+    const [g, f] = await Promise.all([find(due, opt.ask), delays().catch(() => null)]); got = g; faa = f && f.ok ? f.ap : null;
   }
+  const at = Date.now();
   const jobs = [], dead = [], writes = [];
   for (const [id, doc] of docs) {
     if (!doc || !doc.s || !Array.isArray(doc.fl)) { dead.push(id); continue; }
     const before = JSON.stringify(doc.fl), msgs = [];
-    for (const w of doc.fl) msgs.push(...step(w, { now, live, liveOk, faa }));
+    for (const w of doc.fl) msgs.push(...step(w, { now: at, live: got.live, liveOk: got.sure.has(same(w)), faa }));
     doc.fl = doc.fl.filter((w) => !(w.st && w.st.done));
     if (msgs.length) jobs.push({ id, doc, msgs }); else if (!doc.fl.length) dead.push(id); else if (JSON.stringify(doc.fl) !== before) writes.push([id, doc]);
   }

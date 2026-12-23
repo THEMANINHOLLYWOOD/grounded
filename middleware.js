@@ -8,7 +8,7 @@ export default function middleware(req) {
   if (url.pathname === '/manifest.webmanifest') {
     const s = url.searchParams.get('s') || '';
     if (!/^\/(?:f\/[A-Za-z0-9]{2,8}(?:\/\d{4}-\d\d-\d\d)?|t\/[\w-]{6,80})$/.test(s)) return;
-    const m = { id: '/', name: 'Grounded', short_name: 'Grounded', description: 'Every flight over America as it flies, and your own flights live.', start_url: s, scope: '/', display: 'standalone', background_color: '#ffffff', theme_color: '#ffffff',
+    const m = { id: '/', name: 'Grounded', short_name: 'Grounded', description: 'The whole world moving on one flat map: planes, ships, trains, streets, and your own flights live.', start_url: s, scope: '/', display: 'standalone', background_color: '#ffffff', theme_color: '#ffffff',
       icons: [{ src: '/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' }, { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' }, { src: '/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }] };
     return new Response(JSON.stringify(m), { headers: { 'content-type': 'application/manifest+json; charset=utf-8', 'cache-control': 'public, max-age=300' } });
   }

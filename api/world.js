@@ -1,55 +1,25 @@
-// GET /api/world?k=KIND : the whole world, for the globe, the flat map and the city models. All open data, made small here and kept at
-// the CDN and in the store, so that a city is looked up once and not once per visitor.
-//   k=planes             every aircraft being received right now, anywhere (OpenSky Network) -> binary, see packPlanes(); when OpenSky
-//                      turns this server away, {parts: n}, and k=planes&p=0..n-1 gives the busiest skies from adsb.lol and adsb.fi
+// GET /api/world?k=KIND : what the map shows on the ground and beside it, anywhere in the world. All open data, made small here and kept
+// at the CDN and in the store, so that a city is looked up once and not once per visitor. (Planes are at /api/live.)
+//   k=trains             where trains between towns are right now, from the railways that publish it (_rail.js)
+//   k=roads&lat=&lon=    how fast the traffic is moving at the road counters around a place, where they are published (_roads.js)
 //   k=lines&lat=&lon=    a city's metro, light rail, trams, commuter trains, funiculars, cable cars and ferries (OpenStreetMap)
 //   k=bus&lat=&lon=      the bus routes through the middle of it (OpenStreetMap)
 //   k=veh&lat=&lon=      where its buses, trams and trains are now, where the city publishes that (GTFS Realtime feeds in the Mobility Database)
 //   k=spots&lat=&lon=    what can be booked or rented nearby: skydiving, diving, karting, boats, cars, scooters (OpenStreetMap)
 //   k=find&q=            a place by name (Open-Meteo geocoding, from GeoNames)
 import zlib from 'node:zlib';
-import { kv, kvOn } from './_kv.js';
+import { keep } from './_keep.js';
+import { trains } from './_rail.js';
+import { roads } from './_roads.js';
 const UA = { 'user-agent': 'grounded-viewer (non-commercial)' }, DAY = 864e5;
 async function get(url, as = 'buf', ms = 15000, o = {}) {
   const r = await fetch(url, { ...o, headers: { ...UA, ...o.headers }, signal: AbortSignal.timeout(ms) }); if (!r.ok) throw new Error(`${r.status} from ${new URL(url).host}`);
   return as === 'json' ? r.json() : as === 'text' ? r.text() : Buffer.from(await r.arrayBuffer());
 }
-// ---- a thing looked up once: in memory, then the store, then the source. Old copies are used while a source is down
-const MEM = new Map();
-async function keep(key, fresh, stale, make) {
-  let c = MEM.get(key); if (!c && kvOn()) { try { const [raw] = await kv([['GET', key]]); if (raw) { const i = raw.indexOf(':'); c = { t: +raw.slice(0, i), v: JSON.parse(zlib.gunzipSync(Buffer.from(raw.slice(i + 1), 'base64')).toString()) }; } } catch { /* ask the source */ } }
-  if (c && Date.now() - c.t < fresh) { MEM.set(key, c); return c.v; }
-  try { const v = await make(); c = { t: Date.now(), v }; if (MEM.size > 60) MEM.delete(MEM.keys().next().value); MEM.set(key, c);
-    if (kvOn()) { const z = zlib.gzipSync(JSON.stringify(v)).toString('base64'); if (z.length < 900000) await kv([['SET', key, c.t + ':' + z, 'EX', String(Math.round(stale / 1000))]]).catch(() => {}); } return v;
-  } catch (e) { if (c && Date.now() - c.t < stale) return c.v; throw e; }
-}
-
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-
-// ---- aircraft: a float64 time (seconds), then 18 bytes each: latitude and longitude (int16, whole turn = 65536), height / 50 m (uint8),
-// speed / 2 m/s (uint8), heading (uint8, whole turn = 256), age in seconds (uint8), call sign (8 characters), two spare
-export function packPlanes(time, states) {
-  const L = states.filter((s) => s[5] != null && s[6] != null && !s[8] && (s[9] || 0) > 25), b = Buffer.alloc(8 + L.length * 18); b.writeDoubleLE(time, 0);
-  L.forEach((s, i) => { const o = 8 + i * 18; b.writeInt16LE(Math.round(s[6] / 180 * 32767), o); b.writeInt16LE(Math.round(s[5] / 180 * 32767), o + 2); b[o + 4] = clamp(Math.round((s[7] ?? s[13] ?? 0) / 50), 0, 255); b[o + 5] = clamp(Math.round((s[9] || 0) / 2), 0, 255); b[o + 6] = Math.round((s[10] || 0) / 360 * 256) & 255; b[o + 7] = clamp(Math.round(time - (s[3] || time)), 0, 255); b.write(String(s[1] || '').trim().slice(0, 8).padEnd(8), o + 8, 'latin1'); });
-  return b;
-}
-// OpenSky lets an address without an account ask about 100 times a day, so one answer is shared by everyone for 15 minutes; the page moves
-// each aircraft along its heading in between, and says how old the positions are
-// OpenSky turns some cloud servers away. Then: circles of 250 nautical miles over the busiest skies, from the two open feeds, a request a second to each
-export const SKIES = [[51, 0], [50, 8], [41, 2], [42, 13], [47, 18], [56, 12], [39, 28], [53, -7], [25, 53], [22, 41], [28, 77], [19, 73], [13, 79], [14, 101], [2, 104], [-6, 107], [23, 113], [31, 121], [39, 117], [30, 104], [36, 128], [35, 138], [14, 121], [-34, 150], [-37, 174], [-26, 28], [30, 31], [-23, -46], [5, -74], [20, -99], [41, -74], [27, -81], [41, -88], [33, -97], [35, -118], [46, -122]];
-export const states = (ac, now) => ac.filter((a) => a.hex && a.lat != null && a.alt_baro !== 'ground').map((a) => [a.hex, a.flight || '', '', Math.round(now - (a.seen_pos || 0)), Math.round(now), a.lon, a.lat, (+a.alt_baro || +a.alt_geom || 0) * 0.3048, false, (a.gs || 0) * 0.514444, a.track || 0]);
-// The page asks for them in PARTS small answers, spread around the globe, so the first planes show within a second or two and no visitor waits for all
-export const PARTS = 9;
-const part = (p) => keep(`g:w:sky:${p}`, 12 * 60e3, 45 * 60e3, async () => { const H = ['https://api.adsb.lol/v2', 'https://opendata.adsb.fi/api/v3'], by = new Map(), now = Date.now() / 1000, Q = SKIES.filter((_, i) => i % PARTS === p); let ok = 0;
-  const ask = async (h, [la, lo]) => { const j = await get(`${h}/lat/${la}/lon/${lo}/dist/250`, 'json', 7000); for (const s of states(j.ac || j.aircraft || [], Date.now() / 1000)) by.set(s[0], s); ok++; }, rest = (ms) => new Promise((r) => setTimeout(r, ms));
-  await Promise.all(H.map(async (h, i) => { for (const c of Q.filter((_, n) => n % 2 === i)) { await ask(h, c).catch(async () => { await rest(1100); await ask(H[1 - i], c).catch(() => {}); }); await rest(1100); } }));
-  if (!ok) throw new Error('no aircraft just now'); return packPlanes(Math.round(now), [...by.values()]).toString('base64'); });
-let shut = 0; // when OpenSky last turned this server away: it is not asked again for an hour
-const planes = async () => { if (Date.now() < shut) return ''; try { return await keep('g:w:planes', 15 * 60e3, 45 * 60e3, async () => { const j = await get('https://opensky-network.org/api/states/all', 'json', 6000); if (!j.states || j.states.length < 500) throw new Error('no aircraft just now'); return packPlanes(j.time, j.states).toString('base64'); }); } catch { shut = Date.now() + 3600e3; return ''; } };
-
 // ---- OpenStreetMap
-let calm = 0;
-async function osm(q, ms = 45000) {
+let calm = 0; const SECS = process.env.VERCEL ? 25 : 40; // how long one server may take: two of them have to fit into the platform's minute
+async function osm(q, ms = SECS * 1000 + 2500) {
   if (Date.now() < calm) throw new Error('the open map is busy'); let err;
   for (const u of ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter']) { try { const raw = await get(u, 'text', ms, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'content-type': 'application/x-www-form-urlencoded' } }); if (raw[0] !== '{') throw new Error('the open map is busy'); const j = JSON.parse(raw); if (j.remark && /error|timed out/i.test(j.remark) && !j.elements.length) throw new Error('the open map ran out of time'); return j.elements || []; } catch (e) { err = e; if (/^429/.test(e.message)) calm = Date.now() + 20000; } }
   throw err;
@@ -81,13 +51,13 @@ export function routes(els, tol = 7) {
   return [...by.values()].map(({ L, stops, len, ...r }) => ({ ...r, km: Math.round(len / 100) / 10, p: L.map((x) => flat(thin(x, tol))), s: flat(stops) }));
 }
 export const lines = (lat, lon) => keep(`g:w:lines2:${lat},${lon}`, 30 * DAY, 120 * DAY, async () => {
-  const B = box(lat, lon, 19), els = await osm(`[out:json][timeout:40][maxsize:134217728];(relation[type=route][route~"^(subway|light_rail|monorail|tram|funicular|ferry)$"](${B});relation[type=route][route=train][service~"commuter|urban|regional|airport"](${B}););out geom(${B});way[aerialway~"^(cable_car|gondola)$"](${B});out geom;node[railway~"^(station|halt)$"][name](${B});out;node[railway=tram_stop][name](${B});out 900;`);
+  const B = box(lat, lon, 19), els = await osm(`[out:json][timeout:${SECS}][maxsize:134217728];(relation[type=route][route~"^(subway|light_rail|monorail|tram|funicular|ferry)$"](${B});relation[type=route][route=train][service~"commuter|urban|regional|airport"](${B}););out geom(${B});way[aerialway~"^(cable_car|gondola)$"](${B});out geom;node[railway~"^(station|halt)$"][name](${B});out;node[railway=tram_stop][name](${B});out 900;`);
   const L = routes(els); for (const w of els) if (w.type === 'way' && w.geometry) { const g = w.geometry.map((p) => [p.lat, p.lon]); if (span(g) > 250) L.push({ kind: 'aerial', ref: '', name: String(w.tags['name:en'] || w.tags.name || 'Cable car').slice(0, 90), net: String(w.tags.operator || '').slice(0, 60), from: '', to: '', c: colour(w.tags.colour), every: 0, url: link(w.tags), km: Math.round(span(g) / 100) / 10, p: [flat(g)], s: [] }); }
   const rank = { subway: 0, light_rail: 1, monorail: 1, tram: 2, train: 3, funicular: 4, aerial: 4, ferry: 5 }; L.sort((a, b) => rank[a.kind] - rank[b.kind] || b.km - a.km);
   const st = new Map(); for (const n of els) if (n.type === 'node') { const t = n.tags, name = String(t['name:en'] || t.name).slice(0, 48), k = t.railway === 'tram_stop' ? 2 : t.station === 'subway' || t.subway === 'yes' ? 0 : 1, id = name + '|' + Math.round(n.lat * 200) + '|' + Math.round(n.lon * 200); const o = st.get(id); if (!o || k < o[2]) st.set(id, [Math.round(n.lat * 1e5) / 1e5, Math.round(n.lon * 1e5) / 1e5, k, name]); }
   return { lines: L.slice(0, 420), st: [...st.values()].slice(0, 2600), src: 'OpenStreetMap contributors' };
 });
-const bus = (lat, lon) => keep(`g:w:bus2:${lat},${lon}`, 30 * DAY, 120 * DAY, async () => ({ lines: routes(await osm(`[out:json][timeout:40][maxsize:134217728];relation[type=route][route~"^(bus|trolleybus|share_taxi)$"](around:1800,${lat},${lon});out geom(${box(lat, lon, 9)}) 260;`), 12).sort((a, b) => b.km - a.km).slice(0, 170), src: 'OpenStreetMap contributors' }));
+const bus = (lat, lon) => keep(`g:w:bus2:${lat},${lon}`, 30 * DAY, 120 * DAY, async () => ({ lines: routes(await osm(`[out:json][timeout:${SECS}][maxsize:134217728];relation[type=route][route~"^(bus|trolleybus|share_taxi)$"](around:1800,${lat},${lon});out geom(${box(lat, lon, 9)}) 260;`), 12).sort((a, b) => b.km - a.km).slice(0, 170), src: 'OpenStreetMap contributors' }));
 
 // ---- live vehicles: GTFS Realtime, read directly (a protocol buffer: field numbers and wire types, no library)
 export function pb(b, on, i = 0, end = b.length) { const vi = () => { let v = 0, m = 1, c; do { c = b[i++]; v += (c & 127) * m; m *= 128; } while (c & 128 && i < end); return v; };
@@ -104,23 +74,46 @@ export function feeds(text) { // the open feeds with live positions: [address, w
   return out;
 }
 const catalogue = () => keep('g:w:feeds', DAY, 30 * DAY, async () => feeds(await get('https://files.mobilitydatabase.org/feeds_v2.csv', 'text', 30000))), LIVE = new Map();
-async function feed(u) { const c = LIVE.get(u); if (c && Date.now() - c.t < 12000) return c.v; const v = get(u, 'buf', 7000).then((b) => vehicles(b[0] === 31 ? zlib.gunzipSync(b) : b)).catch(() => []); LIVE.set(u, { t: Date.now(), v }); if (LIVE.size > 80) LIVE.delete(LIVE.keys().next().value); return v; }
+// each feed is asked every 12 seconds at the most, by whoever looks; one that does not answer, or says that is too often, is left alone
+// for a while (a minute, then two), and its last positions stand in for up to three minutes
+export async function feed(u, ask = (x) => get(x, 'buf', 7000), now = Date.now()) {
+  let c = LIVE.get(u); if (!c) { LIVE.set(u, c = { next: 0, bad: 0, at: 0, good: [], v: null }); if (LIVE.size > 80) LIVE.delete(LIVE.keys().next().value); } if (now < c.next && c.v) return c.v; c.next = now + 12000;
+  return c.v = ask(u).then((b) => { const v = vehicles(b[0] === 31 ? zlib.gunzipSync(b) : b); if (!v.length && c.good.length) throw new Error('empty'); c.good = v; c.at = now; c.bad = 0; return v; }).catch(() => { c.next = now + Math.min(120000, 60000 * ++c.bad); return now - c.at < 180000 ? c.good : (c.good = []); });
+}
+// trains that the railways' own layer (_rail.js) shows already: Renfe's, Go-Ahead's in Norway, and Helsinki's commuter trains (by route)
+const RAILED = [[/renfe/i], [/datasource=GOA\b/], [/realtime\.hsl\.fi/, /^300[12]/]], railed = (f) => RAILED.find(([u]) => u.test(f[0] + ' ' + f[1]));
+export const _railed = railed; // (for the tests)
+// what it says on the front of a vehicle, from its feed's own id for the route. An internal number says nothing to anybody: better no name
+export function sign(route, id = '', url = '') {
+  let r = String(route || '').trim(), m; if ((m = /^\d{4}-\d\d-\d\d:(?:GVB|HTM|RET):0*(\w{1,4}):/.exec(id))) return m[1]; // Amsterdam, The Hague, Rotterdam: the line is in the vehicle's id
+  if (/hsl\.fi/.test(url)) r = r.replace(/^31M/, 'M').replace(/^\d0*(?=\d)/, ''); // Helsinki: an area's digit, then the line
+  else if (/^L\d+$/.test(r) && (m = /^(?:metro-([A-D])|service)-/.exec(id))) r = m[1] || r.slice(1); // Prague
+  if ((m = /:Line:([^:]+)/i.exec(r))) r = m[1]; r = r.replace(/^(\d|[A-Z])LINE$/, '$1 Line');
+  return /\d{5}|[:|{}<>]/.test(r) || r.length > 14 || r.split(/[-_.]/).length > 2 ? '' : r;
+}
+// a feed's own short name, the same wherever it is asked for (its place in the list for one spot is not)
+export const feedId = (u) => { let h = 5381; for (let i = 0; i < u.length; i++) h = ((h * 33) ^ u.charCodeAt(i)) >>> 0; return h.toString(36); };
 async function veh(lat, lon) {
-  const kx = Math.cos(lat * Math.PI / 180), size = (f) => (f[3] - f[2]) * (f[5] - f[4]), m = 0.1, F = (await catalogue()).filter((f) => lat > f[2] - m && lat < f[3] + m && lon > f[4] - m && lon < f[5] + m).sort((a, b) => size(a) - size(b)).slice(0, 9), now = Date.now() / 1000, seen = new Set(), v = [], who = [];
-  const all = await Promise.all(F.map((f) => feed(f[0]))); all.forEach((L, i) => { let n = 0; for (const x of L) { if (Math.hypot(x.lat - lat, (x.lon - lon) * kx) > 0.19 || (x.t && now - x.t > 900)) continue; const id = i + ':' + (x.id || x.label); if (seen.has(id)) continue; seen.add(id); if (v.length < 3500) { v.push([id, Math.round(x.lat * 1e5) / 1e5, Math.round(x.lon * 1e5) / 1e5, Math.round(x.hdg), x.v >= 0 ? Math.round(x.v * 10) / 10 : -1, x.route.slice(0, 24), x.t ? Math.round(now - x.t) : -1, i]); n++; } } if (n) who.push([i, F[i][1], n]); });
+  const kx = Math.cos(lat * Math.PI / 180), size = (f) => (f[3] - f[2]) * (f[5] - f[4]), m = 0.1, F = (await catalogue()).filter((f) => { const r = railed(f); return !(r && !r[1]) && lat > f[2] - m && lat < f[3] + m && lon > f[4] - m && lon < f[5] + m; }).sort((a, b) => size(a) - size(b)).slice(0, 9), now = Date.now() / 1000, seen = new Set(), v = [], who = [];
+  const all = await Promise.all(F.map((f) => feed(f[0]))); all.forEach((L, i) => { const own = railed(F[i]), fid = feedId(F[i][0]); let n = 0; for (const x of L) { if (Math.hypot(x.lat - lat, (x.lon - lon) * kx) > 0.19 || (x.t && now - x.t > 900) || (own && own[1].test(x.route))) continue; const id = fid + ':' + (x.id || x.label), at = `${x.id || x.label}@${x.lat.toFixed(3)},${x.lon.toFixed(3)}`; if (seen.has(id) || seen.has(at)) continue; seen.add(id).add(at); /* (some agencies publish one feed at two addresses) */ if (v.length < 3500) { v.push([id, Math.round(x.lat * 1e5) / 1e5, Math.round(x.lon * 1e5) / 1e5, Math.round(x.hdg), x.v >= 0 ? Math.round(x.v * 10) / 10 : -1, sign(x.route, x.id, F[i][0]), x.t ? Math.round(now - x.t) : -1, fid]); n++; } } if (n) who.push([fid, F[i][1], n]); });
   return { t: Math.round(now), v, who, feeds: F.length };
 }
 
 // ---- things to book and rent. What each is, from its tags
 const RULES = [['sky', /parachuting|skydiving/], ['glide', /paragliding|hang_gliding|free_flying|gliding|ballooning/], ['bungee', /bungee/], ['dive', /scuba_diving|snorkel/], ['surf', /surfing|kitesurfing|windsurfing|wakeboarding|water_ski/], ['kart', /karting/], ['quad', /motocross|quad|atv|buggy|off_road/], ['paddle', /canoe|kayak|rafting/], ['sail', /sailing|yachting/], ['ride', /equestrian|horse_riding/], ['climb', /climbing_adventure|via_ferrata/]];
+// a quad to ride, not the lawn of a college (which is a quad too), nor a buggy that goes round a fairground
+const QUAD = /\b(atvs?|quads?|buggy|buggies)\b/, RIDDEN = /\b(atvs?|bugg|bik|tour|rent|hire|safari|advent|avent|off.?road|trail|dune|desert|motor|rid(e|ing)\b)/;
+const quads = (t, say) => QUAD.test(say) && !t.attraction && !!(t.shop || t.office || t.sport || /^(sports_centre|track|adventure_park|resort)$/.test(t.leisure || '') || RIDDEN.test(say));
+// opening hours as they are written there; a long list ends after a whole day
+export const hours = (s, n = 60) => { s = String(s || ''); return s.length < n ? s : s.slice(0, n).replace(/[;,]?[^;,]*$/, ''); };
 export function spot(e) {
   const t = e.tags || {}, la = e.lat ?? (e.center && e.center.lat), lo = e.lon ?? (e.center && e.center.lon), name = String(t['name:en'] || t.name || t.brand || t.operator || '').slice(0, 70); if (la == null) return null;
   const s = `${t.sport || ''};${t.shop || ''};${t.leisure || ''};${t.club || ''}`, say = `${name} ${t.rental || ''} ${t.motorcycle || ''} ${t.description || ''}`.toLowerCase(); let k = '';
-  if (t.aerialway === 'zip_line' || /zip.?lin|canopy tour/.test(say)) k = 'zip'; else if (/\b(atv|quads?|buggy|buggies|dune)\b/.test(say)) k = 'quad'; else if (t.amenity === 'car_rental') k = /\b(van|camper|rv|motorhome|truck)/.test(say) ? 'van' : 'car'; else if (t.amenity === 'motorcycle_rental') k = 'moto'; else if (t.amenity === 'bicycle_rental') k = 'bike'; else if (t.amenity === 'boat_rental') k = 'boat'; else if (t.amenity === 'dive_centre') k = 'dive'; else if (t.leisure === 'water_park') k = 'water'; else if (t.tourism === 'theme_park') k = 'park'; else for (const [n, re] of RULES) if (re.test(s)) { k = n; break; }
-  if (!k || !name) return null; return [k, name, Math.round(la * 1e5) / 1e5, Math.round(lo * 1e5) / 1e5, link(t), String(t.phone || t['contact:phone'] || '').split(';')[0].replace(/[^\d+() -]/g, '').slice(0, 24), String(t.opening_hours || '').slice(0, 60)];
+  if (t.aerialway === 'zip_line' || /zip.?lin|canopy tour/.test(say)) k = 'zip'; else if (quads(t, say)) k = 'quad'; else if (t.amenity === 'car_rental') k = /\b(van|camper|rv|motorhome|truck)/.test(say) ? 'van' : 'car'; else if (t.amenity === 'motorcycle_rental') k = 'moto'; else if (t.amenity === 'bicycle_rental') k = 'bike'; else if (t.amenity === 'boat_rental') k = 'boat'; else if (t.amenity === 'dive_centre') k = 'dive'; else if (t.leisure === 'water_park') k = 'water'; else if (t.tourism === 'theme_park') k = 'park'; else for (const [n, re] of RULES) if (re.test(s)) { k = n; break; }
+  if (!k || !name) return null; return [k, name, Math.round(la * 1e5) / 1e5, Math.round(lo * 1e5) / 1e5, link(t), String(t.phone || t['contact:phone'] || '').split(';')[0].replace(/[^\d+() -]/g, '').slice(0, 24), hours(t.opening_hours)];
 }
 export const spots = (lat, lon) => keep(`g:w:spots:${lat},${lon}`, 21 * DAY, 90 * DAY, async () => {
-  const F = `(${box(lat, lon, 42)})`, C = `(${box(lat, lon, 14)})`, N = '[name~"zip.?lin|canopy tour|sky.?div|quad|buggy|buggies",i]', els = await osm(`[out:json][timeout:40];(nwr[sport~"parachuting|skydiving|paragliding|hang_gliding|free_flying|bungee|scuba_diving|kitesurfing|windsurfing|surfing|karting|motocross|rafting|climbing_adventure"][name]${F};nwr[aerialway=zip_line][name]${F};nwr[tourism=attraction]${N}${F};nwr[leisure]${N}${F};nwr[office=travel_agent]${N}${F};nwr[shop]${N}${C};nwr[shop=scuba_diving][name]${F};nwr[amenity=dive_centre][name]${F};nwr[leisure=water_park][name]${F};nwr[tourism=theme_park][name]${F};nwr[amenity~"^(car_rental|motorcycle_rental|boat_rental)$"]${C};nwr[amenity=bicycle_rental][shop][name]${C};);out center tags 1600;`);
+  const F = `(${box(lat, lon, 42)})`, C = `(${box(lat, lon, 14)})`, N = '[name~"zip.?lin|canopy tour|sky.?div|quad|buggy|buggies",i]', els = await osm(`[out:json][timeout:${Math.min(30, SECS)}][maxsize:100663296];(nwr[sport~"parachuting|skydiving|paragliding|hang_gliding|free_flying|bungee|scuba_diving|kitesurfing|windsurfing|surfing|karting|motocross|rafting|climbing_adventure"][name]${F};nwr[aerialway=zip_line][name]${F};nwr[tourism=attraction]${N}${F};nwr[leisure~"^(sports_centre|track|adventure_park|resort)$"]${N}${F};nwr[office=travel_agent]${N}${F};nwr[shop~"^(rental|sports|outdoor|travel_agency|motorcycle|car)$"]${N}${C};nwr[shop=scuba_diving][name]${F};nwr[amenity=dive_centre][name]${F};nwr[leisure=water_park][name]${F};nwr[tourism=theme_park][name]${F};nwr[amenity~"^(car_rental|motorcycle_rental|boat_rental)$"]${C};nwr[amenity=bicycle_rental][shop][name]${C};);out center tags 1600;`);
   const n = {}, seen = new Set(), L = [], d = (x) => Math.hypot(x[2] - lat, (x[3] - lon) * Math.cos(lat * Math.PI / 180)), all = els.map(spot).filter(Boolean).sort((a, b) => (b[4] ? 1 : 0) - (a[4] ? 1 : 0) || d(a) - d(b));
   for (const x of all) { const id = x[0] + x[1].toLowerCase() + Math.round(x[2] * 100); if (seen.has(id) || (n[x[0]] || 0) >= 40) continue; seen.add(id); n[x[0]] = (n[x[0]] || 0) + 1; L.push(x); } return { spots: L, src: 'OpenStreetMap contributors' };
 });
@@ -129,12 +122,10 @@ const find = async (q) => { const j = await get(`https://geocoding-api.open-mete
 export default async function handler(req, res) {
   const u = new URL(req.url, 'http://x').searchParams, k = u.get('k') || '', head = (c, type, cache) => { res.statusCode = c; res.setHeader('content-type', type); res.setHeader('cache-control', cache); }, bad = (m) => { head(400, 'application/json', 'no-store'); res.end(JSON.stringify({ error: m })); };
   try {
-    if (k === 'planes') { const p = u.get('p'), air = (b) => { head(200, 'application/octet-stream', 'public, max-age=60, s-maxage=300, stale-while-revalidate=900'); return res.end(Buffer.from(b, 'base64')); };
-      if (p != null) { if (!/^\d$/.test(p) || +p >= PARTS) return bad('p is 0 to ' + (PARTS - 1)); return air(await part(+p)); }
-      const b = await planes(); if (b) return air(b); head(200, 'application/json', 'public, max-age=60, s-maxage=1800, stale-while-revalidate=3600'); return res.end(JSON.stringify({ parts: PARTS })); }
+    if (k === 'trains') { const o = await trains(); head(200, 'application/json', 'public, max-age=5, s-maxage=15, stale-while-revalidate=60'); return res.end(JSON.stringify(o)); }
     if (k === 'find') { const q = (u.get('q') || '').trim().slice(0, 60); if (q.length < 2) return bad('q is too short'); const o = await find(q); head(200, 'application/json', 'public, max-age=3600, s-maxage=604800'); return res.end(JSON.stringify(o)); }
-    const fn = { lines, bus, veh, spots }[k]; if (!fn) return bad('k must be planes, lines, bus, veh, spots or find');
+    const fn = { lines, bus, veh, spots, roads }[k]; if (!fn) return bad('k must be trains, roads, lines, bus, veh, spots or find');
     const lat = Math.round(parseFloat(u.get('lat')) * 100) / 100, lon = Math.round(parseFloat(u.get('lon')) * 100) / 100; if (!(Math.abs(lat) <= 80) || !(Math.abs(lon) <= 180)) return bad('lat and lon are needed');
-    const o = await fn(lat, lon); head(200, 'application/json', k === 'veh' ? 'public, max-age=5, s-maxage=12, stale-while-revalidate=30' : 'public, max-age=3600, s-maxage=1209600, stale-while-revalidate=2592000'); return res.end(JSON.stringify(o));
+    const o = await fn(lat, lon); head(200, 'application/json', k === 'veh' ? 'public, max-age=5, s-maxage=12, stale-while-revalidate=30' : k === 'roads' ? 'public, max-age=60, s-maxage=90, stale-while-revalidate=300' : 'public, max-age=3600, s-maxage=1209600, stale-while-revalidate=2592000'); return res.end(JSON.stringify(o));
   } catch (e) { head(502, 'application/json', 'public, s-maxage=15'); return res.end(JSON.stringify({ error: String(e.message || e) })); }
 }

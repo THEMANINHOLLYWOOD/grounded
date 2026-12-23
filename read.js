@@ -94,7 +94,7 @@ async function readTextAll(text) {
   // flight numbers: an airline code and a number (as printed, in capitals), an ICAO callsign, or an airline's name; near "flight" counts more
   const cands = [], flightAt = [...T.matchAll(/\bF(?:LIGH)?T\b|\bFLIGHT\s*(?:NO|NUMBER|#)/g)].map((m) => m.index);
   const near = (i) => flightAt.some((f) => i - f >= 0 && i - f < 28);
-  const take = (src, re, fn) => { for (const m of src.matchAll(re)) { const r = fn(m); if (r) cands.push({ code: r, i: m.index, s: near(m.index) ? 3 : 0 }); } };
+  const take = (src, re, fn) => { for (const m of src.matchAll(re)) { const r = fn(m); if (r) cands.push({ code: r, i: m.index, e: m.index + m[0].length, s: near(m.index) ? 3 : 0 }); } };
   const ICAO = new Set(Object.values(IATA_ICAO));
   const iata = (m, src) => { const al = m[1], before = src.slice(Math.max(0, m.index - 7), m.index); if (!IATA_ICAO[al] || /\d:\d\d\s*$/.test(before) || /^\s*:/.test(src.slice(m.index + m[0].length))) return ''; return al + m[2].replace(/^0+(?=\d)/, ''); };
   take(raw, /\b([A-Z]{2}|[A-Z]\d|\d[A-Z])\s?-?\s?(\d{1,4})\b(?![:\/.]\d)/g, (m) => iata(m, raw));
@@ -106,7 +106,7 @@ async function readTextAll(text) {
   const dates = []; let m;
   const add = (i, y, mo, d) => { const v = isoOf(y || nearestYear(mo, d), mo, d); if (v) dates.push({ i, v }); }, MON = (s) => MONTHS.split('|').indexOf(s.slice(0, 3)) + 1;
   for (m of T.matchAll(/\b(20\d\d)-(\d\d)-(\d\d)\b/g)) add(m.index, +m[1], +m[2], +m[3]);
-  for (m of T.matchAll(new RegExp(`\\b(\\d{1,2})\\s?(${MONTHS})[A-Z]*\\.?,?\\s?(\\d{4}|'?\\d{2}(?!\\d|:))?(?![\\d:])`, 'g'))) add(m.index, m[3] ? (m[3].replace("'", '').length === 2 ? 2000 + +m[3].replace("'", '') : +m[3]) : 0, MON(m[2]), +m[1]);
+  for (m of T.matchAll(new RegExp(`\\b(\\d{1,2})\\s?(${MONTHS})[A-Z]*\\.?,?\\s?(\\d{4}|'?\\d{2}(?!\\d|:))?(?![\\d:])`, 'g'))) { const n = m.index + m[1].length; if (cands.some((c) => c.e === n && c.i < m.index) && /^\s?[A-Z]{3,9}\.?\s\d{1,2}(?:ST|ND|RD|TH)?\b/.test(T.slice(n))) continue; /* "UA 1 dec 28": the 1 is the flight's */ add(m.index, m[3] ? (m[3].replace("'", '').length === 2 ? 2000 + +m[3].replace("'", '') : +m[3]) : 0, MON(m[2]), +m[1]); }
   for (m of T.matchAll(new RegExp(`\\b(${MONTHS})[A-Z]*\\.?\\s(\\d{1,2})(?:ST|ND|RD|TH)?\\b(?!:)(?:,?\\s*(\\d{4})\\b)?`, 'g'))) add(m.index, m[3] ? +m[3] : 0, MON(m[1]), +m[2]);
   for (m of T.matchAll(/\b(\d{1,2})\/(\d{1,2})\/(\d{4}|\d{2})\b/g)) add(m.index, m[3].length === 2 ? 2000 + +m[3] : +m[3], +m[1], +m[2]);
   const codes = new Set(cands.map((c) => c.code)), known = (c) => c && !NOT_AIRPORT.has(c) && !!apByIata(c) && ![...codes].some((k) => k.startsWith(c));
@@ -119,9 +119,11 @@ async function readTextAll(text) {
   const by = new Map(); for (const c of cands.sort((a, b) => b.s - a.s || a.i - b.i)) if (!by.has(c.code)) by.set(c.code, c);
   let list = [...by.values()].sort((a, b) => a.i - b.i);
   const nearest = (arr, i, max = 1e9) => { let best = null; for (const q of arr) { const d = Math.abs(q.i - i) + (q.i < i ? 40 : 0); if (d < max && (!best || d < best.d)) best = { q, d }; } return best && best.q; };
-  if (list.length > 1) list = list.filter((c) => c.s >= 3 || nearest(pairs, c.i, 400)); // several: only the ones that read like flights
+  // a line typed by hand, "UA1 dec 28, SQ12 dec 30" or "dec 28 UA1, dec 30 SQ12": flight and day take turns, and each day belongs to its flight
+  const turns = (() => { if (list.length < 2 || raw.length > 600) return null; const D = dates.filter((q, n) => dates.findIndex((p) => p.i === q.i) === n).sort((a, b) => a.i - b.i); if (D.length !== list.length) return null; const all = [...list.map((c) => [c.i, 0]), ...D.map((q) => [q.i, 1])].sort((a, b) => a[0] - b[0]); return all.every((q, n) => !n || q[1] !== all[n - 1][1]) ? D : null; })();
+  if (list.length > 1 && !turns) list = list.filter((c) => c.s >= 3 || nearest(pairs, c.i, 400)); // several: only the ones that read like flights
   if (!list.length) list = [[...by.values()].sort((a, b) => b.s - a.s || a.i - b.i)[0]];
-  return list.map((c, n) => { const dt = nearest(dates, c.i), pr = nearest(pairs, c.i, list.length > 1 ? 400 : 1e9);
+  return list.map((c, n) => { const dt = turns ? turns[n] : nearest(dates, c.i), pr = nearest(pairs, c.i, list.length > 1 ? 400 : 1e9);
     const o = pr ? pr.o : list.length === 1 && loose.length >= 2 ? loose[0] : '', d = pr ? pr.d : list.length === 1 && loose.length >= 2 ? loose[1] : '';
     return { code: c.code, date: dt ? dt.v : '', o, d, weak: !pr && !!o }; });
 }

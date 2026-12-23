@@ -5,17 +5,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Your grounded 2026</title>
-<meta name="description" content="Every flight you took in 2026 on one globe. Type them in plain words or drop in your boarding passes. Read on your device.">
+<meta name="description" content="Every flight you took in 2026 on one map. Type them in plain words or drop in your boarding passes. Read on your device.">
 <link rel="icon" href="/icon-192.png"><link rel="apple-touch-icon" href="/icon-180.png">
 <meta name="theme-color" content="#ffffff"><meta name="apple-mobile-web-app-title" content="Grounded">
 <meta property="og:title" content="Your grounded 2026">
-<meta property="og:description" content="Every flight you took in 2026 on one globe. Type them in plain words or drop in your boarding passes.">
+<meta property="og:description" content="Every flight you took in 2026 on one map. Type them in plain words or drop in your boarding passes.">
 <meta property="og:image" content="https://grounded.inchipala.com/api/year?img=">
 <meta property="og:url" content="https://grounded.inchipala.com/2026">
 <meta property="og:type" content="website"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.min.js"}}</script>
-<link rel="preload" as="fetch" crossorigin="anonymous" href="/world.json"><link rel="modulepreload" href="/globe.js"><link rel="modulepreload" href="/marks.js"><link rel="modulepreload" href="/year.js">
+<link rel="preload" as="fetch" crossorigin="anonymous" href="/world.json"><link rel="modulepreload" href="/flat.js"><link rel="modulepreload" href="/geo.js"><link rel="modulepreload" href="/marks.js"><link rel="modulepreload" href="/year.js">
 <style>
   :root { --ink: #16191d; --mid: rgba(22,25,29,.68); --muted: rgba(22,25,29,.56); --faint: rgba(22,25,29,.065); --line: rgba(22,25,29,.13); --stop: #c93d21; --c: #ff6b4a; --panel: rgba(255,255,255,.96); --shadow: 0 1px 2px rgba(20,24,30,.06), 0 10px 34px rgba(20,24,30,.11);
     --st: max(14px, env(safe-area-inset-top, 0px)); --sb: max(14px, env(safe-area-inset-bottom, 0px)); --sl: max(14px, env(safe-area-inset-left, 0px)); --sr: max(14px, env(safe-area-inset-right, 0px)); --spring: cubic-bezier(.2,.8,.2,1); --kb: 0px; }
@@ -49,12 +49,11 @@
   #bar { flex-wrap: wrap; } #when { flex: 1 0 100%; display: block; height: 30px; margin: 0; padding: 0 12px; background: none; -webkit-appearance: none; appearance: none; --p: 0%; cursor: pointer; touch-action: none; }
   #when::-webkit-slider-runnable-track { height: 3px; border-radius: 2px; background: linear-gradient(90deg, var(--c) var(--p), var(--line) var(--p)); } #when::-moz-range-track { height: 3px; border-radius: 2px; background: var(--line); } #when::-moz-range-progress { height: 3px; border-radius: 2px; background: var(--c); }
   #when::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; margin-top: -7.5px; border-radius: 50%; background: #fff; border: 0; box-shadow: 0 0 0 1px var(--line), 0 2px 6px rgba(20,24,30,.18); } #when::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 0; box-shadow: 0 0 0 1px var(--line), 0 2px 6px rgba(20,24,30,.18); }
-  #view { position: fixed; z-index: 5; right: var(--sr); top: calc(var(--st) - 4px); display: flex; padding: 3px; border-radius: 22px; background: var(--panel); box-shadow: var(--shadow); transition: opacity .3s, visibility 0s; } #view button { min-width: 54px; min-height: 38px; padding: 0 12px; border-radius: 19px; font-size: 13px; font-weight: 500; color: var(--mid); transition: background .25s, color .25s; } #view button[aria-pressed=true] { background: var(--ink); color: #fff; }
-  #view.off, #home.off { opacity: 0; visibility: hidden; pointer-events: none; }
+  #home.off { opacity: 0; visibility: hidden; pointer-events: none; }
   /* a city or a flight you touched */
   #info { bottom: calc(var(--sb) + 104px); display: flex; align-items: center; gap: 10px; padding: 10px 6px 10px 16px; border-radius: 22px; } #info > div { flex: 1; min-width: 0; } #info b { display: block; font-weight: 600; font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #info span { display: block; color: var(--mid); font-size: 13px; line-height: 1.35; } #info .x { position: static; flex: none; margin-left: -6px; } #info .pill { flex: none; }
   /* tapping your flights in */
-  #tap { padding: 8px; } #ask { position: fixed; z-index: 3; left: 20px; right: 156px; top: calc(var(--st) + 2px); font-weight: 300; font-size: 25px; line-height: 1.12; letter-spacing: -.02em; pointer-events: none; transition: opacity .3s; } #ask.off { opacity: 0; } #ask small { display: block; margin-top: 5px; color: var(--mid); font-size: 13px; font-weight: 400; letter-spacing: 0; line-height: 1.35; white-space: nowrap; }
+  #tap { padding: 8px; } #ask { position: fixed; z-index: 3; left: 20px; right: 20px; top: calc(var(--st) + 2px); font-weight: 300; font-size: 25px; line-height: 1.12; letter-spacing: -.02em; pointer-events: none; transition: opacity .3s; } #ask.off { opacity: 0; } #ask small { display: block; margin-top: 5px; color: var(--mid); font-size: 13px; font-weight: 400; letter-spacing: 0; line-height: 1.35; white-space: nowrap; }
   #leg { padding: 4px 6px 8px; } #leg header { display: flex; align-items: center; gap: 8px; min-height: 40px; } #leg header b { flex: 1; min-width: 0; font-weight: 600; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #leg header button { min-height: 40px; padding: 0 10px; color: var(--mid); font-size: 13px; }
   .q { margin: 0 0 6px; color: var(--mid); font-size: 13px; } .months { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; } .chip { min-height: 40px; padding: 0 12px; border-radius: 13px; background: var(--faint); font-size: 13.5px; font-weight: 500; white-space: nowrap; flex: none; transition: background .15s, color .15s, transform .2s var(--spring); } .chip:active { transform: scale(.94); } .months .chip { padding: 0; } .chip { text-align: center; } .chip[aria-pressed=true] { background: var(--ink); color: #fff; } .chip small { display: block; font-size: 10.5px; font-weight: 400; opacity: .66; line-height: 1.1; } .chip em { font-style: normal; font-weight: 400; opacity: .7; margin-left: 5px; }
   .strip { display: flex; gap: 5px; margin: 0 -6px 7px; padding: 0 6px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; } .strip::-webkit-scrollbar { display: none; } .strip .day { min-width: 42px; padding: 0 6px; text-align: center; }
@@ -76,9 +75,9 @@
 </style>
 </head>
 <body>
-<canvas id="cv" aria-hidden="true"></canvas>
+<canvas id="land" aria-hidden="true"></canvas><canvas id="cv" aria-hidden="true"></canvas>
 <a id="home" href="/">live map</a>
-<header id="title"><h1>Your grounded 2026</h1><p>Every flight you took this year, on one globe.</p></header>
+<header id="title"><h1>Your grounded 2026</h1><p>Every flight you took this year, on one map.</p></header>
 <div id="tell" class="sr" aria-live="polite"></div>
 
 <section id="add" class="low card" aria-label="Your flights">
@@ -92,7 +91,6 @@
   <button type="button" id="make" class="pill dark" hidden>Play my 2026</button>
 </section>
 
-<div id="view" class="off" role="group" aria-label="How to see it"><button type="button" data-v="0" aria-pressed="true">Globe</button><button type="button" data-v="1" aria-pressed="false">Map</button></div>
 <div id="ask" class="off" aria-live="polite"></div>
 <section id="tap" class="low card off" aria-label="Tap your flights in"><div id="leg" hidden></div><div id="found"></div>
   <form id="tapRow"><div class="box"><input id="tapSay" aria-label="Type a city or an airport" placeholder="Or type a city" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="go"></div><button type="button" id="tapDone" class="pill dark">Done</button></form></section>
