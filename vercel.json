@@ -72,6 +72,20 @@
     },
     "api/airport.js": {
       "maxDuration": 45
+    },
+    "api/tick.js": {
+      "maxDuration": 60,
+      "experimentalTriggers": [
+        {
+          "type": "schedule/v1beta"
+        }
+      ]
+    }
+  },
+  "schedules": {
+    "flight-alerts": {
+      "schedule": "*/3 * * * *",
+      "function": "api/tick"
     }
   }
 }

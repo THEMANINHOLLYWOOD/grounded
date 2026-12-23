@@ -24,22 +24,22 @@ const cleanList = (a) => { const out = []; for (const q of Array.isArray(a) ? a.
 const cleanNames = (a) => { const out = []; for (let i = 0; i < 8; i++) out.push(text(Array.isArray(a) ? a[i] : '', 24)); while (out.length && !out[out.length - 1]) out.pop(); return out; };
 
 export function fresh(body) {
-  const fl = cleanList(body && body.fl); if (!fl.length) return null; const now = Date.now();
-  return { id: tok(9), v: 1, title: text(body.title, 60), names: cleanNames(body.names), fl, acc: { view: true, edit: false, pub: false }, k: { own: tok(18), edit: tok(16), view: tok(16) }, ct: now, ut: now };
+  const grp = !!(body && body.group === true), fl = cleanList(body && body.fl); if (!fl.length && !grp) return null; const now = Date.now(); // (a group trip may start empty: everyone adds their own flight)
+  return { id: tok(9), v: 1, title: text(body.title, 60), names: cleanNames(body.names), fl, grp, acc: { view: true, edit: grp, pub: false }, k: { own: tok(18), edit: tok(16), view: tok(16) }, ct: now, ut: now };
 }
 // what this link may do: 'o' owner, 'e' edit, 'v' view, '' nothing (the link was switched off or reset)
 export const roleOf = (rec, token) => (!rec || !token ? '' : token === rec.k.own ? 'o' : token === rec.k.edit ? (rec.acc.edit ? 'e' : rec.acc.view ? 'v' : '') : token === rec.k.view ? (rec.acc.view ? 'v' : '') : '');
 // what is sent to a browser: the plan, and only the links this role may hand on
 export function shown(rec, role) {
   const links = role === 'o' ? { own: rec.k.own, edit: rec.k.edit, view: rec.k.view } : role === 'e' ? { edit: rec.k.edit, view: rec.k.view } : { view: rec.k.view };
-  return { role, plan: { id: rec.id, v: rec.v, title: rec.title, names: rec.names, fl: rec.fl, acc: rec.acc, ut: rec.ut }, links };
+  return { role, plan: { id: rec.id, v: rec.v, title: rec.title, grp: !!rec.grp, names: rec.names, fl: rec.fl, acc: rec.acc, ut: rec.ut }, links };
 }
 
 // apply a list of changes; returns { rec, gone, old } or { error }
 export function apply(rec0, role, ops) {
   if (!Array.isArray(ops) || !ops.length || ops.length > 80) return { error: 'bad' };
   if (role !== 'o' && role !== 'e') return { error: 'forbidden' };
-  const rec = JSON.parse(JSON.stringify(rec0)); let gone = false; const old = [];
+  const rec = JSON.parse(JSON.stringify(rec0)); let gone = false, me = null; const old = [];
   for (const op of ops) {
     if (!op || typeof op !== 'object') return { error: 'bad' };
     const find = () => { const f = cleanFlight(op); return f ? rec.fl.findIndex((x) => x.code === f.code && x.date === f.date && (op.t == null || (x.t | 0) === f.t)) : -1; };
@@ -49,6 +49,10 @@ export function apply(rec0, role, ops) {
       case 'thread': { const i = find(), to = Math.min(7, Math.max(0, op.to | 0)); if (i >= 0 && !rec.fl.some((x, j) => j !== i && x.code === rec.fl[i].code && x.date === rec.fl[i].date && (x.t | 0) === to)) rec.fl[i].t = to; break; }
       case 'title': rec.title = text(op.title, 60); break;
       case 'name': { const t = op.t | 0; if (t < 0 || t > 7) return { error: 'bad' }; const n = rec.names.slice(); while (n.length <= t) n.push(''); n[t] = text(op.name, 24); rec.names = cleanNames(n); break; }
+      // someone joins a group trip: the first place nobody has taken, by name or by a flight. Coming back under the same name keeps the place.
+      case 'join': { const n = text(op.name, 24); if (!n) return { error: 'bad' }; const names = rec.names.slice(); while (names.length < 8) names.push('');
+        let t = names.findIndex((x) => x.toLowerCase() === n.toLowerCase()); if (t < 0) t = names.findIndex((x, i) => !x && !rec.fl.some((q) => (q.t | 0) === i)); if (t < 0) return { error: 'crowded' };
+        names[t] = n; rec.names = cleanNames(names); rec.grp = true; me = t; break; }
       case 'access': { if (role !== 'o') return { error: 'forbidden' };
         for (const key of ['view', 'edit', 'pub']) if (typeof op[key] === 'boolean') rec.acc[key] = op[key];
         if (op.pub === true) rec.acc.view = true; if (!rec.acc.view) rec.acc.pub = false; break; }
@@ -58,7 +62,7 @@ export function apply(rec0, role, ops) {
     }
   }
   rec.v = rec0.v + 1; rec.ut = Date.now();
-  return { rec, gone, old };
+  return { rec, gone, old, me };
 }
 
 // ---- the store
@@ -87,7 +91,7 @@ export async function change(token, ops) {
     const cur = await load(token); if (!cur) return { error: 'gone' };
     const r = apply(cur.rec, cur.role, ops); if (r.error) return r;
     if (r.gone) { await kv([['DEL', kRec(cur.rec.id), kVer(cur.rec.id), ...Object.values(cur.rec.k).map(kTok)]]); return { gone: true }; }
-    if (await write(r.rec, cur.rec.v)) { if (r.old.length) await kv([['DEL', ...r.old.map(kTok)]]); return { rec: r.rec, role: roleOf(r.rec, token) || cur.role, token: r.old.includes(token) ? r.rec.k.own : token }; }
+    if (await write(r.rec, cur.rec.v)) { if (r.old.length) await kv([['DEL', ...r.old.map(kTok)]]); return { rec: r.rec, role: roleOf(r.rec, token) || cur.role, me: r.me, token: r.old.includes(token) ? r.rec.k.own : token }; }
   }
   return { error: 'busy' };
 }

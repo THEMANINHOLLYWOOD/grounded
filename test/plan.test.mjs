@@ -84,6 +84,12 @@ r = await call(plan, { url: '/api/plan?page=' + one.view }); assert.match(meta(r
 r = await post(L3.own, [{ op: 'delete' }]); assert.deepEqual(r.json, { gone: true }); for (const k of Object.values(L3)) { r = await call(plan, { url: '/api/plan?k=' + k }); assert.equal(r.status, 404); }
 assert.ok(![...S.m.keys()].some((k) => k.includes(P.plan.id))); ok('delete: the plan and all its links are gone from the store');
 
+// ---- a group trip: empty at first, eight places, each person gets one and keeps it
+{ let g = await call(plan, { method: 'POST', url: '/api/plan', body: { title: 'Lisbon', group: true, fl: [], names: ['Ana'] } }); assert.equal(g.status, 200); const e = g.json.links.edit; assert.ok(e); assert.equal(g.json.plan.grp, true);
+  const join = async (name) => call(plan, { method: 'POST', url: '/api/plan?k=' + e, body: { ops: [{ op: 'join', name }] } }); let j = await join('Sam'); assert.equal(j.status, 200); const sam = j.json.me; j = await join('Sam'); assert.equal(j.json.me, sam, 'the same name keeps its place');
+  const places = new Set([sam]); for (let i = 0; i < 9; i++) { j = await join('P' + i); if (j.status === 200) places.add(j.json.me); } assert.notEqual(j.status, 200, 'a full group says so'); assert.equal(places.has(0), false, 'nobody takes the place of the person who made it'); assert.equal(places.size, 7);
+  assert.notEqual((await call(plan, { method: 'POST', url: '/api/plan?k=' + g.json.links.view, body: { ops: [{ op: 'join', name: 'Eve' }] } })).status, 200, 'the view link cannot join'); ok('group trip: join, keep your place, full at eight'); }
+
 // ---- too many from one address
 let last = 0; for (let i = 0; i < 40; i++) last = (await call(plan, { method: 'POST', url: '/api/plan', body: { fl: [{ code: 'UA1', date: tomorrow }] }, ip: '7.7.7.7' })).status; assert.equal(last, 429); ok('one address cannot make plans without end');
 r = await call(plan, { method: 'DELETE', url: '/api/plan?k=' + one.own }); assert.equal(r.status, 405);

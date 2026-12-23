@@ -22,10 +22,9 @@ const CSS = `
 #shBox p { margin: 8px 0 0; }
 #shBox .seg { display: inline-flex; gap: 2px; margin-top: 8px; padding: 2px; border-radius: 12px; background: var(--faint); }
 #shBox .seg button { padding: 3px 10px; border-radius: 10px; font-size: 11px; font-weight: 600; color: var(--mid); } #shBox .seg button.on { background: #fff; color: var(--ink); box-shadow: 0 1px 2px rgba(20,24,30,.12); }
-#shName { display: block; width: 100%; box-sizing: border-box; margin-top: 9px; padding: 5px 0; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; color: var(--ink); font: 500 12.5px/1.2 ui-sans-serif, system-ui, sans-serif; outline: none; }
-#shName:focus { border-bottom-color: var(--ink); }
-#shBox .ink { display: inline-block; margin-top: 10px; padding: 6px 14px; border-radius: 14px; background: var(--ink); color: #fff; font-weight: 600; } #shBox .ink[disabled] { opacity: .5; pointer-events: none; }
-#shBox .lnk { color: var(--ink); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
+#shBox .two { display: flex; gap: 7px; margin-top: 10px; } #shBox .two .ink { margin-top: 0; flex: 1; text-align: center; } #shBox .two .ink.alt { background: none; color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
+:is(#shBox, #grpBox) .ink { display: inline-block; margin-top: 10px; padding: 6px 14px; border-radius: 14px; background: var(--ink); color: #fff; font-weight: 600; } :is(#shBox, #grpBox) .ink[disabled] { opacity: .5; pointer-events: none; }
+:is(#shBox, #grpBox) .lnk { color: var(--ink); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
 .shUrl { display: flex; align-items: center; gap: 5px; margin-top: 8px; padding: 5px 5px 5px 10px; border-radius: 11px; background: var(--faint); }
 .shUrl span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); font-size: 11px; user-select: all; -webkit-user-select: all; }
 .shUrl button { flex: none; padding: 4px 10px; border-radius: 10px; background: var(--ink); color: #fff; font-size: 11px; font-weight: 600; } .shUrl button.alt { background: none; color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
@@ -42,8 +41,13 @@ const CSS = `
 #plList .rm { flex: none; width: 20px; height: 20px; display: grid; place-items: center; border-radius: 50%; color: var(--muted); opacity: .45; } #plList .rm:hover { opacity: 1; background: var(--faint); } #plList .rm svg { width: 8px; height: 8px; }
 #flLog li.who { padding: 3px 0 1px 4px; } #flLog li.who button, #flLog li.who span, #flLog li.who input { font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 #flLog li.who button:hover { color: var(--ink); } #flLog li.who input { width: 150px; padding: 1px 0; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; outline: none; color: var(--ink); }
+#grpBox { margin-top: 10px; font-size: 11.5px; line-height: 1.45; color: var(--mid); } #grpBox[hidden] { display: none; } #grpBox b.t { display: block; color: var(--ink); font: 600 14px/1.3 ui-sans-serif, system-ui, sans-serif; } #grpBox p { margin: 4px 0 0; }
+#grpBox form { display: flex; gap: 7px; align-items: center; margin-top: 9px; } #grpBox input { flex: 1; min-width: 0; padding: 5px 0; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; color: var(--ink); font: 500 13px/1.2 ui-sans-serif, system-ui, sans-serif; outline: none; } #grpBox input:focus { border-bottom-color: var(--ink); } #grpBox .ink { flex: none; margin-top: 0; }
+#grpBox ul { list-style: none; margin: 9px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 5px; } #grpBox li { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 12px; background: var(--faint); color: var(--ink); font-size: 11.5px; } #grpBox li::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--s); } #grpBox li i { font-style: normal; color: var(--muted); } #grpBox .row { display: flex; gap: 12px; align-items: center; margin-top: 10px; }
+#plFollow { margin: 8px 0 6px; padding: 7px 14px; border-radius: 15px; background: var(--ink); color: #fff; font-size: 11.5px; font-weight: 600; } #plFollow[hidden] { display: none; }
+body.fv #flight:not(.adding):not(.more):not(.sh) #grpBox.done { display: none; } body.plv #flAdd, body.plv #flGroup, #flGroup[hidden] { display: none; } body.fv #flight.join { max-height: min(60dvh, 480px); } #grpBox + * { clear: both; } body.fv #grpBox { margin-bottom: 12px; }
 body.plv #flForm, body.plv .flUp, body.plv #flLog .rm { display: none; } body.plv #flLog .dot { pointer-events: none; }
-@media (pointer: coarse) { #plTitle, #shName, #flLog li.who input { font-size: 16px !important; }
+@media (pointer: coarse) { #plTitle, #grpBox input, #flLog li.who input { font-size: 16px !important; } #grpBox .ink { padding: 9px 15px; border-radius: 18px; } #grpBox .lnk { padding: 7px 0; } #plFollow { padding: 10px 16px; border-radius: 18px; }
   #shBox .seg { border-radius: 17px; } #shBox .seg button { padding: 8px 13px; border-radius: 15px; } .shUrl { border-radius: 17px; } .shUrl button { padding: 8px 13px; border-radius: 14px; } #shBox .ink { padding: 9px 16px; border-radius: 18px; }
   .shSw::before { content: ''; position: absolute; inset: -12px -8px; } .shFoot { gap: 4px 14px; } .shFoot button, #shBox .lnk { padding: 7px 0; } #plList .go { padding: 9px 6px; } #plList .rm { width: 32px; height: 32px; } #flLog li.who button { padding: 7px 0; } }
 @media (max-width: 640px) { body.fv #flight.sh { max-height: 30vh; max-height: 30dvh; } body.fv #plHead { margin-top: 0; margin-bottom: 8px; } }
@@ -59,22 +63,23 @@ export default function init(G) {
   const style = document.createElement('style'); style.textContent = CSS; document.head.appendChild(style);
   const mk = (tag, id, html = '') => { const el = document.createElement(tag); el.id = id; el.innerHTML = html; return el; };
   const panel = $('flight'), out = $('flOut'), act = $('flAct');
-  const head = mk('div', 'plHead', '<input id="plTitle" maxlength="60" spellcheck="false" autocomplete="off" aria-label="Name of this plan"><div id="plRole" class="quiet"></div>'); head.hidden = true;
+  const head = mk('div', 'plHead', '<input id="plTitle" maxlength="60" spellcheck="false" autocomplete="off" aria-label="Name of this plan"><div id="plRole" class="quiet"></div><button type="button" id="plFollow" hidden>Tell me when it takes off and lands</button>'); head.hidden = true;
   panel.insertBefore(head, $('flForm'));
   const delay = mk('div', 'flDelay'); delay.setAttribute('aria-live', 'polite'); $('flStatus').after(delay);
   const bell = mk('button', 'flBell', 'alerts'); bell.type = 'button'; bell.title = 'Be told when this flight is held up, takes off and is about to land'; $('flShare').after(bell);
   const alertMsg = mk('div', 'flAlert'); alertMsg.setAttribute('aria-live', 'polite'); act.after(alertMsg);
   const box = mk('div', 'shBox'); box.hidden = true; alertMsg.after(box);
+  const grp = mk('div', 'grpBox'); grp.hidden = true; $('flNote').before(grp);
   const plist = mk('ul', 'plList'); plist.hidden = true; plist.setAttribute('aria-label', 'Live links'); panel.appendChild(plist);
   const kEl = panel.querySelector(':scope > .k'), K_TEXT = kEl ? kEl.textContent : '';
 
   // ---- the plans this browser knows: for each, the strongest link it holds
   const mine = () => jget(KEY, {});
-  function keepRec(id, rec) { const m = mine(); if (rec) m[id] = rec; else delete m[id]; const ids = Object.keys(m).sort((a, b) => (m[b].at || 0) - (m[a].at || 0)); for (const x of ids.slice(40)) if (m[x].role !== 'o') delete m[x]; store.set(KEY, JSON.stringify(m)); }
+  function keepRec(id, rec) { const m = mine(); if (rec) m[id] = { ...(m[id] && m[id].me != null ? { me: m[id].me } : {}), ...rec }; else delete m[id]; const ids = Object.keys(m).sort((a, b) => (m[b].at || 0) - (m[a].at || 0)); for (const x of ids.slice(40)) if (m[x].role !== 'o') delete m[x]; store.set(KEY, JSON.stringify(m)); }
   function forget(token) { const m = mine(); for (const [id, r] of Object.entries(m)) if (r.k === token || r.view === token) keepRec(id, null); }
 
   // ---- the plan that is open
-  const P = { on: false, id: '', v: 0, role: '', k: '', title: '', names: [], fl: [], acc: {}, links: {}, miss: 0, sending: false, again: false, ask: '', which: 'one', open: false };
+  const P = { on: false, id: '', v: 0, role: '', k: '', title: '', grp: false, me: null, names: [], fl: [], acc: {}, links: {}, miss: 0, sending: false, again: false, ask: '', which: 'one', open: false };
   const ENT = new Map(); // one resolved entry per flight, kept across refreshes so the map keeps what it has drawn
   const fkey = (q) => `${q.code}|${q.date}|${q.o || ''}|${q.d || ''}|${q.t | 0}`, key3 = (q) => `${q.code}|${q.date}|${q.t | 0}`;
   const canEdit = () => P.role === 'o' || P.role === 'e';
@@ -86,9 +91,10 @@ export default function init(G) {
   }
   function take(j, k) {
     const pl = j.plan, L = j.links || {};
-    Object.assign(P, { on: true, id: pl.id, v: pl.v, role: j.role, title: pl.title || '', names: Array.isArray(pl.names) ? pl.names : [], fl: Array.isArray(pl.fl) ? pl.fl : [], acc: pl.acc || {}, links: L, miss: 0 });
+    Object.assign(P, { on: true, id: pl.id, v: pl.v, role: j.role, title: pl.title || '', grp: !!pl.grp, names: Array.isArray(pl.names) ? pl.names : [], fl: Array.isArray(pl.fl) ? pl.fl : [], acc: pl.acc || {}, links: L, miss: 0 });
     P.k = j.role === 'o' && L.own ? L.own : j.role === 'e' && L.edit ? L.edit : k; // a reset hands the owner a new link; a link that was only switched off is kept for when it is back
-    const first = P.fl[0]; keepRec(P.id, { k: P.k, role: RANK[j.role] ? j.role : 'v', view: L.view || '', title: P.title, n: P.fl.length, f: first ? `${first.code} ${first.date}` : '', at: Date.now() });
+    const first = P.fl[0]; keepRec(P.id, { k: P.k, role: RANK[j.role] ? j.role : 'v', view: L.view || '', title: P.title, n: P.fl.length, f: first ? `${first.code} ${first.date}` : '', at: Date.now(), ...(j.me != null ? { me: j.me } : {}) });
+    const rec = mine()[P.id]; P.me = rec && rec.me != null && P.names[rec.me] ? rec.me : null;
   }
   // the link in the address may be weaker than one this browser already holds for the same plan
   async function fetchBest(token) {
@@ -110,11 +116,51 @@ export default function init(G) {
   const openEntry = (e, fast) => { $('flCode').value = e.code; $('flDate').value = e.date; return flOpen(e.code, e.date, e.o ? { o: e.o, d: e.d, src: 'shared' } : null, { t: e.t, keep: false, fast }); };
   function classes() { document.body.classList.toggle('pl', P.on); document.body.classList.toggle('plv', P.on && !canEdit()); panel.classList.toggle('sh', P.open); }
   function drawHead() {
-    head.hidden = !P.on; if (kEl) kEl.textContent = P.on ? 'Shared plan' : K_TEXT; if (!P.on) return;
+    head.hidden = !P.on; if (kEl) kEl.textContent = P.on ? (P.grp ? 'Group trip' : 'Shared plan') : K_TEXT; drawGroup(); if (!P.on) return;
     const t = $('plTitle'); if (document.activeElement !== t) t.value = P.title; t.readOnly = !canEdit(); t.placeholder = canEdit() ? 'Name this plan' : P.fl.length > 1 ? 'A shared trip' : 'A shared flight';
     const who = P.role === 'o' ? 'You own this' : P.role === 'e' ? 'You can edit' : 'View only', how = P.acc.pub ? 'public' : P.acc.view ? 'anyone with the link can view' : 'link switched off';
-    $('plRole').textContent = `${who} · ${how}`;
+    $('plRole').textContent = P.grp ? `${P.names.filter(Boolean).length || 'No'} ${P.names.filter(Boolean).length === 1 ? 'person' : 'people'} · ${P.fl.length} ${P.fl.length === 1 ? 'flight' : 'flights'} · ${how}` : `${who} · ${how}`; drawFollow();
   }
+  // someone following: one plain button for what they came for
+  function drawFollow() { const b = $('plFollow'); if (!b) return; b.hidden = !(P.on && P.role === 'v' && LOG.list.some((e) => e.plan && e.plan.t1 > Date.now()) && !watching()); const t = P.fl.length > 1 ? 'Tell me when they take off and land' : 'Tell me when it takes off and lands'; if (b.textContent !== t) b.textContent = t; }
+
+  // ---- a group trip: one link, everyone adds their own flight under their own name, all of them on one map
+  const DOT = ['#ff5530', '#2f80ed', '#17a673', '#8b5cf6', '#f2a20c', '#0ea5b7', '#d9488b', '#6b7280'];
+  const G2 = { making: false, busy: false, msg: '' };
+  function drawGroup() {
+    const show = G2.making && !P.on || P.on && P.grp; grp.hidden = !show; $('flGroup').hidden = P.on && P.grp; const act = document.activeElement; if (show && act && grp.contains(act) && act.tagName === 'INPUT') return; if (!show) { grp.innerHTML = ''; return; }
+    grp.classList.toggle('done', P.on && (P.me != null || !canEdit())); panel.classList.toggle('join', P.on && P.me == null && canEdit()); let h = '';
+    if (!P.on) h = `<b class="t">Start a group trip</b><p>One link for everyone. Each person adds their own flight, and you all see each other on one live map.</p><form data-f="make"><input name="title" maxlength="60" placeholder="Trip name, like Lisbon in May" aria-label="Trip name" autocomplete="off"></form><form data-f="make"><input name="who" maxlength="24" placeholder="Your name" aria-label="Your name" autocomplete="given-name"><button type="submit" class="ink">Create</button></form>`;
+    else {
+      if (P.me == null && canEdit()) h += `<b class="t">Join ${esc(P.title || 'this trip')}</b><p>Add your name, then your flight.</p><form data-f="join"><input name="who" maxlength="24" placeholder="Your name" aria-label="Your name" autocomplete="given-name"><button type="submit" class="ink">Join</button></form>`;
+      else if (canEdit() && !P.fl.some((q) => (q.t | 0) === P.me)) h += `<p><b style="color:var(--ink)">You are in, ${esc(P.names[P.me])}.</b> Now add your flight: the number, the two cities, or your boarding pass.</p>`;
+      const n = P.me == null && P.role === 'e' ? [] : P.names.map((x, t) => [x, t, P.fl.filter((q) => (q.t | 0) === t)]).filter(([x, , f]) => x || f.length); if (n.length) h += `<ul>${n.map(([x, t, f]) => `<li style="--s:${G.threadColor ? G.threadColor(t) : DOT[t]}">${esc(x || 'Traveller ' + (t + 1))} <i>${f.length ? esc(f.slice(0, 2).map((q) => spacedCode(q.code)).join(', ')) + (f.length > 2 ? ` +${f.length - 2}` : '') : 'no flight yet'}</i></li>`).join('')}</ul>`;
+      if (canEdit() && P.me != null && P.links.edit && P.acc.edit) h += `<div class="row"><button type="button" class="ink" data-a="invite">Invite people</button><button type="button" class="lnk" data-a="invcopy">copy invite link</button></div>`;
+    }
+    h += `<p id="grpMsg" aria-live="polite">${esc(G2.msg)}</p>`; if (grp.dataset.h !== h || !grp.innerHTML) { grp.dataset.h = h; grp.innerHTML = h; }
+  }
+  const gsay = (t) => { G2.msg = t || ''; const el = $('grpMsg'); if (el) el.textContent = G2.msg; if (t) setTimeout(() => { if (G2.msg === t) { G2.msg = ''; const e2 = $('grpMsg'); if (e2) e2.textContent = ''; } }, 8000); };
+  const inviteUrl = () => `${location.origin}/t/${P.links.edit}`;
+  const joinAs = async (name) => { const r = await post([{ op: 'join', name }]); if (r.j.error === 'crowded') gsay('This trip already has eight people, which is the most it can hold.'); return r.s === 200 && r.j.plan; };
+  SH.me = () => (P.on && P.me != null ? P.me : 0);
+  SH.group = () => { G2.making = !G2.making; if (document.activeElement) document.activeElement.blur(); drawGroup(); if (G2.making) { const i = grp.querySelector('input'); if (i) i.focus(); } };
+  $('flGroup').addEventListener('click', () => { if (P.on && P.grp) { P.open = false; drawSheet(); } else SH.group(); });
+  grp.addEventListener('keydown', (e) => e.stopPropagation());
+  grp.addEventListener('submit', async (e) => {
+    e.preventDefault(); if (G2.busy) return; const who = (grp.querySelector('[name="who"]') || {}).value || '', kind = e.target.dataset.f; if (!who.trim()) { gsay('Your name goes first, so people know which plane is yours.'); const i = grp.querySelector('[name="who"]'); if (i) i.focus(); return; }
+    G2.busy = true; const title = ((grp.querySelector('[name="title"]') || {}).value || '').trim().slice(0, 60); if (document.activeElement) document.activeElement.blur();
+    if (kind === 'make') {
+      const seed = JR.on && JR.f && JR.e ? [JR.e] : [], fl = seed.map((x) => ({ code: x.code, date: x.date, o: x.o || '', d: x.d || '', t: 0 }));
+      const r = await api('', { title, group: true, names: [who.trim().slice(0, 24)], fl });
+      if (r.s !== 200 || !r.j.plan) gsay(r.s === 429 ? 'That is a lot of trips in one hour. Try again later.' : r.s === 503 ? 'Group trips are not switched on here yet.' : 'Could not start the trip just now. Try again in a moment.');
+      else { G2.making = false; ENT.clear(); for (const x of seed) { x.t = 0; ENT.set(fkey({ code: x.code, date: x.date, o: x.o, d: x.d, t: 0 }), x); } take({ ...r.j, me: 0 }, r.j.links.own); $('flCode').value = ''; await refill(); classes(); drawHead(); SH.url(); drawList(); drawBell(); gsay('Your trip is ready. Send the invite link to everyone going.'); }
+    } else if (await joinAs(who.trim())) { drawHead(); if (!P.fl.some((q) => (q.t | 0) === P.me)) { panel.classList.add('adding'); $('flCode').value = ''; try { $('flCode').focus(); } catch { /* not shown */ } } logRender(); }
+    G2.busy = false;
+  });
+  grp.addEventListener('click', async (e) => { const b = e.target.closest('button[data-a]'); if (!b) return; const u = inviteUrl();
+    if (b.dataset.a === 'invite' && navigator.share) { try { await navigator.share({ title: P.title || 'Our trip', text: `Add your flight to ${P.title || 'our trip'}, and see everyone on one live map`, url: u }); return; } catch (err) { if (err && err.name === 'AbortError') return; } }
+    gsay(await copy(u) ? 'Invite link copied. Anyone who has it can add and change flights on this trip.' : u); });
+  $('plFollow').addEventListener('click', () => bell.click());
   function say(t, keep) { const el = $('shMsg'); if (!el) return; el.textContent = t || ''; clearTimeout(msgT); if (t && !keep) msgT = setTimeout(() => { if (el.textContent === t) el.textContent = ''; }, 7000); }
   const note = (t) => { $('flNote').textContent = t; };
 
@@ -127,7 +173,7 @@ export default function init(G) {
     drawDelay(); drawBell(); return true;
   }
   // leaving: the page goes back to the flights kept on this device (the caller reloads them)
-  function teardown() { if (!P.on) return false; P.on = false; P.open = false; P.ask = ''; clearTimeout(syncT); ENT.clear(); classes(); drawHead(); drawSheet(); drawList(); return true; }
+  function teardown() { G2.making = false; if (!P.on) { drawGroup(); return false; } P.on = false; P.grp = false; P.me = null; P.open = false; P.ask = ''; clearTimeout(syncT); ENT.clear(); classes(); drawHead(); drawSheet(); drawList(); return true; }
   async function lost(text) { const k = P.k; if (!teardown()) return; forget(k); try { history.replaceState(null, '', '/'); } catch { /* an odd address */ } await logLoad().catch(() => {}); if (JR.on) G.flUrl(); note(text); drawList(); drawBell(); }
 
   // ---- changes made here go to the server; a viewer's are put back
@@ -198,20 +244,19 @@ export default function init(G) {
     box.hidden = !P.open; panel.classList.toggle('sh', P.open); if (!P.open) { box.innerHTML = ''; return; }
     const keepMsg = $('shMsg') ? $('shMsg').textContent : ''; let h = '';
     if (!P.on) {
-      const n = LOG.list.length, name = $('shName') ? $('shName').value : '';
+      const n = LOG.list.length;
       h += '<div class="k">Share a live link</div>';
       if (n > 1) h += `<div class="seg" role="group" aria-label="What to share"><button type="button" data-a="which" data-w="one" class="${P.which === 'one' ? 'on' : ''}">This flight</button><button type="button" data-a="which" data-w="all" class="${P.which === 'all' ? 'on' : ''}">All ${n} flights</button></div>`;
-      h += `<input id="shName" maxlength="60" spellcheck="false" autocomplete="off" placeholder="Name it, if you like" aria-label="Name of this plan" value="${esc(name)}">`;
-      h += '<button type="button" class="ink" data-a="make">Create live link</button>';
-      h += '<p class="quiet">The link stays up to date: where the flight is now and whether it is running late. It is private. Only people you send it to can open it, and you can switch it off.</p>';
-      h += '<p><button type="button" class="lnk" data-a="plain">or share a plain link</button></p>';
+      h += `<div class="two"><button type="button" class="ink" data-a="make" data-send="1">${navigator.share ? 'Send' : 'Copy live link'}</button>${navigator.share ? '<button type="button" class="ink alt" data-a="make">Copy link</button>' : ''}</div>`;
+      h += '<p class="quiet">Whoever opens it follows the flight live: where it is, and whether it is running late. Only people you send it to can open it, and you can switch it off.</p>';
+      h += '<p><button type="button" class="lnk" data-a="plain">plain link</button> &nbsp; <button type="button" class="lnk" data-a="group">start a group trip</button></p>';
     } else {
       const o = P.role === 'o', canSend = !!navigator.share;
       h += `<div class="k">${o ? 'Share this plan' : 'Share'}</div>`;
       if (P.acc.view || o) h += `<div class="shUrl"><span>${esc(shortUrl(viewUrl()))}</span><button type="button" data-a="copy" data-l="view">copy</button>${canSend ? '<button type="button" class="alt" data-a="send">send</button>' : ''}</div>`;
       if (o) {
         h += `<div class="shRow"><div><b>Anyone with the link can view</b><small>They follow the flights live. They cannot change anything.</small></div>${sw('view', P.acc.view, 'Anyone with the link can view')}</div>`;
-        h += `<div class="shRow"><div><b>Edit link</b><small>For people planning with you: they can add, change and remove flights.</small>${P.acc.edit ? '<button type="button" class="lnk" data-a="copy" data-l="edit">copy the edit link</button>' : ''}</div>${sw('edit', P.acc.edit, 'Edit link')}</div>`;
+        h += `<div class="shRow"><div><b>Others can add flights</b><small>A second link, for people travelling or planning with you.</small>${P.acc.edit ? '<button type="button" class="lnk" data-a="copy" data-l="edit">copy the edit link</button>' : ''}</div>${sw('edit', P.acc.edit, 'Edit link')}</div>`;
         h += `<div class="shRow"><div><b>Public</b><small>Search engines may list the view link.</small></div>${sw('pub', P.acc.pub, 'Public')}</div>`;
         if (P.ask === 'reset') h += '<div class="shFoot"><span>Make new links? The old ones stop working.</span><button type="button" class="lnk" data-a="reset2">make new links</button><button type="button" class="lnk" data-a="cancel">cancel</button></div>';
         else if (P.ask === 'delete') h += '<div class="shFoot"><span>Delete this plan for everyone?</span><button type="button" class="lnk" data-a="delete2">delete it</button><button type="button" class="lnk" data-a="cancel">cancel</button></div>';
@@ -225,27 +270,33 @@ export default function init(G) {
     box.innerHTML = h; if (keepMsg) $('shMsg').textContent = keepMsg;
   }
   SH.sheet = () => { P.open = !P.open; P.ask = ''; if (P.open && !P.on) P.which = 'one'; drawSheet(); if (P.open) { say(''); try { box.scrollIntoView({ block: 'nearest' }); } catch { /* nothing to scroll */ } } };
-  async function make() {
-    if (!JR.on || !JR.f) return; const btn = box.querySelector('[data-a="make"]'); if (btn) btn.disabled = true;
+  // the clipboard has to be asked for during the tap itself (Safari), before the link exists: it is handed a promise of the text
+  function copySoon(p) { try { if (window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) return navigator.clipboard.write([new ClipboardItem({ 'text/plain': p.then((t) => new Blob([t], { type: 'text/plain' })) })]).then(() => true, () => false); } catch { /* an older browser */ } return Promise.resolve(false); }
+  async function make(btn) {
+    if (!JR.on || !JR.f) return; const send = !!(btn && btn.dataset.send && navigator.share); for (const x of box.querySelectorAll('[data-a="make"]')) x.disabled = true; say('Making the link…', true);
+    let given, refuse; const text = new Promise((ok, no) => { given = ok; refuse = no; }); text.catch(() => {}); const copying = send ? null : copySoon(text);
     const one = { code: JR.f.code, date: JR.date, o: JR.route && JR.route.o ? JR.route.o.code : '', d: JR.route && JR.route.d ? JR.route.d.code : '', t: JR.t | 0 };
     const all = LOG.list.map((e) => ({ code: e.code, date: e.date, o: e.o || '', d: e.d || '', t: e.t | 0 })), fl = P.which === 'all' && all.length > 1 ? all : [one];
     const seed = P.which === 'all' && all.length > 1 ? LOG.list.slice() : JR.e ? [JR.e] : [];
-    const r = await api('', { title: ($('shName') ? $('shName').value : '').trim().slice(0, 60), fl });
-    if (r.s !== 200 || !r.j.plan) { if (btn) btn.disabled = false; say(r.s === 429 ? 'That is a lot of links in one hour. Try again later.' : r.s === 503 ? 'Live links are not switched on here yet.' : 'Could not make the link just now. Try again in a moment.'); return; }
+    const r = await api('', { title: '', fl });
+    if (r.s !== 200 || !r.j.plan) { refuse(new Error('no link')); for (const x of box.querySelectorAll('[data-a="make"]')) x.disabled = false; say(r.s === 429 ? 'That is a lot of links in one hour. Try again later.' : r.s === 503 ? 'Live links are not switched on here yet.' : 'Could not make the link just now. Try again in a moment.'); return; }
     ENT.clear(); for (const e of seed) ENT.set(fkey({ code: e.code, date: e.date, o: e.o, d: e.d, t: e.t }), e);
     take(r.j, r.j.links.own); await refill(); classes(); drawHead(); SH.url(); drawList();
-    const ok = await copy(viewUrl()); drawSheet(); say(ok ? 'Live link copied. Send it to anyone who should follow along.' : 'Your live link is ready. Copy it above.', true); drawBell();
+    given(viewUrl()); drawSheet(); drawBell();
+    if (send) { const how = await sendLink(); say(how === 'sent' ? 'Sent. You can change who sees it here any time.' : how === 'stopped' ? 'Your live link is ready. Tap send whenever you like.' : 'Your live link is ready. Tap send.', true); return; }
+    const ok = (await copying) || (await copy(viewUrl())); say(ok ? 'Live link copied. Send it to anyone who should follow along.' : 'Your live link is ready. Copy it above.', true);
   }
-  box.addEventListener('keydown', (e) => { if (e.target.id === 'shName') { e.stopPropagation(); if (e.key === 'Enter') make(); } });
+  async function sendLink() { const n = P.fl.length, f = P.fl[0], title = P.title || (n > 1 ? `${n} flights` : f ? spacedCode(f.code) : 'A flight'); try { await navigator.share({ title, text: `Follow ${title} live on Grounded`, url: viewUrl() }); return 'sent'; } catch (e) { return e && e.name === 'AbortError' ? 'stopped' : 'blocked'; } }
   box.addEventListener('click', async (ev) => {
     const b = ev.target.closest('button[data-a]'); if (!b) return; const a = b.dataset.a;
     if (a === 'which') { P.which = b.dataset.w === 'all' ? 'all' : 'one'; drawSheet(); return; }
-    if (a === 'make') return make();
+    if (a === 'make') return make(b);
+    if (a === 'group') { P.open = false; drawSheet(); G2.making = false; SH.group(); return; }
     if (a === 'plain') { const how = await shareFlight(); if (how === 'copied') say('Link copied.'); return; }
     if (!P.on) return;
     if (a === 'copy') { const l = b.dataset.l, u = `${location.origin}/t/${P.links[l] || ''}`; if (!P.links[l]) return; const ok = await copy(u);
       say(ok ? (l === 'own' ? 'Owner link copied. Keep it to yourself.' : l === 'edit' ? 'Edit link copied. Whoever has it can change the plan.' : P.acc.view ? 'Link copied.' : 'Link copied. It will not open until you switch viewing on.') : u, !ok); return; }
-    if (a === 'send') { const n = P.fl.length, f = P.fl[0], title = P.title || (n > 1 ? `${n} flights` : f ? spacedCode(f.code) : 'A flight'); try { await navigator.share({ title, text: `Follow ${title} live on Grounded`, url: viewUrl() }); } catch { /* cancelled */ } return; }
+    if (a === 'send') { await sendLink(); return; }
     if (P.role !== 'o') return;
     if (a === 'acc') { const key = b.dataset.key, on = b.getAttribute('aria-checked') !== 'true'; b.setAttribute('aria-checked', on ? 'true' : 'false'); const r = await post([{ op: 'access', [key]: on }]);
       if (r.s === 200 && r.j.plan) say(key === 'pub' ? (on ? 'Public. Search engines may list the link.' : 'No longer public.') : key === 'edit' ? (on ? 'The edit link works now. Copy it for the people planning with you.' : 'The edit link is off.') : on ? 'Anyone with the link can view.' : 'The link is off. Only you can open this plan.'); return; }
@@ -258,7 +309,7 @@ export default function init(G) {
   // ---- the plans this browser knows, listed when none is open
   function drawList() {
     const m = mine(), ids = Object.keys(m).sort((a, b) => (m[b].at || 0) - (m[a].at || 0)).slice(0, 12), show = !P.on && ids.length > 0; plist.hidden = !show; if (!show) { plist.innerHTML = ''; return; }
-    plist.innerHTML = '<li class="k">Live links</li>' + ids.map((id) => { const r = m[id], f = String(r.f || '').split(' '), name = r.title || (r.n > 1 ? `${r.n} flights` : f[0] ? spacedCode(f[0]) : 'A flight');
+    plist.innerHTML = '<li class="k">Live links</li>' + ids.map((id) => { const r = m[id], f = String(r.f || '').split(' '), name = r.title || (!r.n ? 'A group trip' : r.n > 1 ? `${r.n} flights` : f[0] ? spacedCode(f[0]) : 'A flight');
       return `<li><button type="button" class="go" data-a="plan" data-id="${esc(id)}"><b>${esc(name)}</b><i>${r.role === 'o' ? 'yours' : r.role === 'e' ? 'can edit' : 'view'}</i></button>${r.role === 'o' ? '' : `<button type="button" class="rm" data-a="drop" data-id="${esc(id)}" aria-label="Remove ${esc(name)} from this device">${X}</button>`}</li>`; }).join('');
   }
   plist.addEventListener('click', (ev) => {
@@ -295,7 +346,7 @@ export default function init(G) {
   const b64 = (s) => { const p = s.replace(/-/g, '+').replace(/_/g, '/'), raw = atob(p + '==='.slice((p.length + 3) % 4)); return Uint8Array.from(raw, (c) => c.charCodeAt(0)); };
   // on a phone the card is short and this line sits under its buttons, so it is brought into view when it speaks
   const tell = (t) => { alertMsg.textContent = t || ''; if (t) requestAnimationFrame(() => { try { alertMsg.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch { /* an old browser */ } }); };
-  function drawBell() { const on = watching(); bell.classList.toggle('on', on); bell.textContent = on ? 'alerts on' : 'alerts'; bell.setAttribute('aria-pressed', on ? 'true' : 'false'); }
+  function drawBell() { const on = watching(); bell.classList.toggle('on', on); bell.textContent = on ? 'alerts on' : 'alerts'; bell.setAttribute('aria-pressed', on ? 'true' : 'false'); drawFollow(); }
   async function subscription(ask) {
     const reg = await navigator.serviceWorker.register('/sw.js'); await navigator.serviceWorker.ready;
     let sub = await reg.pushManager.getSubscription(); if (sub || !ask) return sub;
@@ -344,6 +395,6 @@ export default function init(G) {
   setInterval(nudge, 3000);
 
   drawList(); drawBell();
-  window.__share = { state: () => ({ on: P.on, id: P.id, v: P.v, role: P.role, title: P.title, names: P.names.slice(), fl: P.fl.map((q) => ({ ...q })), acc: { ...P.acc }, links: Object.keys(P.links), open: P.open, known: Object.keys(mine()).length, alerts: alerts(), push: AL.ok, perm: AL.ok ? Notification.permission : 'none', delay: delay.textContent, sheet: box.textContent, head: head.hidden ? '' : `${$('plTitle').value} | ${$('plRole').textContent}`, msg: $('shMsg') ? $('shMsg').textContent : '' }), poll: () => poll(true), open: (t) => openPlan(t) };
+  window.__share = { state: () => ({ on: P.on, id: P.id, v: P.v, role: P.role, title: P.title, grp: P.grp, me: P.me, names: P.names.slice(), fl: P.fl.map((q) => ({ ...q })), acc: { ...P.acc }, links: Object.keys(P.links), open: P.open, known: Object.keys(mine()).length, alerts: alerts(), push: AL.ok, perm: AL.ok ? Notification.permission : 'none', delay: delay.textContent, sheet: box.textContent, head: head.hidden ? '' : `${$('plTitle').value} | ${$('plRole').textContent}`, msg: $('shMsg') ? $('shMsg').textContent : '' }), poll: () => poll(true), open: (t) => openPlan(t) };
   return SH;
 }

@@ -1,7 +1,7 @@
 // Shared plans (see _plan.js).
-//   POST /api/plan                {title?, names?, fl:[{code,date,o?,d?,t?}]}  -> a new plan; the answer carries its three links
+//   POST /api/plan                {title?, names?, group?, fl:[{code,date,o?,d?,t?}]}  -> a new plan (a group trip may start with no flights); the answer carries its three links
 //   GET  /api/plan?k=<link>       -> {role, plan, links}: the plan as this link may see it
-//   POST /api/plan?k=<link>       {ops:[...]} -> the plan after the changes (add, del, thread, title, name; the owner also access, reset, delete)
+//   POST /api/plan?k=<link>       {ops:[...]} -> the plan after the changes (add, del, thread, title, name, join; the owner also access, reset, delete)
 //   GET  /t/<link> (rewritten here as ?page=<link>) -> the page itself; a view link's preview shows the flights, an owner or edit
 //        link's never does, and only a plan the owner made public may be listed by search engines
 import fs from 'node:fs';
@@ -25,6 +25,7 @@ async function sharePage(req, res, token) {
   let html = await page(req), found = null;
   if (kvOn() && TOKEN_RE.test(token)) { try { found = await load(token); } catch { found = null; } }
   const host = origin(req), set = (re, rep) => { html = html.replace(re, rep); };
+  const invited = found && found.role === 'e' && found.rec.grp; // an invitation says what it is for, and nothing about who is going
   const rich = found && found.role === 'v' && token === found.rec.k.view && found.rec.fl.length; // only the view link describes the plan
   let title = 'A flight shared with you', desc = 'Open it to follow the flight live on Grounded: where it is now, and whether it is running late.', img = '';
   if (rich) {
@@ -39,6 +40,7 @@ async function sharePage(req, res, token) {
     }
     if (m) img = `${host}/api/og?code=${encodeURIComponent(m.f.code)}&date=${main.date}${m.given ? `&r=${m.r.o.code}-${m.r.d.code}` : ''}`;
   }
+  if (invited) { title = `Join ${found.rec.title || 'a group trip'}`; desc = 'Add your flight and see everyone on one live map: who is in the air, who is late, who has landed.'; }
   set(/<title>[^<]*<\/title>/, `<title>${attr(title)} · Grounded</title>`);
   set(/(<meta name="description" content=")[^"]*"/, `$1${attr(desc)}"`);
   set(/(<meta property="og:title" content=")[^"]*"/, `$1${attr(title)}"`); set(/(<meta name="twitter:title" content=")[^"]*"/, `$1${attr(title)}"`);
@@ -77,7 +79,7 @@ export default async function handler(req, res) {
     const r = await change(k, body.ops);
     if (r.gone) return send(res, 200, { gone: true });
     if (r.error) return send(res, r.error === 'gone' ? 404 : r.error === 'forbidden' ? 403 : r.error === 'busy' ? 409 : 400, { error: r.error });
-    return send(res, 200, shown(r.rec, r.role));
+    return send(res, 200, { ...shown(r.rec, r.role), ...(r.me == null ? {} : { me: r.me }) });
   } catch (e) {
     return send(res, 502, { error: 'store' });
   }

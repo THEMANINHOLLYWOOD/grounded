@@ -224,9 +224,12 @@
   .og #tour, .cinema #tour, .shot #tour { display: none !important; }
   /* your flight */
   #flight { left: 18px; top: 50px; width: 300px; padding: 14px 16px 14px; transform-origin: 10% 0; max-height: calc(100vh - 170px); overflow: auto; }
+  #flCity { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin-top: 10px; font-size: 11.5px; color: var(--mid); } #flCity[hidden] { display: none; } #flCity button { color: var(--ink); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; padding: 4px 0; } body.fv #flight:not(.more) #flCity, body.fv #flight.more #flGuide, body:not(.fv) #flGuide { display: none; }
+  #layerList li.k { margin: 10px 0 2px; } #flRide { margin-top: 8px; font-size: 11.5px; line-height: 1.45; color: var(--mid); } #flRide[hidden] { display: none; } #flRide > div + div { margin-top: 4px; } #flRide b { color: var(--ink); font-weight: 600; } #flRide i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 6px; background: var(--c); vertical-align: 1px; }
+  body.fv #flight:not(.more) #flRide .more1 { display: none; } #layerList em { white-space: nowrap; }
   #flForm { display: flex; gap: 6px; align-items: center; margin-top: 10px; }
   #flForm input { min-width: 0; padding: 5px 0; border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--ink); font: 600 15px/1.2 ui-sans-serif, system-ui, sans-serif; outline: none; border-radius: 0; }
-  #flCode { flex: 1; text-transform: uppercase; letter-spacing: .02em; } #flDate { width: 118px; font-weight: 500 !important; font-size: 12px !important; }
+  #flCode { flex: 1; letter-spacing: .01em; } #flCode::placeholder { font-weight: 500; letter-spacing: 0; color: var(--muted); opacity: .8; } #flDate { width: 118px; font-weight: 500 !important; font-size: 12px !important; }
   #flGo { padding: 5px 12px; border-radius: 14px; background: var(--ink); color: #fff; font-weight: 600; }
   .flUp { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; margin-top: 10px; font-size: 11.5px; } #flUpBtn { cursor: pointer; color: var(--ink); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
   .quiet { color: var(--muted); font-size: 10.5px; } #flNote { margin-top: 8px; color: var(--mid); font-size: 11.5px; line-height: 1.45; } #flNote:empty { display: none; }
@@ -237,10 +240,19 @@
   #apList { position: fixed; z-index: 60; margin: 0; padding: 4px; list-style: none; background: #fff; border-radius: 10px; box-shadow: 0 6px 24px rgba(22,25,29,.14), 0 0 0 1px rgba(22,25,29,.06); max-height: 230px; overflow: auto; } #apList[hidden], #flLegs[hidden], #flNear[hidden] { display: none; }
   #apList li { display: flex; gap: 8px; align-items: baseline; padding: 6px 7px; border-radius: 7px; cursor: pointer; color: var(--mid); font-size: 11.5px; line-height: 1.25; } #apList li b { flex: none; width: 30px; color: var(--ink); font-weight: 700; } #apList li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #apList li.on, #apList li:hover { background: var(--faint); color: var(--ink); }
   #flLegs, #flNear { display: flex; flex-wrap: wrap; gap: 4px 5px; align-items: center; margin-top: 8px; font-size: 11px; color: var(--muted); } #flLegs button, #flNear button { padding: 3px 9px; border-radius: 11px; background: var(--faint); color: var(--ink); font-size: 11px; font-weight: 600; } #flLegs button:hover, #flNear button:hover { background: var(--line); } #flLegs button.on { background: var(--ink); color: #fff; } #flLegs button.link { background: none; padding: 3px 2px; font-weight: 500; color: var(--mid); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; } #flLegs button small { font-weight: 500; color: var(--muted); margin-left: 4px; } #flLegs button.on small { color: rgba(255,255,255,.7); }
+  @media (pointer: coarse) { #addBtn { height: 34px; border-radius: 17px; padding: 0 15px 0 13px; font-size: 13px; } #flPick button { padding: 11px 7px; } .flUp :is(button, label) { padding: 6px 0; } }
+  @media (max-width: 640px) { #flight #flForm { flex-wrap: wrap; row-gap: 8px; } #flight #flCode { flex: 1 0 100%; padding: 7px 0; } #flight #flDate { flex: 1; } }
+  @media (max-width: 360px) { #addBtn span { font-size: 0; } #addBtn span::after { content: 'Add'; font-size: 13px; } }
   @media (pointer: coarse) { #flForm input, #flManual input { font-size: 16px !important; } } /* below 16px a phone zooms the page in on focus */
   #flSet { margin-left: 4px; padding: 3px 10px; border-radius: 12px; background: var(--faint); font-weight: 600; }
   #flScrubRow { margin-top: 10px; } #flScrub { width: 100%; accent-color: var(--c); margin: 0; } #flScrubRow div { display: flex; justify-content: space-between; color: var(--muted); font-size: 10.5px; } #flNow { color: var(--ink); }
   #flAct { display: flex; gap: 2px; margin-top: 10px; } #flAct button { padding: 5px 9px; border-radius: 12px; font-size: 11.5px; color: var(--mid); } #flAct button:hover { background: var(--faint); color: var(--ink); } #flShare { background: var(--ink); color: #fff !important; font-weight: 600; }
+  #addBtn { position: fixed; z-index: 6; left: max(18px, var(--sl)); top: 12px; display: inline-flex; align-items: center; gap: 7px; height: 28px; padding: 0 13px 0 11px; border-radius: 14px; background: var(--ink); color: #fff; font-size: 12px; font-weight: 600; transition: opacity .25s ease, transform .35s var(--ease); }
+  #addBtn:active { transform: scale(.96); } body.fv #addBtn, body.apt #addBtn, body.cine #addBtn, body.rec #addBtn, body.cabin-open #addBtn { opacity: 0; pointer-events: none; visibility: hidden; }
+  #flPick { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 1px; } #flPick[hidden] { display: none; } #flPick li.note { padding: 5px 0; font-size: 11.5px; color: var(--mid); }
+  #flPick button { display: flex; width: 100%; align-items: baseline; gap: 8px; padding: 6px 7px; border-radius: 8px; color: var(--mid); font-size: 12px; white-space: nowrap; } #flPick button:hover { background: var(--faint); color: var(--ink); } #flPick b { color: var(--ink); font-weight: 600; } #flPick em { margin-left: auto; font-style: normal; color: var(--muted); font-size: 11px; }
+  :is(#flGroup, #flFind) { color: var(--ink); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
+  body.fv #flight.adding { max-height: min(70dvh, 560px); } body.fv #flight.adding #flForm { display: flex; } body.fv #flight.adding .flUp { display: flex; } body.fv #flight.adding #flOut { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--faint); }
   #flPaste { color: var(--ink); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
   @media (hover: none) { .dropTip { display: none; } }
   /* drop a boarding pass, ticket or email anywhere: a soft full-screen hint while something is dragged over the page */
@@ -283,7 +295,7 @@
   #aptLine { margin-top: 7px; font-size: 12.5px; line-height: 1.5; color: var(--ink); } #aptLine b { font-weight: 600; } #aptLine i { font-style: normal; color: var(--go); }
   #aptSay { margin-top: 4px; font-size: 12px; line-height: 1.45; color: var(--mid); transition: opacity .6s ease; } #aptSay:empty { display: none; } #aptSrc { margin-top: 8px; font-size: 10.5px; line-height: 1.4; }
   .aptGo { margin: 8px 0 0; padding: 5px 11px; border-radius: 12px; background: var(--faint); color: var(--ink); font-size: 11.5px; font-weight: 600; } #flInfo .aptGo { margin: 0 0 0 6px; padding: 2px 8px; font-size: 10.5px; }
-  body.cine #flight :is(#flInfo, #flCities, #flSrc, #flNear, #flLegs, #flManual, #flScrubRow, #flAct, #flFacts, #flLog, #plList, #plRole) { display: none !important; } /* in the film the card is a caption: the flight and where it is, nothing else */
+  body.cine #flight :is(#flInfo, #flCities, #flSrc, #flNear, #flLegs, #flManual, #flScrubRow, #flAct, #flFacts, #flRide, #flCity, #flLog, #plList, #plRole) { display: none !important; } /* in the film the card is a caption: the flight and where it is, nothing else */
   #flInfo { margin-top: 10px; font-size: 11.5px; line-height: 1.5; color: var(--mid); } #flInfo:empty { display: none; } #flInfo .iK { margin: 12px 0 4px; font-size: 9.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); } #flInfo .iK:first-child { margin-top: 0; }
   #flInfo b { color: var(--ink); font-weight: 600; } #flInfo .iPh { display: block; margin: 2px 0 6px; color: var(--muted); font-size: 10px; text-decoration: none; } #flInfo .iPh img { display: block; width: 100%; aspect-ratio: 3 / 2; object-fit: cover; border-radius: 8px; background: var(--faint); margin-bottom: 3px; }
   #flInfo ol { list-style: none; margin: 0; padding: 0; } #flInfo ol li { display: grid; grid-template-columns: 62px 1fr; gap: 8px; padding: 2px 0; } #flInfo ol li time { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; } #flInfo ol li.on span { color: var(--ink); font-weight: 600; }
@@ -320,6 +332,7 @@
     #who, #find, #you, #people, #card, #goto, #about, #layers, #hist, #stats { right: max(10px, var(--sr)); }
     #find, #you, #people, #card, #flight, body.fv #flight, #hist, #stats, #about, #layers, #goto { left: max(10px, var(--sl)); }
     #flight, body.fv #flight, #card, #goto, #about, #layers, #hist, #stats { bottom: calc(var(--sb) + 74px); max-height: 30vh; max-height: 30dvh; }
+    body:not(.fv) #flight { max-height: 52vh; max-height: 52dvh; }
     body:not(.fv) :is(#card, #flight, #goto, #about, #layers, #hist, #stats) { bottom: calc(var(--sb) + 94px); } /* clear of the line of text that sits on the timeline */
     #caption { bottom: calc(var(--sb) + 80px); }
     /* a short phone screen (an in-app browser, say): the flight card closes up, so card and bar together stay near 30% of the screen */
@@ -362,6 +375,7 @@
   <div id="down"></div>
   <div id="phase"></div>
 </div>
+<button id="addBtn" title="Add a flight: a number, a boarding pass, or plain words"><svg width="11" height="11" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1.5v9M1.5 6h9" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg><span>Add a flight</span></button>
 <div id="who">
   <button id="here" class="chip" title="Who is here"><i></i><span>just you</span></button>
   <button id="me" class="chip" title="Your name and plane"><i></i><span>–</span></button>
@@ -382,16 +396,17 @@
 <ul id="apList" role="listbox" aria-label="Airports" hidden></ul>
 <div id="flight" class="panel" role="dialog" aria-label="Your flight"><button type="button" id="flightX" class="x" aria-label="Close"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button>
   <div class="k">Your flight</div>
-  <form id="flForm" autocomplete="off"><input id="flCode" placeholder="UA1880" maxlength="28" spellcheck="false" autocapitalize="characters" aria-label="Flight number"><input id="flDate" type="date" aria-label="Date"><button id="flGo" type="submit">Show</button></form>
-  <div class="flUp"><label id="flUpBtn">or choose a boarding pass or ticket<input id="flFile" type="file" accept="image/*,.heic,.heif,application/pdf,.pdf,text/plain,.txt,.eml,.mbox,.ics,.csv,.pkpass" multiple hidden></label><button type="button" id="flPaste">paste</button><span class="quiet"><span class="dropTip">or drop one anywhere · </span>read on your device, never uploaded</span></div>
+  <form id="flForm" autocomplete="off"><input id="flCode" placeholder="UA1880, or Atlanta to LA Friday" maxlength="160" spellcheck="false" autocapitalize="off" autocorrect="off" enterkeyhint="go" aria-label="Flight number, or say it in plain words"><input id="flDate" type="date" aria-label="Date"><button id="flGo" type="submit">Add</button></form>
+  <ul id="flPick" hidden aria-label="Flights to choose from"></ul>
+  <div class="flUp"><label id="flUpBtn">boarding pass or ticket<input id="flFile" type="file" accept="image/*,.heic,.heif,application/pdf,.pdf,text/plain,.txt,.eml,.mbox,.ics,.csv,.pkpass" multiple hidden></label><button type="button" id="flPaste">paste</button><button type="button" id="flGroup">group trip</button><button type="button" id="flFind">find a ticket</button><span class="quiet"><span class="dropTip">or drop one anywhere · </span>read on your device, never uploaded</span></div>
   <div id="flNote" aria-live="polite"></div>
   <div id="flOut" hidden>
     <div class="flHead"><span id="flNum"></span><span id="flRoute"></span></div><div id="flCities"></div>
-    <div id="flStatus" aria-live="polite"></div><div id="flFacts" class="quiet" hidden></div><div id="flSrc" class="quiet"></div><div id="flInfo"></div>
+    <div id="flStatus" aria-live="polite"></div><div id="flFacts" class="quiet" hidden></div><div id="flRide" hidden></div><div id="flCity" hidden></div><div id="flSrc" class="quiet"></div><div id="flInfo"></div>
     <div id="flLegs" hidden></div>
     <div id="flManual" hidden><div class="row">from <span class="ap"><input id="flO" placeholder="city or code" maxlength="40" spellcheck="false" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="apList" aria-label="From airport"></span> to <span class="ap"><input id="flD" placeholder="city or code" maxlength="40" spellcheck="false" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="apList" aria-label="To airport"></span><button type="button" id="flSet">Map it</button></div><div id="flNear" hidden></div></div>
     <div id="flScrubRow"><input id="flScrub" type="range" min="0" max="1000" value="0" aria-label="Along the journey"><div><span id="flScrubT"></span><button type="button" id="flNow">now</button></div></div>
-    <div id="flAct"><button type="button" id="flShare">share</button><button type="button" id="flObj" title="The journey as a 3D model (OBJ + MTL)">obj</button><button type="button" id="flVid" title="A short looping video of the flight">video</button><button type="button" id="flPng" title="A still picture">png</button><button type="button" id="flCabin" title="Walk through this flight's cabin and see how full it is likely to be">step inside</button><button type="button" id="flMore" aria-expanded="false" title="Everything else about this flight">details</button></div>
+    <div id="flAct"><button type="button" id="flShare">share</button><button type="button" id="flObj" title="The journey as a 3D model (OBJ + MTL)">obj</button><button type="button" id="flVid" title="A short looping video of the flight">video</button><button type="button" id="flPng" title="A still picture">png</button><button type="button" id="flAdd" aria-expanded="false" title="Add another flight">add</button><button type="button" id="flGuide" title="Where to stay, eat, get a haircut and meet people there">guide</button><button type="button" id="flCabin" title="Walk through this flight's cabin and see how full it is likely to be">step inside</button><button type="button" id="flMore" aria-expanded="false" title="Everything else about this flight">details</button></div>
   </div>
   <ul id="flLog" hidden aria-label="Your flights"></ul>
 </div>
@@ -409,15 +424,16 @@
   <label>Go to (Eastern time)<input id="goWhen" type="datetime-local" min="2000-01-01T00:00" max="2099-12-31T23:59" value="2026-11-13T15:30"></label><button id="goGo" type="submit">Go</button><p id="goNote">Recorded: Nov 13, 1 PM to Nov 14, 7 PM ET. Any other time is modeled from typical schedules.</p></form>
 <div id="stats" class="panel" role="dialog" aria-label="Right now"><button type="button" id="statsX" class="x" aria-label="Close"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button><div id="statsBody"></div></div>
 <div id="hist" class="panel" role="dialog" aria-label="History"><button type="button" id="histX" class="x" aria-label="Close"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button><div id="histBody"></div></div>
+<div id="guide" class="panel" role="dialog" aria-label="Tickets and city guide"><button type="button" id="guideX" class="x" aria-label="Close"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button></div>
 <div id="layers" class="panel" role="dialog" aria-label="Layers"><button type="button" id="layersX" class="x" aria-label="Close"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button>
-  <div class="k" id="landK">The land</div><ul id="landList"></ul><div class="k" style="margin-top:10px">On the ground</div><ul id="layerList"></ul><p class="lyNote">The land: elevation from the USGS and others (Terrain Tiles on AWS), rivers and lakes from Natural Earth. The rest is for the moment on screen: radar, warnings and quakes from NOAA, the National Weather Service and USGS archives, fires from NIFC. Volcano alerts are today's.</p></div>
+  <div class="k" id="landK">The land</div><ul id="landList"></ul><div class="k" style="margin-top:10px">On the ground</div><ul id="layerList"></ul><p class="lyNote">The land: elevation from the USGS and others (Terrain Tiles on AWS), rivers and lakes from Natural Earth. The rest is for the moment on screen: radar, warnings and quakes from NOAA, the National Weather Service and USGS archives, fires from NIFC. Volcano alerts are today's. The sky is live only: lightning as NOAA's GOES satellites saw it about a minute ago, the northern lights forecast from NOAA's Space Weather Prediction Center, rough air from the Aviation Weather Center and pilots' reports, Starlink orbits from CelesTrak (good to about 10 km).</p></div>
 <div id="bar">
   <button id="play" aria-label="Play or pause"></button>
   <div id="tl"><canvas id="tlc"></canvas><div id="tlRead"></div></div>
   <div id="liveInfo"></div>
   <button id="menuBtn" aria-expanded="false" aria-controls="menu" title="Menu"><i aria-hidden="true"></i><span>Menu</span></button>
 </div>
-<nav id="menu" aria-label="Menu"><button id="yearBtn" class="lead" title="Every flight you took this year, on one globe">your 2026</button><button id="flightBtn" class="lead" title="Your flight: type a flight number, or read your boarding pass">your flight</button><button id="liveBtn" class="lead" title="The sky over the US right now">live now</button><button id="fvOthers" title="Show or hide the other planes" aria-pressed="false"><i></i>other planes</button><button id="fvNow" title="Back to now" hidden>now</button><button id="statsBtn" class="lead" title="The fastest, the highest, the biggest, the most people aboard, the longest in the air: right now">right now</button><button id="histBtn" class="lead" title="Real ground stops and outages to watch again: the latest, 9/11, the airline outages">history</button><button id="replayBtn" title="The FAA ground stop of November 13, 2026, as recorded">Nov 13 ground stop</button><button id="layersBtn" title="What the ground is doing: rain, storms, earthquakes, fires, volcanoes">layers</button><button id="goBtn" title="Go to a date and time">go to</button><button id="speed" title="Playback speed">5 min/s</button><button id="xrBtn" title="Step inside: a tabletop map, or fly your own plane" hidden>immersive</button><button id="aboutBtn">about</button><button id="fvExit" title="Back to everyone's map (Esc)" aria-label="Exit your flight"><svg width="9" height="9" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span>exit flight</span></button></nav>
+<nav id="menu" aria-label="Menu"><button id="yearBtn" class="lead" title="Every flight you took this year, on one globe">your 2026</button><button id="flightBtn" class="lead" title="Your flight: type a flight number, or read your boarding pass">your flight</button><button id="guideBtn" class="lead" title="Cheaper tickets, and where to stay, eat, get a haircut and meet people">tickets &amp; city guide</button><button id="liveBtn" class="lead" title="The sky over the US right now">live now</button><button id="fvOthers" title="Show or hide the other planes" aria-pressed="false"><i></i>other planes</button><button id="fvNow" title="Back to now" hidden>now</button><button id="statsBtn" class="lead" title="The fastest, the highest, the biggest, the most people aboard, the longest in the air: right now">right now</button><button id="histBtn" class="lead" title="Real ground stops and outages to watch again: the latest, 9/11, the airline outages">history</button><button id="replayBtn" title="The FAA ground stop of November 13, 2026, as recorded">Nov 13 ground stop</button><button id="layersBtn" title="What the ground is doing: rain, storms, earthquakes, fires, volcanoes">layers</button><button id="goBtn" title="Go to a date and time">go to</button><button id="speed" title="Playback speed">5 min/s</button><button id="xrBtn" title="Step inside: a tabletop map, or fly your own plane" hidden>immersive</button><button id="aboutBtn">about</button><button id="fvExit" title="Back to everyone's map (Esc)" aria-label="Exit your flight"><svg width="9" height="9" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span>exit flight</span></button></nav>
 
 <!-- everything the page needs is fetched at once, from this site, instead of one file revealing the next -->
 <script type="importmap">{ "imports": { "three": "./vendor/three/build/three.module.min.js", "three/addons/": "./vendor/three/examples/jsm/" } }</script>
@@ -1590,7 +1606,7 @@ const allZoom = () => Math.min(1, camera.right / ALL.w, camera.top / ALL.h);
 function wide() { clearSel(); const atHome = Math.abs(camera.zoom - 1) < 0.05 && controls.target.distanceTo(HOME.target) < 0.5; if (atHome) flyTo(ALL.x, ALL.z, allZoom(), true); else flyTo(HOME.target.x, HOME.target.z, 1, true); }
 
 // ---------- panels: one open at a time; each flies open from the cursor and the cargo plane does it for everyone ----------
-const POPS = ['find', 'you', 'people', 'about', 'goto', 'layers', 'hist', 'stats'], TRIG = { find: 'findBtn', you: 'me', people: 'here', about: 'aboutBtn', goto: 'goBtn', layers: 'layersBtn', hist: 'histBtn', stats: 'statsBtn' };
+const POPS = ['find', 'you', 'people', 'about', 'goto', 'layers', 'hist', 'stats', 'guide'], TRIG = { guide: 'guideBtn', find: 'findBtn', you: 'me', people: 'here', about: 'aboutBtn', goto: 'goBtn', layers: 'layersBtn', hist: 'histBtn', stats: 'statsBtn' };
 const ptr = { x: -99, y: -99, in: false, ui: 'off', u: 0, v: 0, el: null, sent: 0, last: '' };
 const isOpen = (id) => $(id).classList.contains('on');
 function openPop(id) {
@@ -2148,14 +2164,18 @@ let ASK = null, askP = null, askRows = null;
 const askLoad = () => askP || (askP = Promise.all([import('/ask.js'), loadAirports().catch(() => []), evLoad()]).then(([m]) => { ASK = m; if (isOpen('find')) runSearch(); return m; }).catch((e) => { console.warn('ask', e); return null; }));
 const askCtx = () => ({ airports: AIRPORTS || [], events: EVLIST || [], now: Date.now(), tz: Intl.DateTimeFormat().resolvedOptions().timeZone, lab: LAB, apt: !NOGL, land: !NOGL });
 const fmtMin = (m) => { const h = Math.floor(m / 60) % 24; return `${((h + 11) % 12) + 1}:${String(Math.round(m % 60)).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`; };
-async function askRoute(q) {
-  const v = $('q').value; askRows = { q: v, rows: [{ kind: 'note', text: 'Looking up the flights on that route.' }] }; runSearch();
-  if (!q.o.length || !q.d.length) { askRows = { q: v, rows: [{ kind: 'note', text: 'Say both ends of the trip, like Dulles to San Diego.' }] }; runSearch(); return; }
+async function routeRows(q) {
   const u = new URLSearchParams({ o: q.o.slice(0, 5).join(','), d: q.d.slice(0, 5).join(',') }); if (q.al) u.set('al', q.al);
-  const j = await fetch('/api/route?' + u).then((r) => (r.ok ? r.json() : null)).catch(() => null); if ($('q').value !== v || !isOpen('find')) return;
+  const j = await fetch('/api/route?' + u).then((r) => (r.ok ? r.json() : null)).catch(() => null);
   const date = q.date || todayISO(), inTod = (m) => !q.tod || (q.tod.from <= q.tod.to ? m >= q.tod.from && m <= q.tod.to : m >= q.tod.from || m <= q.tod.to);
   const rows = ((j && j.flights) || []).map((f) => { const o = apByIata(f.o), min = f.tods && f.tods.length && o ? (((f.tods[0] + offMin(apObj(o), REC_DAY)) % 1440) + 1440) % 1440 : null; return { kind: 'rf', code: f.code, o: f.o, d: f.d, date, min }; })
     .filter((r) => r.min == null || inTod(r.min)).sort((a, b) => (a.min == null) - (b.min == null) || a.min - b.min).slice(0, 12);
+  return { ok: !!j, rows };
+}
+async function askRoute(q) {
+  const v = $('q').value; askRows = { q: v, rows: [{ kind: 'note', text: 'Looking up the flights on that route.' }] }; runSearch();
+  if (!q.o.length || !q.d.length) { askRows = { q: v, rows: [{ kind: 'note', text: 'Say both ends of the trip, like Dulles to San Diego.' }] }; runSearch(); return; }
+  const { ok: j, rows } = await routeRows(q); if ($('q').value !== v || !isOpen('find')) return;
   askRows = { q: v, rows: rows.length ? rows : [{ kind: 'note', text: j ? 'No nonstop flights found between those airports.' : 'Could not reach the route lookup. Try again in a moment.' }] }; runSearch();
 }
 function doAsk(q) {
@@ -2713,7 +2733,7 @@ if (!tourOK) $('tourBtn').hidden = true;
 // Every layer follows the clock: the replay shows what the radar, the warnings and the seismometers said at that moment (the
 // archives, through /api/hazards), and live shows now. Each one is a switch in the layers card and stays as you left it on this
 // device. Drawn the Grounded way: flat on the land, pale, and quiet until something happens.
-const HZ = { on: { radar: true, warn: true, quake: true, fire: false, volc: true }, hide: Q.has('og') || Q.has('shot') || cine,
+const HZ = { on: { radar: true, warn: true, quake: true, fire: false, volc: true, light: true, aurora: true, turb: false, sat: false }, hide: Q.has('og') || Q.has('shot') || cine,
   quakeDays: new Map(), warn: null, warnKey: -1, warnBusy: false, fire: null, fireKey: -1, fireBusy: false, volc: null, volcBusy: false, volcAt: 0,
   radarKey: -1, radarBusy: false, radarMiss: new Map(), shown: { quake: 0, warn: 0, fire: 0, volc: 0, radar: '' }, vis: [], fx: [], fireVis: [], err: {} };
 try { const s = JSON.parse(store.get('grounded.layers') || 'null'); if (s) for (const k in HZ.on) if (typeof s[k] === 'boolean') HZ.on[k] = s[k]; } catch { /* first visit */ }
@@ -2859,9 +2879,35 @@ function updateVolc() {
   volcMesh.count = n; volcMesh.instanceMatrix.needsUpdate = volcMesh.instanceColor.needsUpdate = true; HZ.shown.volc = n;
 }
 
-let hzCardAt = 0;
+// tickets and the city at the other end (guide.js), loaded when first opened
+let GUIDE = null; const guideShow = (tab, o) => { GUIDE = GUIDE || import('/guide.js').then((m) => m.default({ $, esc, store, apOpen, apOf, apFirst: (i) => (AC.input === i && AC.list.length ? (apPick(AC.list[AC.i] || AC.list[0], i), true) : false), apObj, apByIata, loadAirports, addFlight: () => { closePop('guide'); $('addBtn').click(); } })); return GUIDE.then((g) => g.show(tab, o)).then(() => { if (!isOpen('guide')) openPop('guide'); }).catch(() => { GUIDE = null; toast('The guide did not load. Try again.'); }); };
+const GCITY = { EWR: 'New York', DFW: 'Dallas', IAD: 'Washington', BWI: 'Baltimore' }, gTo = (d) => (GCITY[d.code] ? { ...d, city: GCITY[d.code] } : d); // the city people mean by that airport
+const guideHere = () => { const r = JR.on && JR.route; return r && r.d && r.d.code ? { to: gTo(r.d), from: r.o, date: JR.date } : {}; };
+$('guideBtn').onclick = () => { if (isOpen('guide')) return closePop('guide', true); guideShow(JR.on && JR.route ? 'do' : 'fly', guideHere()); }; $('guideX').onclick = () => closePop('guide', true);
+$('flFind').onclick = () => guideShow('fly', {}); $('flGuide').onclick = () => guideShow('do', guideHere());
+$('flCity').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) guideShow(b.dataset.g, guideHere()); });
+function flCity() { const el = flEl('flCity'), r = JR.on && JR.route, c = r && r.d && r.d.code ? gTo(r.d).city || r.d.name : '', h = c ? `<span>In ${esc(c)}:</span>${[['sleep', 'stay'], ['eat', 'eat'], ['do', 'do'], ['hair', 'haircut'], ['meet', 'meet people']].map(([k, t]) => `<button type="button" data-g="${k}">${t}</button>`).join('')}` : ''; el.hidden = !h; if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; } }
+// what is above the planes (sky.js): every Starlink satellite, the northern lights, lightning and rough air. Loaded after the map
+let SKY = null, SKYM = null, hzCardAt = 0; const skyF = new THREE.Vector3();
+function skyFocus() { // the plane being followed, which the nearest satellites are drawn to
+  if (selLive && LIVE.on) { const a = LIVE.byHex.get(selLive); if (a) return skyF.copy(liveAt(a, lnow())); }
+  if (JR.on && JR.live && JR.pts) { const p = jrAt(jrNow()); if (p) return skyF.set(p.x, p.y, p.z); } return null;
+}
+if (!cine && !Q.has('og') && !Q.has('shot')) import('/sky.js').then((m) => { SKYM = m; SKY = m.default({ THREE, scene, camera, HZ, placeLL, vz, coarse, isLive: () => LIVE.on && LIVE.at == null, renderLayers, focus: skyFocus, KMU: KM_PER_UNIT, pr: () => renderer.getPixelRatio() }); window.__sky = SKY; renderLayers(); }).catch(() => {});
+// the ride on this flight and whether the northern lights may show from it: forecasts and pilots' reports, never a promise
+let rideKey = '';
+function flRide() {
+  const el = flEl('flRide'); if (!el) return; let h = '';
+  if (SKYM && SKY && JR.on && JR.pts && JR.pts.length > 1 && Date.parse(JR.date + 'T12:00:00') > Date.now() - 2 * 86400000) {
+    const now = Date.now(), today = JR.date === todayISO(), future = JR.date > todayISO(), T = SKY.turb(), A = SKY.aurora(), key = [JR.f.code, JR.date, JR.t0, JR.t1, T ? T.t : 0, A ? A.t : 0, Math.floor(now / 120000)].join('|'); if (key === rideKey) return; if (T) rideKey = key;
+    const timed = !JR.noTime, R = !T ? null : JR.noTime && future ? { when: 'early' } : timed || today ? SKYM.ride(JR.pts, T, now, timed) : null, x = SKYM.rideText(R, (la, lo) => (overWhat(la, lo) || '').replace(/^over /, ''), timed);
+    if (x) { const c = ['#22a06b', '#8fae2a', '#e0881c', '#d9482b'][x.lv] || 'var(--muted)', i = x.text.indexOf('. ') + 1 || x.text.length; h += `<div><i style="--c:${c}"></i><b>${esc(x.head)}</b>. ${esc(x.text.slice(0, i))}<span class="more1">${esc(x.text.slice(i))}</span></div>`; }
+    const a = timed ? SKYM.auroraSeen(JR.pts, A, now) : null; if (a) { const w = (overWhat(a.lat, a.lon) || '').replace(/^over /, ''); h += `<div><i style="--c:#22b98a"></i><b>${a.s > 0.6 ? 'Northern lights likely' : 'A chance of northern lights'}</b>${a.side ? ` from the ${a.side} side` : ''}, about ${esc(fmtLocal(a.t))}${w ? ' over ' + esc(w) : ''}. <span class="more1">If the sky above is clear, a dark cabin helps.</span></div>`; }
+  }
+  el.hidden = !h; if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; }
+}
 function updateHazards(dt, now) {
-  if (!D) return;
+  if (!D) return; if (SKY) SKY.step(dt, now);
   updateRadar(now, dt); updateWarn(); updateQuakes(now); updateFire(now); updateVolc();
   if (isOpen('layers') && now - hzCardAt > 0.5) { hzCardAt = now; renderLayers(); }
 }
@@ -2874,7 +2920,8 @@ function hzPick(cx, cy) {
   if (HZ.on.volc && HZ.volc) for (const v of HZ.volc) near(v.x, v.z, 0.02, () => `${esc(v.nm)}<em>volcano · ${esc((v.cc || '').toLowerCase())}${v.lv ? ' · ' + esc(v.lv.toLowerCase()) : ''} today</em>`);
   if (HZ.on.fire && HZ.fire) for (const f of HZ.fire) near(f.x, f.z, 0, () => `${esc(f.nm)} fire<em>${f.ac.toLocaleString()} acres${f.pc >= 0 ? ' · ' + f.pc + '% contained' : ''}</em>`);
   if (HZ.on.quake) for (const q of HZ.vis) near(q.x, q.z, 0, () => `M${q.m.toFixed(1)} earthquake<em>${esc(q.pl || '')} · ${ago(t - q.t)}</em>`);
-  if (best) return best();
+  const under = SKY && SKY.pick(near, () => groundAt(cx, cy, 0));
+  if (best) return best(); { const s = under && under(); if (s) return s; }
   if (HZ.on.warn && HZ.warn) { const g = groundAt(cx, cy, 0); if (g) { const px = g.x, py = -g.z;
     for (const wn of HZ.warn) { const P = wn.poly; if (!P) continue; let inside = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i].y > py) !== (P[j].y > py) && px < (P[j].x - P[i].x) * (py - P[i].y) / (P[j].y - P[i].y) + P[i].x) inside = !inside;
       if (inside) return `${WNAME[wn.p] || 'Warning'}<em>${wn.e ? 'until ' + ET(wn.e - D.t0) + ' ET' : 'National Weather Service'}</em>`; } } }
@@ -2884,10 +2931,10 @@ let hzTapT = 0;
 function hzTap(cx, cy) { const s = hzPick(cx, cy), tip = $('tip'); if (!s) return; tip.innerHTML = s; tip.style.left = cx + 'px'; tip.style.top = cy + 'px'; tip.classList.add('on'); clearTimeout(hzTapT); hzTapT = setTimeout(() => tip.classList.remove('on'), 2600); }
 
 // the layers card: one line per layer, a dot that fills when it is on, and what it is showing right now
-const LAYERS = [['radar', 'Rain', '#4466a8'], ['warn', 'Storm warnings', HZC.SV], ['quake', 'Earthquakes', HZC.quake], ['fire', 'Wildfires', HZC.fire], ['volc', 'Volcanoes', HZC.ORANGE]];
+const LAYERS = [['radar', 'Rain', '#4466a8'], ['warn', 'Storm warnings', HZC.SV], ['quake', 'Earthquakes', HZC.quake], ['fire', 'Wildfires', HZC.fire], ['volc', 'Volcanoes', HZC.ORANGE], ['light', 'Lightning', '#6d5cff'], ['aurora', 'Northern lights', '#22b98a'], ['turb', 'Rough air', '#e0881c'], ['sat', 'Starlink satellites', '#3355cc']];
 function layerNote(k) {
   if (!HZ.on[k]) return 'off';
-  if (HZ.err[k]) return 'not loading';
+  if (HZ.err[k]) return 'not loading'; if (/^(light|aurora|turb|sat)$/.test(k)) return SKY ? SKY.note(k) : 'loading';
   const n = HZ.shown[k];
   if (k === 'radar') return LIVE.on && LIVE.at == null ? 'live' : n ? 'as of ' + n : 'loading';
   if (k === 'warn') return HZ.warn ? (n ? n + ' in force' : 'none in force') : 'loading';
@@ -2948,7 +2995,7 @@ function renderLayers() {
   if (!ll.children.length) ll.innerHTML = LANDS.map(([k, name, c]) => `<li><button type="button" id="ld_${k}" style="--lc:${c}"><i></i><span>${name}</span><em></em></button></li>`).join('');
   for (const [k] of LANDS) { const b = $('ld_' + k); b.classList.toggle('on', TERR.on[k]); b.setAttribute('aria-pressed', String(TERR.on[k])); b.querySelector('em').textContent = !TERR.on[k] ? 'off' : TERR.err ? 'not loading' : TERR.meshes.length ? '' : 'loading'; }
   const el = $('layerList');
-  if (!el.children.length) el.innerHTML = LAYERS.map(([k, name, c]) => `<li><button type="button" id="hz_${k}" style="--lc:${c}"><i></i><span>${name}</span><em></em></button></li>`).join('');
+  if (!el.children.length) el.innerHTML = LAYERS.map(([k, name, c]) => `${k === 'light' ? '<li class="k">In the sky, live</li>' : ''}<li><button type="button" id="hz_${k}" style="--lc:${c}"><i></i><span>${name}</span><em></em></button></li>`).join('');
   for (const [k] of LAYERS) { const b = $('hz_' + k); b.classList.toggle('on', HZ.on[k]); b.setAttribute('aria-pressed', String(HZ.on[k])); b.querySelector('em').textContent = layerNote(k); }
   $('layersBtn').classList.toggle('dim', !Object.values(HZ.on).some(Boolean) && !Object.values(TERR.on).some(Boolean));
 }
@@ -3182,7 +3229,7 @@ function flStatus() {
   else if (now < JR.t1) st = `<b>Not in the air yet</b>: ${fmtSpan(now - JR.t0)} past its usual ${esc(fmtAt(JR.t0, r.o))} departure <i>· not on the live feed</i>`;
   else st = `<b>Should have landed</b> about ${esc(fmtAt(JR.t1, r.d))} <i>· by its usual times</i>`;
   if (flEl('flStatus').dataset.s !== st) { flEl('flStatus').dataset.s = st; flEl('flStatus').innerHTML = st; }
-  flFacts();
+  flFacts(); flRide(); flCity();
   if (JR.pts) { const t = jrNow(), p = jrAt(t), txt = JR.noTime && JR.scrub == null ? 'at the gate' : JR.noTime ? `${fmtSpan(Math.max(0, t - JR.t0))} in · ${p ? Math.round(p.alt / 100) * 100 : 0} ft` : JR.scrub == null && t < JR.t0 ? 'now: not yet departed' : JR.scrub == null && t > JR.t1 ? 'now: arrived' : `${fmtLocal(t)} · ${p ? Math.round(p.alt / 100) * 100 : 0} ft${JR.scrub == null ? ' · now' : ''}`; if (flEl('flScrubT').textContent !== txt) flEl('flScrubT').textContent = txt; if (JR.scrub == null) flEl('flScrub').value = String(JR.noTime ? 0 : Math.round(clamp((now - JR.t0) / (JR.t1 - JR.t0), 0, 1) * 1000)); }
 }
 // ---- what is known about the aircraft and the boarding: sizes and seats from the airline's own published cabins, the people aboard
@@ -3673,7 +3720,7 @@ async function readAny(...items) {
   }
   // travellers: different names on the passes read together become separate threads (1st, 2nd …); the names go now
   const who = new Map(); for (const f of got) if (f.who && !who.has(f.who)) who.set(f.who, who.size);
-  const list = []; for (const f of got) { const t = who.size > 1 && f.who ? who.get(f.who) : 0; delete f.who; f.code = canonCode(f.code); f.t = t;
+  const list = []; for (const f of got) { const t = who.size > 1 && f.who ? who.get(f.who) : myT(); delete f.who; f.code = canonCode(f.code); f.t = t;
     if (!list.some((q) => q.code === f.code && q.date === f.date && q.t === t)) list.push(f); }
   const date0 = flEl('flDate').value || todayISO();
   for (const f of list) if (!f.date) f.date = date0;
@@ -3957,11 +4004,35 @@ function fvReadout(t, x) {
 
 // ---- wiring
 function flToggle(on, quiet) { if (on && matchMedia('(max-width: 640px)').matches) closePops(); $('flight').classList.toggle('on', on); $('flightBtn').classList.toggle('on', on); if (on) { if (!flEl('flDate').value) flEl('flDate').value = todayISO(); if (!quiet) setTimeout(() => flEl('flCode').focus(), 30); } }
-function flClose() { if (PLN.close) PLN.close(); fvLeave(); flToggle(false); JR.on = false; if (jrDash) { jrDash.visible = jrSolid.visible = jrPlane.visible = jrDots.visible = jrGlass.visible = false; jrEnds.forEach((m) => { m.visible = false; }); } if (location.pathname.startsWith('/f/') || Q.has('trip') || location.search.includes('trip=')) flUrl(); if (LOG.shared) logLoad(); else logRender(); }
+function flClose() { flAdding(false); if (PLN.close) PLN.close(); fvLeave(); flToggle(false); JR.on = false; if (jrDash) { jrDash.visible = jrSolid.visible = jrPlane.visible = jrDots.visible = jrGlass.visible = false; jrEnds.forEach((m) => { m.visible = false; }); } if (location.pathname.startsWith('/f/') || Q.has('trip') || location.search.includes('trip=')) flUrl(); if (LOG.shared) logLoad(); else logRender(); }
 $('flightBtn').onclick = () => (FV.on ? flToggle(!isOpen('flight'), true) : isOpen('flight') ? flClose() : flToggle(true)); // in the flight view it only folds the panel away
 $('flightX').onclick = flClose; $('yearBtn').onclick = () => { location.href = '/2026'; };
 $('flMore').onclick = () => { infoLoad(true); const on = !$('flight').classList.contains('more'); $('flight').classList.toggle('more', on); $('flMore').setAttribute('aria-expanded', String(on)); $('flMore').textContent = on ? 'less' : 'details'; fx('press'); };
-$('flForm').addEventListener('submit', (e) => { e.preventDefault(); const code = flEl('flCode').value.trim(); if (!code) return; flOpen(code, flEl('flDate').value || todayISO(), JR.hint && JR.hintFor === canonCode(code) ? JR.hint : null); });
+// the flight box takes a number, or plain words: "Delta 401 tomorrow", "Atlanta to LA on Friday", "DL401 and AA22 on Dec 28". Words
+// are read here by ask.js; a route is then looked up and its flights are listed to choose from.
+const myT = () => (PLN.me ? PLN.me() : 0);
+function flPicks(html) { const el = $('flPick'); el.innerHTML = html; el.hidden = !html; }
+function flAdding(on) { $('flight').classList.toggle('adding', on); $('flAdd').setAttribute('aria-expanded', String(on)); if (!on) flPicks(''); else { flEl('flCode').value = ''; if (!isTouch) flEl('flCode').focus(); try { $('flight').scrollTo({ top: 0 }); } catch { /* an old browser */ } } }
+let sayGen = 0;
+async function flSay(v) {
+  const my = ++sayGen, day = flEl('flDate').value || todayISO(), one = canonCode(v); flPicks(''); flEl('flNote').textContent = '';
+  const go = async (code, date, hint) => { const ok = await flOpen(code, date, hint, { t: myT() }); if (ok) flAdding(false); return ok; };
+  if (/^([A-Z]{3}|[A-Z][A-Z0-9]|[0-9][A-Z])\d{1,4}[A-Z]?$/.test(one) && !/\s\S+\s/.test(v)) return go(v, day, JR.hint && JR.hintFor === one ? JR.hint : null);
+  if (!(await askLoad())) return go(v, day, null);
+  let it = []; try { it = ASK.parseAsk(v, { ...askCtx(), events: [] }).intents; } catch { it = []; } if (my !== sayGen) return;
+  const said = (d) => (d && (d !== todayISO() || /\b(today|tonight|now)\b/i.test(v)) ? d : day); // no day in the words: the one in the date box
+  const fl = it.filter((q) => q.kind === 'flight');
+  if (fl.length) { for (const q of fl.slice(1)) { const e = await entryResolve({ code: q.code, date: said(q.date), t: myT() }); if (e && !e.net) logUpsert(e); } return go(fl[0].code, said(fl[0].date), null); }
+  let q = it.find((x) => x.kind === 'route' && x.o.length && x.d.length); const l = it.find((x) => x.kind === 'plan'); if (!q && l && l.legs && l.legs[0] && l.legs[0].o && l.legs[0].d) q = l.legs[0];
+  if (!q) { if (v.length > 24) return readAny(v); flEl('flNote').textContent = 'Try a flight number like UA1880, or two cities and a day: Atlanta to LA on Friday.'; return; }
+  flPicks('<li class="note">Looking up the flights on that route.</li>');
+  const { ok, rows } = await routeRows({ ...q, date: said(q.date) }); if (my !== sayGen) return;
+  flPicks(rows.length ? rows.map((x) => `<li><button type="button" data-c="${esc(x.code)}" data-d="${x.date}" data-o="${esc(x.o)}" data-e="${esc(x.d)}"><b>${esc(spacedCode(x.code))}</b><span>${esc(x.o)} → ${esc(x.d)}</span><em>${x.min != null ? 'about ' + esc(fmtMin(x.min)) : 'time not public'}</em></button></li>`).join('') + `<li class="note">Usual times for ${esc(new Date(rows[0].date + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }))}. Tap yours.</li>` : `<li class="note">${ok ? 'No nonstop flights found between those airports. If you have the flight number, type it.' : 'Could not reach the route lookup. Try again in a moment.'}</li>`);
+}
+$('flPick').addEventListener('click', async (e) => { const b = e.target.closest('button[data-c]'); if (!b) return; fx('press'); flEl('flCode').value = b.dataset.c; flEl('flDate').value = b.dataset.d; if (await flOpen(b.dataset.c, b.dataset.d, { o: b.dataset.o, d: b.dataset.e, src: 'leg' }, { t: myT() })) flAdding(false); });
+$('flAdd').onclick = () => { flAdding(!$('flight').classList.contains('adding')); fx('press'); };
+$('addBtn').onclick = () => { fx('press'); closePops(); flToggle(true); };
+$('flForm').addEventListener('submit', (e) => { e.preventDefault(); const v = flEl('flCode').value.trim(); if (v) { if (coarse) flEl('flCode').blur(); flSay(v); } });
 flEl('flCode').addEventListener('input', () => { if (canonCode(flEl('flCode').value) !== JR.hintFor) JR.hint = null; });
 $('flFile').addEventListener('change', (e) => { const f = [...(e.target.files || [])]; if (f.length) readAny(f); });
 // setting the airports by hand: type a code, a city or a name, and pick from the list
@@ -3986,7 +4057,7 @@ async function apOpen(input) {
   l.style.left = Math.max(6, row.left - 4) + 'px'; l.style.width = Math.min(innerWidth - 12, row.width + 8) + 'px'; l.style.maxHeight = Math.max(120, Math.min(230, (up ? above : below) - 4)) + 'px';
   if (up) { l.style.top = 'auto'; l.style.bottom = (innerHeight - ir.top + 4) + 'px'; } else { l.style.bottom = 'auto'; l.style.top = (ir.bottom + 4) + 'px'; } l.hidden = false; input.setAttribute('aria-expanded', 'true'); input.setAttribute('aria-activedescendant', 'ap0');
 }
-function apPick(a, input = AC.input) { if (!a || !input) return; input.value = a[0]; input.dataset.code = a[0]; input.classList.remove('bad'); apClose(); flChoices();
+function apPick(a, input = AC.input) { if (!a || !input) return; input.value = a[0]; input.dataset.code = a[0]; input.classList.remove('bad'); apClose(); if (input.closest('#guide')) { input.dispatchEvent(new Event('picked')); return; } flChoices();
   const other = input === flEl('flO') ? flEl('flD') : flEl('flO'); if (!other.dataset.code && !other.value) other.focus(); else if (other.dataset.code || other.value) flMapIt(); }
 // the box's airport: what was picked from the list, an exact code, or the one best match for what was typed
 const apOf = (input) => { const v = input.value.trim().toUpperCase(); if (!v) return null; if (input.dataset.code && input.dataset.code === v) return apByIata(v); const exact = apByIata(v); if (exact) return exact; const m = apSearch(v); return m.length === 1 || (m.length && /^[A-Z]{3}$/.test(m[0][0]) && m[0][2] && m[0][2].toUpperCase() === v) ? m[0] : null; };
@@ -4071,7 +4142,7 @@ $('flLog').addEventListener('click', async (ev) => {
   if (b.dataset.a === 'go') { flEl('flCode').value = e.code; flEl('flDate').value = e.date; flOpen(e.code, e.date, e.o ? { o: e.o, d: e.d, src: LOG.shared ? 'shared' : 'saved' } : null, { t: e.t, keep: false }); }
 });
 // live links, shared plans and alerts live in their own file; if it does not load, sharing falls back to the plain link
-const shReady = import('/share.js').then((m) => m.default({ $, esc, store, LOG, JR, FV, SH: PLN, flOpen, flToggle, flUrl, entryResolve, logLoad, logRender, spacedCode, fmtSpan, shareFlight, offMin })).catch((e) => { console.warn('share', e); });
+const shReady = import('/share.js').then((m) => m.default({ $, esc, store, LOG, JR, FV, SH: PLN, threadColor, flOpen, flToggle, flUrl, entryResolve, logLoad, logRender, spacedCode, fmtSpan, shareFlight, offMin })).catch((e) => { console.warn('share', e); });
 // coming back with one of your flights in the air: the map opens on right now, where it is
 function autoLive() {
   if (DS || LIVE.on || JR.on || ['replay', 'at', 't', 'paused', 'og', 'cine', 'shot', 'd'].some((k) => Q.has(k)) || (Q.has('qa') && !Q.has('autolive'))) return;

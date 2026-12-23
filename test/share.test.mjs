@@ -30,10 +30,10 @@ const ROUTES = { UA1880: ['SFO', 'EWR'], DL5: ['SFO', 'ATL'], TP202: ['EWR', 'LI
 let shareN = 0;
 // one browser: a page with the flight panel, the page's own functions as the real page has them, and share.js loaded into it
 async function browser(path, saved = [], push = null) {
-  const dom = new JSDOM(`<!doctype html><body><div id="flight" class="panel"><div class="k">Your flight</div><form id="flForm"><input id="flCode"><input id="flDate"><button id="flGo"></button></form><div class="flUp"></div><div id="flNote"></div><div id="flOut"><div id="flStatus"></div><div id="flAct"><button id="flShare">share</button></div></div><ul id="flLog" hidden></ul></div></body>`, { url: 'https://grounded.inchipala.com' + path });
+  const dom = new JSDOM(`<!doctype html><body><div id="flight" class="panel"><div class="k">Your flight</div><form id="flForm"><input id="flCode"><input id="flDate"><button id="flGo"></button></form><div class="flUp"><button id="flGroup"></button></div><div id="flNote"></div><div id="flOut"><div id="flStatus"></div><div id="flAct"><button id="flShare">share</button></div></div><ul id="flLog" hidden></ul></div></body>`, { url: 'https://grounded.inchipala.com' + path });
   const w = dom.window, timers = [];
   for (const k of ['window', 'document', 'location', 'history', 'navigator', 'localStorage']) Object.defineProperty(globalThis, k, { value: w[k], configurable: true, writable: true });
-  globalThis.matchMedia = () => ({ matches: false }); globalThis.setInterval = (fn) => { timers.push(fn); return 0; };
+  globalThis.matchMedia = () => ({ matches: false }); globalThis.requestAnimationFrame = (f) => setTimeout(f, 0); globalThis.setInterval = (fn) => { timers.push(fn); return 0; };
   const copied = []; Object.defineProperty(w.navigator, 'clipboard', { value: { writeText: async (t) => { copied.push(t); } }, configurable: true });
   if (push) { w.PushManager = function () {}; w.Notification = push.N; globalThis.Notification = push.N; Object.defineProperty(w.navigator, 'serviceWorker', { value: push.sw, configurable: true }); } else delete globalThis.Notification;
   w.localStorage.setItem('grounded.flights', JSON.stringify(saved));
@@ -62,8 +62,8 @@ const server = async (k) => (await call(planApi, { url: '/api/plan?k=' + k })).j
 const A = await browser('/', [{ code: 'AA100', date: D2, o: 'EWR', d: 'ATL', t: 0 }]); await A.logLoad();
 assert.equal(A.st().on, false); assert.equal(A.$('shBox').hidden, true); assert.equal(A.$('plHead').hidden, true);
 await A.flOpen('UA1880', D1); assert.equal(A.LOG.list.length, 2); assert.equal(A.path(), `/f/UA1880/${D1}`);
-A.SH.sheet(); assert.equal(A.$('shBox').hidden, false); assert.match(A.st().sheet, /Create live link/); assert.match(A.st().sheet, /This flight.*All 2 flights/); assert.match(A.st().sheet, /private/i);
-A.$('shName').value = 'Newark run'; await A.click('#shBox [data-a="make"]', 250);
+A.SH.sheet(); assert.equal(A.$('shBox').hidden, false); assert.match(A.st().sheet, /Copy live link/); assert.match(A.st().sheet, /This flight.*All 2 flights/);
+await A.click('#shBox [data-a="make"]', 250); A.$('plTitle').value = 'Newark run'; A.$('plTitle').dispatchEvent(new A.w.Event('change', { bubbles: true })); await wait(400);
 let a = A.st(); assert.equal(a.on, true); assert.equal(a.role, 'o'); assert.deepEqual(a.links.sort(), ['edit', 'own', 'view']); assert.equal(a.title, 'Newark run');
 assert.deepEqual(a.fl, [{ code: 'UA1880', date: D1, o: 'SFO', d: 'EWR', t: 0 }]); assert.deepEqual(a.acc, { view: true, edit: false, pub: false });
 const rec = Object.values(JSON.parse(A.store.get('grounded.plans')))[0], OWN = rec.k, VIEW = rec.view; assert.equal(rec.role, 'o'); assert.notEqual(OWN, VIEW);
@@ -107,9 +107,9 @@ A.use(); await A.poll(); assert.equal(A.st().fl.length, 2); ok('viewer and owner
 
 // ---- late and held: the lines under the status
 await A.flOpen('UA1880', D1, { o: 'SFO', d: 'EWR' }, { keep: false }); Object.assign(A.JR, { t0: Date.now() - 50 * 60000, t1: Date.now() + 4 * 3600000, polled: Date.now() });
-A.timers.forEach((f) => f()); await wait(80); A.timers.forEach((f) => f()); assert.match(A.st().delay, /Not in the air yet: 50 m past its usual departure/); assert.match(A.st().delay, /Departures from SFO are running 31 to 45 minutes late/);
+A.timers.forEach((f) => f()); await wait(80); A.timers.forEach((f) => f()); assert.match(A.st().delay, /Departures from SFO are running 31 to 45 minutes late/);
 Object.assign(A.JR, { live: { lat: 1 }, seenAt: Date.now(), delay: 42 * 60000 }); A.timers.forEach((f) => f()); assert.match(A.st().delay, /Running late: about 42 m behind its usual time/); assert.ok(!/Departures from SFO/.test(A.st().delay), 'once it is flying, the departure delay no longer matters');
-Object.assign(A.JR, { delay: 3 * 60000 }); A.timers.forEach((f) => f()); assert.equal(A.st().delay, ''); ok('delays: late against its usual time, not seen yet, and FAA holds at its airports');
+Object.assign(A.JR, { delay: 3 * 60000 }); A.timers.forEach((f) => f()); assert.equal(A.st().delay, ''); ok('delays: late against its usual time, and FAA holds at its airports');
 
 // ---- alerts: a browser that cannot do them says so and switches nothing on
 assert.equal(A.st().push, false); await A.click('#flBell'); assert.match(A.$('flAlert').textContent, /cannot show alerts/); assert.deepEqual(A.st().alerts.fl, []); ok('alerts: no support, no pretending');
@@ -160,4 +160,10 @@ ok('all flights become one plan; a dead link says so and shows nothing');
   await E.flOpen('TP202', D2, null, { t: 0 }); await wait(900); assert.deepEqual(E.st().alerts.fl.map((q) => q.code).sort(), ['DL5', 'TP202', 'UA1880'], 'a flight added to the plan is watched too');
   await E.flOpen('DL5', D1, { o: 'SFO', d: 'ATL' }, { t: 1, keep: false }); await E.click('#flBell', 300); assert.match(E.$('flAlert').textContent, /Alerts are off/); assert.deepEqual(E.st().alerts.fl, []); assert.equal(E.$('flBell').textContent, 'alerts');
   ok('alerts: asked only on a tap, a no switches nothing on, a yes watches the flight (or the whole plan), off forgets them'); }
+// ---- a group trip: made empty, joined by the invite link, each person's flight under their own name
+{ const G = await browser('/', []); G.$('flGroup').click(); await wait(60); const set = (n, v) => { G.w.document.querySelector(`#grpBox [name=${n}]`).value = v; }; set('title', 'Lisbon in May'); set('who', 'Ana'); G.w.document.querySelector('#grpBox form').dispatchEvent(new G.w.Event('submit', { bubbles: true, cancelable: true })); await wait(400);
+  assert.equal(G.st().grp, true); assert.equal(G.st().me, 0); assert.deepEqual(G.st().names, ['Ana']); const own = Object.values(JSON.parse(G.store.get('grounded.plans')))[0].k, inv = (await server(own)).links.edit; assert.ok(inv);
+  const H = await browser('/t/' + inv); assert.equal(await H.SH.boot(), true); assert.equal(H.st().me, null); H.w.document.querySelector('#grpBox [name=who]').value = 'Sam'; H.w.document.querySelector('#grpBox form').dispatchEvent(new H.w.Event('submit', { bubbles: true, cancelable: true })); await wait(400);
+  assert.equal(H.st().me, 1); await H.flOpen('DL5', D1, null, { t: 1 }); await wait(500); const g = (await server(inv)).plan; assert.deepEqual(g.names, ['Ana', 'Sam']); assert.deepEqual(g.fl.map((q) => [q.code, q.t]), [['DL5', 1]]);
+  ok('group trip: started empty, joined by link, the flight sits under the person who added it'); }
 globalThis.setInterval = realInterval; S.close(); console.log('PASS share'); process.exit(0);
