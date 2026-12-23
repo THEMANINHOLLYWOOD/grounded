@@ -54,6 +54,8 @@ export const PLACES = [
 // their lines and companies are kept with the site (tools/cities.mjs), so that they open at once: the file for a place near one of them
 export const slug = (n) => n.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ø/g, 'o').toLowerCase().replace(/[^a-z0-9]+/g, '-');
 export const kept = (lat, lon, m = 5000) => { let b = null, d = m; for (const p of PLACES) { const e = apart(lat, lon, p[2], p[3]); if (e < d && KEPT.has(slug(p[0]))) { d = e; b = p; } } return b ? `/d/c1/${slug(b[0])}.json` : ''; };
+// several lots of planes (unpackPlanes in world.js) as one: seconds counted from the newest, and a flight heard twice shown once
+export function joinPlanes(L) { const t = Math.max(...L.map((o) => o.t)), seen = new Set(), K = []; for (const o of L) for (let i = 0; i < o.n; i++) { const c = o.cs[i]; if (c && seen.has(c)) continue; if (c) seen.add(c); K.push([o, i]); } const n = K.length, r = { t, n, A: new Float32Array(n * 4), H: new Float32Array(n), alt: new Uint16Array(n), cs: [] }; K.forEach(([o, i], k) => { r.A.set(o.A.subarray(i * 4, i * 4 + 4), k * 4); r.H[k] = o.H[i] + t - o.t; r.alt[k] = o.alt[i]; r.cs.push(o.cs[i]); }); return r; }
 // the squares of one degree (tools/rails.mjs) that a circle around a place touches
 export const squares = (lat, lon, r = 0.11) => { const o = new Set(), k = r / Math.max(0.2, Math.cos(lat * Math.PI / 180)); for (const a of [lat - r, lat + r]) for (const b of [lon - k, lon + k]) o.add(Math.floor(a) + '_' + Math.floor(((b + 540) % 360) - 180)); return [...o]; };
 let INDEX = null; const HAD = new Map(), once = (f) => { if (!HAD.has(f)) HAD.set(f, fetch(f).then((r) => (r.ok ? r.json() : null)).catch(() => null).then((j) => { if (!j) HAD.delete(f); return j; })); return HAD.get(f); };

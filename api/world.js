@@ -1,6 +1,7 @@
 // GET /api/world?k=KIND : the whole world, for the globe, the flat map and the city models. All open data, made small here and kept at
 // the CDN and in the store, so that a city is looked up once and not once per visitor.
-//   k=planes             every aircraft being received right now, anywhere (OpenSky Network) -> binary, see packPlanes()
+//   k=planes             every aircraft being received right now, anywhere (OpenSky Network) -> binary, see packPlanes(); when OpenSky
+//                      turns this server away, {parts: n}, and k=planes&p=0..n-1 gives the busiest skies from adsb.lol and adsb.fi
 //   k=lines&lat=&lon=    a city's metro, light rail, trams, commuter trains, funiculars, cable cars and ferries (OpenStreetMap)
 //   k=bus&lat=&lon=      the bus routes through the middle of it (OpenStreetMap)
 //   k=veh&lat=&lon=      where its buses, trams and trains are now, where the city publishes that (GTFS Realtime feeds in the Mobility Database)
@@ -37,10 +38,14 @@ export function packPlanes(time, states) {
 // OpenSky turns some cloud servers away. Then: circles of 250 nautical miles over the busiest skies, from the two open feeds, a request a second to each
 export const SKIES = [[51, 0], [50, 8], [41, 2], [42, 13], [47, 18], [56, 12], [39, 28], [53, -7], [25, 53], [22, 41], [28, 77], [19, 73], [13, 79], [14, 101], [2, 104], [-6, 107], [23, 113], [31, 121], [39, 117], [30, 104], [36, 128], [35, 138], [14, 121], [-34, 150], [-37, 174], [-26, 28], [30, 31], [-23, -46], [5, -74], [20, -99], [41, -74], [27, -81], [41, -88], [33, -97], [35, -118], [46, -122]];
 export const states = (ac, now) => ac.filter((a) => a.hex && a.lat != null && a.alt_baro !== 'ground').map((a) => [a.hex, a.flight || '', '', Math.round(now - (a.seen_pos || 0)), Math.round(now), a.lon, a.lat, (+a.alt_baro || +a.alt_geom || 0) * 0.3048, false, (a.gs || 0) * 0.514444, a.track || 0]);
-async function circles() { const H = ['https://api.adsb.lol/v2', 'https://opendata.adsb.fi/api/v3'], by = new Map(), now = Date.now() / 1000; let i = 0, ok = 0; const until = Date.now() + 32e3;
-  await Promise.all(H.map(async (h) => { let bad = 0; while (i < SKIES.length && bad < 3 && Date.now() < until) { const t = Date.now(), [la, lo] = SKIES[i++]; try { const j = await get(`${h}/lat/${la}/lon/${lo}/dist/250`, 'json', 8000); for (const s of states(j.ac || j.aircraft || [], Date.now() / 1000)) by.set(s[0], s); ok++; bad = 0; } catch { bad++; } await new Promise((r) => setTimeout(r, Math.max(0, 1100 - (Date.now() - t)))); } }));
-  if (ok < 10 || by.size < 500) throw new Error('no aircraft just now'); return packPlanes(Math.round(now), [...by.values()]).toString('base64'); }
-const planes = () => keep('g:w:planes2', 15 * 60e3, 3 * 3600e3, async () => { try { const j = await get('https://opensky-network.org/api/states/all', 'json', 12000); if (!j.states || j.states.length < 500) throw new Error('few'); return 'o' + packPlanes(j.time, j.states).toString('base64'); } catch { return 'c' + await circles(); } });
+// The page asks for them in PARTS small answers, spread around the globe, so the first planes show within a second or two and no visitor waits for all
+export const PARTS = 9;
+const part = (p) => keep(`g:w:sky:${p}`, 12 * 60e3, 45 * 60e3, async () => { const H = ['https://api.adsb.lol/v2', 'https://opendata.adsb.fi/api/v3'], by = new Map(), now = Date.now() / 1000, Q = SKIES.filter((_, i) => i % PARTS === p); let ok = 0;
+  const ask = async (h, [la, lo]) => { const j = await get(`${h}/lat/${la}/lon/${lo}/dist/250`, 'json', 7000); for (const s of states(j.ac || j.aircraft || [], Date.now() / 1000)) by.set(s[0], s); ok++; }, rest = (ms) => new Promise((r) => setTimeout(r, ms));
+  await Promise.all(H.map(async (h, i) => { for (const c of Q.filter((_, n) => n % 2 === i)) { await ask(h, c).catch(async () => { await rest(1100); await ask(H[1 - i], c).catch(() => {}); }); await rest(1100); } }));
+  if (!ok) throw new Error('no aircraft just now'); return packPlanes(Math.round(now), [...by.values()]).toString('base64'); });
+let shut = 0; // when OpenSky last turned this server away: it is not asked again for an hour
+const planes = async () => { if (Date.now() < shut) return ''; try { return await keep('g:w:planes', 15 * 60e3, 45 * 60e3, async () => { const j = await get('https://opensky-network.org/api/states/all', 'json', 6000); if (!j.states || j.states.length < 500) throw new Error('no aircraft just now'); return packPlanes(j.time, j.states).toString('base64'); }); } catch { shut = Date.now() + 3600e3; return ''; } };
 
 // ---- OpenStreetMap
 let calm = 0;
@@ -124,7 +129,9 @@ const find = async (q) => { const j = await get(`https://geocoding-api.open-mete
 export default async function handler(req, res) {
   const u = new URL(req.url, 'http://x').searchParams, k = u.get('k') || '', head = (c, type, cache) => { res.statusCode = c; res.setHeader('content-type', type); res.setHeader('cache-control', cache); }, bad = (m) => { head(400, 'application/json', 'no-store'); res.end(JSON.stringify({ error: m })); };
   try {
-    if (k === 'planes') { const q = await planes(), b = Buffer.from(q.slice(1), 'base64'); res.setHeader('x-planes', q[0] === 'o' ? 'opensky' : 'adsb'); head(200, 'application/octet-stream', 'public, max-age=60, s-maxage=300, stale-while-revalidate=900'); return res.end(b); }
+    if (k === 'planes') { const p = u.get('p'), air = (b) => { head(200, 'application/octet-stream', 'public, max-age=60, s-maxage=300, stale-while-revalidate=900'); return res.end(Buffer.from(b, 'base64')); };
+      if (p != null) { if (!/^\d$/.test(p) || +p >= PARTS) return bad('p is 0 to ' + (PARTS - 1)); return air(await part(+p)); }
+      const b = await planes(); if (b) return air(b); head(200, 'application/json', 'public, max-age=60, s-maxage=1800, stale-while-revalidate=3600'); return res.end(JSON.stringify({ parts: PARTS })); }
     if (k === 'find') { const q = (u.get('q') || '').trim().slice(0, 60); if (q.length < 2) return bad('q is too short'); const o = await find(q); head(200, 'application/json', 'public, max-age=3600, s-maxage=604800'); return res.end(JSON.stringify(o)); }
     const fn = { lines, bus, veh, spots }[k]; if (!fn) return bad('k must be planes, lines, bus, veh, spots or find');
     const lat = Math.round(parseFloat(u.get('lat')) * 100) / 100, lon = Math.round(parseFloat(u.get('lon')) * 100) / 100; if (!(Math.abs(lat) <= 80) || !(Math.abs(lon) <= 180)) return bad('lat and lon are needed');
