@@ -131,6 +131,7 @@
   #tlRead em { font-style: normal; color: var(--muted); margin-left: 5px; } #tlRead em.rec { color: var(--ink); } #tlRead.on { opacity: 1; } body.tlr #liveInfo { opacity: 0; } #liveInfo { transition: opacity .12s; } #tlRead b { color: var(--ink); font-weight: 600; margin-right: 5px; } #tlRead i { font-style: normal; color: var(--stop); margin-left: 5px; }
   #speed { font-variant-numeric: tabular-nums; }
   body.live #liveBtn, body:not(.live) #replayBtn { display: none; }
+  body.opening #addBtn, body.opening #bar, body.opening #who { opacity: 0; }
   body.live #toast { visibility: hidden; } body.live #play, body.live #speed, body.live #goBtn { display: none; } body.live.lhist #play, body.live.fv #play { display: grid; }
   #liveInfo { display: none; font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #liveInfo a { color: inherit; } #liveInfo b { color: var(--ink); font-weight: 600; }
   body.live #liveInfo, body.ev:not(.fv) #liveInfo { display: block; position: absolute; left: 0; right: 0; bottom: calc(100% + 4px); text-align: center; pointer-events: auto; }
@@ -2381,13 +2382,15 @@ $('goto').addEventListener('submit', (e) => {
 });
 const fmtET = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' });
 const fmtDay = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+let OPEN = null; // the way the page opens (opening.js)
 function updateLive(dt) {
   densStep(LIVE.list.length, dt); const now = lnow(), size = planeSize() * DENS.k, dk = Math.exp(-dt * 1.3), rs = REL;
   let n = 0; pn.fill(0); const mp = minPlane() * DENS.k / size; for (let c = 0; c < NCLS; c++) rs[c] = Math.max(mp, relSize(c, vz()));
-  for (let i = 0; i < LIVE.list.length && n < CAP; i++) {
+  const inK = OPEN && OPEN.on ? OPEN.k : 1; if (inK < 1) n = OPEN.fill((q, x, y, z, dx, dz, g) => { writePlane(q, 0, x, y, z, dx, dz, 0, size * rs[0] * g, planeColor(false, false, null)); for (let j = 0; j < K; j++) trailSeg(q, j, x, y, z, x, y, z, 0, 0, false); act.idx[q] = -1; act.pos[q * 3] = x; act.pos[q * 3 + 1] = y; act.pos[q * 3 + 2] = z; }, CAP); // the opening: the day's flights hand over to these
+  for (let i = 0; i < LIVE.list.length && n < CAP && inK > 0.01; i++) {
     const A = LIVE.list[i]; A.cx *= dk; A.cz *= dk;
     const p = liveAt(A, now); let x = p.x, y = p.y, z = p.z, dx = A.vx, dz = A.vz; const L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L;
-    let roll = 0, grow = 1; const fl = FL.size ? FL.get(A.hex) : null;
+    let roll = 0, grow = inK; const fl = FL.size ? FL.get(A.hex) : null;
     let ramp = 0; if (A.goneT) { if (A.out) { if (now - A.goneT > 40000) continue; } else { ramp = smooth(0, 1, (now - A.goneT) / LIVE_RAMP); if (ramp >= 1) continue; } } else if (A.enterT) { const q = (now - A.enterT) / LIVE_RAMP; if (q >= 1) A.enterT = 0; else ramp = 1 - smooth(0, 1, q); }
     if (fl) {
       x += fl.ox; z += fl.oz; y += fl.lift * 0.12; grow *= 1 + fl.lift * (heldSize(size * rs[A.cl]) - 1);
@@ -2930,7 +2933,7 @@ function flRide() {
   el.hidden = !h; if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; }
 }
 function updateHazards(dt, now) {
-  if (!D) return; if (SKY) SKY.step(dt, now);
+  if (!D) return; if (OPEN) { if (OPEN.hush && OPEN.on) { HZ.hide = OPEN.hid = true; } else if (OPEN.hid) { HZ.hide = OPEN.hid = false; } } if (SKY) SKY.step(dt, now);
   updateRadar(now, dt); updateWarn(); updateQuakes(now); updateFire(now); updateVolc();
   if (isOpen('layers') && now - hzCardAt > 0.5) { hzCardAt = now; renderLayers(); }
 }
@@ -3043,7 +3046,8 @@ function step(dt, nowS) {
   stepFV(dt); histStep(dt);
   if (T < time.prev - 60) capShown = -1; // came round the loop
   stepFly(dt); stepZoom(dt);
-  if (!cine && !XR.on) {
+  if (OPEN && OPEN.on) { if (FV.on || JR.on || XR.on || APT.on || !LIVE.on) OPEN.stop(); else OPEN.step(dt); }
+  if (!cine && !XR.on && !(OPEN && OPEN.cam)) {
     if (FV.on && FV.follow && !fly && jrPlane && jrPlane.visible) { const m = jrPlane.matrix.elements, d = _b.set(m[12], 0, m[14]).sub(controls.target).multiplyScalar(Math.min(1, dt * 3)); controls.target.add(d); camera.position.add(d); }
     if (follow && selFlight >= 0 && isActive(selFlight, T)) { const p = posAt(selFlight, T, _a), d = _b.set(p.x, 0, p.z).sub(controls.target).multiplyScalar(Math.min(1, dt * 4)); controls.target.add(d); camera.position.add(d); }
     controls.update();
@@ -4247,6 +4251,8 @@ function frame(now, xrFrame) {
   perf.upd += pf1 - pf0; perf.ren += performance.now() - pf1; perf.n++; perf.dt += dt;
 }
 
+// where to open: asked for now, so that it is here by the time the flights are
+const OPEN_AT = Q.has('og') || Q.has('shot') || cine || location.pathname !== '/' ? null : import('/opening.js').then((m) => m.whereabouts()).catch(() => null); 
 resize();
 renderer.setAnimationLoop(frame); // window frames normally, the headset's frames while immersive
 let DEPT = null, DEP = null, LIFT_T = 0, MIDNIGHT_ET = 0, QUIET = [0, 0], LOW = [0, 0];
@@ -4345,11 +4351,15 @@ load().then(() => {
       const v = runways.visible; runways.visible = true; const on = count(); runways.visible = false; const off = count(); runways.visible = v; renderer.render(scene, camera); return { on, off, diff: on - off }; } };
   if (EVT) { document.body.classList.add('ev'); const ev = EVT.ev; $('liveInfo').innerHTML = `<a href="#" data-hist="1"><b>${esc(ev.title)}</b></a> · ${esc(evDate(ev))} · modeled`;
     $('liveInfo').addEventListener('click', (e) => { if (e.target.closest('[data-hist]')) { e.preventDefault(); openPop('hist'); } }); }
-  $('fade').classList.add('gone');
+  const plainLive = !(DS || ['replay', 'at', 'event', 't', 'paused', 'og', 'shot', 'cine', 'd', 'solo', 'qa', 'map', 'apt', 'trip'].some((k) => Q.has(k))) && location.pathname === '/', opens = (plainLive || Q.has('opening')) && !NOGL && !calmMotion;
+  const uncover = () => $('fade').classList.add('gone'), tourSoon = (ms) => { if (tourOK && (!Q.has('qa') || Q.has('tour')) && !store.get('grounded.tour')) setTimeout(startTour, ms); }; // first visit; test pages only when they ask for it
+  if (opens) document.body.classList.add('opening'); // (nothing on screen but the map: opening.js takes this off again)
+  if (opens) Promise.all([import('/opening.js'), OPEN_AT]).then(([m, at]) => { if (JR.on || FV.on || !LIVE.on) { document.body.classList.remove('opening'); uncover(); return; } OPEN = m.default({ THREE, scene, camera, controls, HOME, placeLL, unplaceXY, box: D.box, LIVE, liveAt, coarse, esc, done: () => tourSoon(900) }); OPEN.aim(at); uncover(); loadSchedule().then((x) => { if (OPEN.on) OPEN.sky(x); }).catch(() => {}); }).catch((e) => { console.warn('opening', e); document.body.classList.remove('opening'); uncover(); tourSoon(1400); });
+  else uncover();
   connect();
   // the sky right now is what the page opens on; the recorded afternoon, a modeled day, the film and the share image ask for themselves
   if (Q.has('live') || !(DS || ['replay', 'at', 'event', 't', 'paused', 'og', 'shot', 'cine', 'd', 'solo', 'qa'].some((k) => Q.has(k)))) setLive(true); else setTimeout(livePrefetch, 2500);
-  if (tourOK && (!Q.has('qa') || Q.has('tour')) && !store.get('grounded.tour')) setTimeout(startTour, 1400); // first visit; test pages only when they ask for it
+  if (!opens) tourSoon(1400);
 }).catch((err) => { console.error(err); $('loadMsg').textContent = 'could not load the flight data'; });
 </script>
 </body>

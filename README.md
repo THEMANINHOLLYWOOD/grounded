@@ -18,6 +18,10 @@ november 13 2026. the faa stops every departure in america. this is a shared loo
 ## Rendering
 `render.js` lights and finishes every 3D view (map, films, window view, airports, cabin). An HDR environment is made at start-up and pre-filtered for reflections; solid things are physically based materials with normal and roughness maps; a sun casts shadows. Each frame then gets ambient occlusion, contact shadows, distance haze, temporal anti-aliasing, motion blur, a little bloom, a highlight roll-off and sharpening. It drops a level when frames take too long, and `?gfx=0` to `?gfx=3` fixes the level for testing. Virtual reality, link pictures and level 0 draw straight to the screen.
 
+## The opening
+
+The live map opens wide over the visitor's part of the country, plays the day so far in three seconds, and coasts down to where they are, leaning over it, as the live planes take over (`opening.js`). A touch, a key or the wheel hurries it along; with reduced motion, or on any address that asks for something particular, it does not play. The place is the city of the network address (`/api/where`: rounded to about 10 km, never stored, no permission asked), or else the time zone. The three seconds are the typical day's schedule, and are labelled as modeled.
+
 ## The paper Earth
 
 `earth.js` draws the planet for the year page (and any page that wants it) on the graphics chip: heights and sea depths cut into stacked paper sheets, raised coasts, borders, air around the rim, day and night. It uses the same lens as `globe.js`, so it turns, zooms and unrolls into the flat map with whatever is drawn on top, and into the picture and the video. Until it has loaded, and on browsers without WebGL 2, the plain land in `globe.js` is shown.
