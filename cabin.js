@@ -340,7 +340,7 @@ export async function openCabin(opts = {}) {
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(64, 1, .05, 140); scene.fog = new THREE.Fog(0xf4f3ef, 7, 52); cam.rotation.order = 'YXZ';
   // the cabin's own light: an HDR environment of soft walls and long ceiling strips, measured so that a surface facing up keeps its own colour
   const env = studio(THREE, renderer, 'cabin'), SUN = new THREE.Vector3(.35, 1, -.55), bal = balance(THREE, renderer, env, SUN, .16), sun = new THREE.DirectionalLight(0xffffff, bal.sun); bal.done(); sun.position.copy(SUN); scene.add(sun); scene.environment = env; scene.environmentIntensity = bal.env;
-  const cloth = seatCloth(THREE), plain = paper(THREE), fin = new Finish(THREE, renderer, { level: coarse ? 2 : 3 }); fin.haze = 0; fin.blur = 0;
+  const cloth = seatCloth(THREE), plain = paper(THREE), fin = new Finish(THREE, renderer, { level: coarse ? 2 : 3, share: (window.devicePixelRatio || 1) > 1 }); fin.haze = 0; fin.blur = 0;
   const finish = { dress: b => dress(THREE, b, 3, true), cloth: o => new THREE.MeshStandardMaterial({ roughness: .9, metalness: 0, normalMap: cloth[0], roughnessMap: cloth[1], normalScale: new THREE.Vector2(.5, .5), ...o }), panel: o => new THREE.MeshStandardMaterial({ roughness: .62, metalness: 0, normalMap: plain[0], normalScale: new THREE.Vector2(.15, .15), ...o }) };
   const paintIt = dt => fin.render(scene, cam, { focus: 3, sun: SUN, dt });
 

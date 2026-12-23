@@ -51,7 +51,7 @@ Heights above the ground are drawn some twenty times too large from afar, so tha
 
 ## Rendering
 
-`render.js` lights and finishes every 3D view. An HDR environment is made at start-up and pre-filtered for reflections; solid things are physically based materials with normal and roughness maps; a sun casts shadows. Each frame then gets ambient occlusion, contact shadows, distance haze, temporal anti-aliasing, motion blur, a little bloom, a highlight roll-off and sharpening. It drops a level when frames take too long, and `?gfx=0` to `?gfx=3` fixes the level for testing. Headsets, link pictures and level 0 draw straight to the screen.
+`render.js` lights and finishes every 3D view. An HDR environment is made at start-up and pre-filtered for reflections; solid things are physically based materials with normal and roughness maps; a sun casts shadows. Each frame then gets ambient occlusion, contact shadows, distance haze, temporal anti-aliasing, motion blur, a little bloom, a highlight roll-off and sharpening. When frames come late it draws the picture at fewer dots first (85 %, then 70 %, brought up to the canvas at the end), then without effects; a step that does not help is taken back, and after some good seconds at rest it goes one step up again (`test/pace.test.mjs`). Headsets, link pictures and level 0 draw straight to the screen.
 
 ## The opening
 

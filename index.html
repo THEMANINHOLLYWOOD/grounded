@@ -512,8 +512,8 @@ const renderer = (() => { try { return new THREE.WebGLRenderer({ antialias: true
   setTimeout(() => toast('This browser cannot draw the 3D map. Everything around it still works.'), 4000);
   return new Proxy(base, { get: (t, k) => (k in t ? t[k] : nop), set: (t, k, v) => { t[k] = v; return true; } }); } })();
 renderer.domElement.id = 'gl'; if (NOGL) document.body.classList.add('noland'); // (the land's relief and water are drawn in 3D)
-renderer.setClearColor(0xffffff, 1);
-renderer.setPixelRatio(Math.min(devicePixelRatio, coarse ? 1.75 : 2));
+renderer.setClearColor(0xffffff, 1); renderer.debug.checkShaderErrors = Q.has('glcheck'); // (each of those questions waits for the graphics card)
+const SHARP = Math.min(devicePixelRatio, coarse ? 1.75 : 2); renderer.setPixelRatio(SHARP); // dots of the screen to one of the page
 renderer.setSize(innerWidth, innerHeight);
 document.body.prepend(renderer.domElement);
 renderer.xr.enabled = true; // immersive sessions (Vision Pro, Quest) render the same scene; see the immersive section
@@ -561,8 +561,8 @@ const sun = new THREE.DirectionalLight(0xffffff, 1), SUN_AT = new THREE.Vector3(
 let ENV = null, BAL = null, FIN = null; const TEX = { paper: null, skin: null };
 if (!NOGL) { try {
   ENV = studio(THREE, renderer); BAL = balance(THREE, renderer, ENV, SUN_AT); scene.environment = ENV; scene.environmentIntensity = BAL.env; sun.intensity = BAL.sun; TEX.paper = paper(THREE); TEX.skin = skin(THREE);
-  FIN = new Finish(THREE, renderer, { level: Q.has('og') || Q.has('shot') || cine ? 0 : Q.has('gfx') ? +Q.get('gfx') : coarse ? 2 : 3 }); if (Q.has('gfx')) FIN.pace.locked = true; if (matchMedia('(prefers-reduced-motion: reduce)').matches) FIN.blur = 0;
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; sun.castShadow = FIN.level > 0; const c = sun.shadow; c.mapSize.setScalar(coarse ? 1024 : 2048); c.radius = coarse ? 2.2 : 3.2; c.bias = -0.0006; c.normalBias = 0.004; c.camera.near = 1; c.camera.far = 90;
+  FIN = new Finish(THREE, renderer, { level: Q.has('og') || Q.has('shot') || cine ? 0 : Q.has('gfx') ? +Q.get('gfx') : coarse ? 2 : 3, start: Q.has('gfx') ? 0 : SHARP > 1 ? 1 : 0, share: SHARP > 1 }); if (Q.has('gfx')) FIN.pace.locked = true; if (matchMedia('(prefers-reduced-motion: reduce)').matches) FIN.blur = 0;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; sun.castShadow = FIN.max > 0; const c = sun.shadow; c.mapSize.setScalar(coarse ? 1024 : 2048); c.radius = coarse ? 2.2 : 3.2; c.bias = -0.0006; c.normalBias = 0.004; c.camera.near = 1; c.camera.far = 90;
 } catch (e) { console.warn('light', e); } }
 if (!ENV) { scene.add(new THREE.HemisphereLight(0xffffff, 0xe7e3db, 2.6)); sun.intensity = 1.4; }
 // painted, moulded or cut from paper: the three finishes
@@ -585,14 +585,15 @@ function nameExtra(Z) {
 }
 const nameKeep = () => { const W = innerWidth, H = innerHeight, t = W < 560 ? 52 : 46; return [[0, H - 112, W, H], [0, 0, W < 560 ? 200 : 240, t], [W - 175, 0, W, t]]; };
 // the headset and the film see all of the world, without its streets, from wherever they are
-function wideFrame(dt, eye) { G.frame(camera, controls.target, dt, { flat: true, kept: true, eye }); G.moved = null; RELIEF.pr = eye ? renderer.getPixelRatio() : 1; RELIEF.frame(camera, dt, { on: TERR.k.terrain, wide: true }); moveFrame(dt); }
+const dotsNow = () => (FIN && !XR.on ? FIN.dots : renderer.getPixelRatio());
+function wideFrame(dt, eye) { G.frame(camera, controls.target, dt, { flat: true, kept: true, eye }); G.moved = null; RELIEF.pr = eye ? dotsNow() : 1; RELIEF.frame(camera, dt, { on: TERR.k.terrain, wide: true }); moveFrame(dt); }
 const wideNow = () => XR.on || cine || CINE.on || REC.on || !FIN;
 function draw(sc, cam, dt = 0) {
-  const own = sc === scene; if (!FIN || XR.on) { if (own && G) wideFrame(dt); if (sun.castShadow && XR.on) sun.castShadow = false; renderer.render(sc, cam); return; } sun.castShadow = FIN.level > 0 && own;
+  const own = sc === scene; if (!FIN || XR.on) { if (own && G) wideFrame(dt); if (sun.castShadow && XR.on) sun.castShadow = false; renderer.render(sc, cam); return; } sun.castShadow = FIN.max > 0 && own; // (whatever its pace: without shadows every shader is another one)
   if (cam.isPerspectiveCamera) { if (own) wideFrame(dt, cam); const f = Math.max(0.02, cam.position.distanceTo(_ca)); aimSun(_ca, clamp(f * 3, 0.4, 22), 0.85); FIN.render(sc, cam, { focus: f, film: true, sun: SUN_AT, dt, tick: !REC.on }); return; }
-  const z = camera.zoom, h = (camera.top - camera.bottom) / 2 / z, O = G.org; if (own) { G.frame(camera, controls.target, dt, { kept: true }); RELIEF.pr = renderer.getPixelRatio(); RELIEF.frame(camera, dt, { on: TERR.k.terrain }); moveFrame(dt); if (G.moved) { FIN.shift(G.moved[0], 0, G.moved[1]); G.moved = null; } }
+  const z = camera.zoom, h = (camera.top - camera.bottom) / 2 / z, O = G.org; if (own) { G.frame(camera, controls.target, dt, { kept: true }); RELIEF.pr = dotsNow(); RELIEF.frame(camera, dt, { on: TERR.k.terrain }); moveFrame(dt); if (G.moved) { FIN.shift(G.moved[0], 0, G.moved[1]); G.moved = null; } }
   aimSun(controls.target, Math.min(110, h * Math.max(1, innerWidth / innerHeight) * 1.25 + 0.5 / z), 0.2 + 0.6 * smooth(1.2, 7, z), z);
-  if (own) { scene.position.set(-O.x, 0, -O.z); camera.position.sub(O); camera.updateMatrixWorld(); } FIN.render(sc, cam, { focus: HOME.dist / z, sun: SUN_AT, dt }); if (own) { camera.position.add(O); scene.position.set(0, 0, 0); camera.updateMatrixWorld(); scene.updateMatrixWorld(true); }
+  if (own) { scene.position.set(-O.x, 0, -O.z); camera.position.sub(O); camera.updateMatrixWorld(); } FIN.render(sc, cam, { focus: HOME.dist / z, sun: SUN_AT, dt, tick: !REC.on }); if (own) { camera.position.add(O); scene.position.set(0, 0, 0); camera.updateMatrixWorld(); scene.updateMatrixWorld(true); }
 }
 
 // ---------- the world: one lean slab of land, floating on white; close up, its streets, water and buildings (ground.js, tiles.js) ----------
@@ -951,7 +952,7 @@ function updateSteal(T, dt, nowS) {
   // exhaust
   for (const [, f] of FL) if (f.mood > 0.45 && f.wx != null && !REDUCE) { let n = Math.floor(dt * 14 * f.mood + Math.random()); while (n-- > 0) { const i = exNext, sz = f.size || 0.1, ca = Math.cos(f.ang || 0), sa = Math.sin(f.ang || 0); exNext = (i + 1) % EX_N;
     exPos[i * 3] = f.wx - ca * sz * 1.4; exPos[i * 3 + 1] = f.wy; exPos[i * 3 + 2] = f.wz - sa * sz * 1.4; exV[i * 3] = -ca * sz * 1.2 + (Math.random() - 0.5) * sz; exV[i * 3 + 1] = sz * 0.6; exV[i * 3 + 2] = -sa * sz * 1.2 + (Math.random() - 0.5) * sz; exBorn[i] = nowS; exLife[i] = 0.9 + Math.random() * 0.7; } }
-  let live = 0; const pr = renderer.getPixelRatio();
+  let live = 0; const pr = dotsNow();
   for (let i = 0; i < EX_N; i++) { const age = nowS - exBorn[i]; if (age < 0 || age > exLife[i]) { exA[i] = 0; continue; } const f = age / exLife[i];
     exPos[i * 3] += exV[i * 3] * dt; exPos[i * 3 + 1] += exV[i * 3 + 1] * dt; exPos[i * 3 + 2] += exV[i * 3 + 2] * dt; exA[i] = 0.32 * (1 - f) * (1 - f); exS[i] = (5 + 13 * f); live++; }
   exhaust.material.uniforms.pr.value = pr; exhaust.visible = live > 0; exhaust.userData.live = live;
@@ -2916,7 +2917,7 @@ function skyFocus() { // the plane being followed, which the nearest satellites 
   if (selLive && LIVE.on) { const a = LIVE.byHex.get(selLive); if (a) { skyF.copy(liveAt(a, lnow())); skyF.x = nearX(skyF.x); skyF.y = hy(skyF.y); return skyF; } }
   if (JR.on && JR.live && JR.pts) { const p = jrAt(jrNow()); if (p) return skyF.set(nearX(p.x), hy(p.y), p.z); } return null;
 }
-if (!cine && !Q.has('og') && !Q.has('shot')) import('/sky.js').then((m) => { SKYM = m; SKY = m.default({ THREE, scene, camera, HZ, placeLL, vz, coarse, isLive: () => LIVE.on && LIVE.at == null, renderLayers, focus: skyFocus, KMU: 230, pr: () => renderer.getPixelRatio(), near: nearX, seen, view: () => G }); window.__sky = SKY; renderLayers(); warmSoon(); }).catch(() => {});
+if (!cine && !Q.has('og') && !Q.has('shot')) import('/sky.js').then((m) => { SKYM = m; SKY = m.default({ THREE, scene, camera, HZ, placeLL, vz, coarse, isLive: () => LIVE.on && LIVE.at == null, renderLayers, focus: skyFocus, KMU: 230, pr: dotsNow, near: nearX, seen, view: () => G }); window.__sky = SKY; renderLayers(); warmSoon(); }).catch(() => {});
 // the ride on this flight and whether the northern lights may show from it: forecasts and pilots' reports, never a promise
 let rideKey = '';
 function flRide() {
@@ -4279,7 +4280,7 @@ async function aptEnter(code) {
   const q = await Promise.race([got, new Promise((r) => setTimeout(r, 700, 'late'))]); APT.busy = false; if (!APT.on || APT.id !== code) return; if (q === 'late') flyTo(x, -y, zoomFor(13.4), false, true);
   const [m, L] = (q === 'late' ? await got : q) || []; if (!APT.on || APT.id !== code) return;
   if (!m || !L || !Array.isArray(L.rw)) { toast('That airport could not be loaded just now'); aptLeave(); return; }
-  try { APT.M = m.openAirport({ THREE, parent: scene, camera, near: nearX, placeLL, up: (ft) => hy(0.02 + clamp(ft, 0, 45000) / 40000), heroGeometry, paint: ENV ? () => gloss({ color: 0xffffff }) : null, casts, dpr: () => renderer.getPixelRatio(), L, coarse, accent: JR.on ? threadColor(JR.t) : '#ff6b4a', mark: aptMark(), codeOf: csSay,
+  try { APT.M = m.openAirport({ THREE, parent: scene, camera, near: nearX, placeLL, up: (ft) => hy(0.02 + clamp(ft, 0, 45000) / 40000), heroGeometry, paint: ENV ? () => gloss({ color: 0xffffff }) : null, casts, dpr: dotsNow, L, coarse, accent: JR.on ? threadColor(JR.t) : '#ff6b4a', mark: aptMark(), codeOf: csSay,
     lenOf: (t) => { const k = cabType(t), ty = k && CAB ? CAB.types[k] : null; return ty && ty.length_m ? ty.length_m : 0; }, say: aptSay }); }
   catch (e) { console.warn('airport', e); toast('That airport could not be drawn on this device'); aptLeave(); return; }
   APT.L = L; APT.x = APT.M.x; APT.z = APT.M.z; joins(APT.M.meshes); if (q !== 'late') flyTo(...aptAim(), false, true);
@@ -4371,7 +4372,7 @@ function story() {
   ];
 }
 load().then(async () => {
-  buildPlanes(); buildAirports(); if (FIN) { sun.castShadow = FIN.level > 0; await Promise.race([FIN.warm(scene, camera, null, false).catch(() => {}), new Promise((r) => setTimeout(r, 2500))]); }
+  buildPlanes(); buildAirports(); if (FIN) { sun.castShadow = FIN.max > 0; await Promise.race([FIN.warm(scene, camera, null, false).catch(() => {}), new Promise((r) => setTimeout(r, 2500))]); }
   if (Q.has('t')) { let [h, m] = Q.get('t').split(':').map(Number); if (h < 13) h += 24; putTime(D.t0 + clamp(evening(h, m || 0), 0, TMAX - 1)); time.prev = time.T; }
   const OUT = (u, t) => `<a href="${u}" target="_blank" rel="noopener">${t}</a>`;
   $('about').innerHTML = `<button class="x" id="aboutX" aria-label="Close">${X_SVG}</button><p><b>What this is.</b> The whole world on one flat map, moving: planes, ships, trains and buses where they are right now, and streets with their traffic when you come close. Put in your flight to follow it and share it. Drag the timeline to go back through the day; the map stays where it is. Under history are real ground stops and outages, and the stop of November 13, 2026, recorded minute by minute.</p>
@@ -4393,7 +4394,7 @@ load().then(async () => {
   if (SOLO) own(!Q.has('paused'), EVT ? 120 : 300); else if (isDay()) own(!Q.has('paused'), 60);
   syncButtons(); if (shared()) time.T = clockT(); time.prev = time.T;
   for (let i = 0; i < apList.length; i++) cH[i] = traffic(apList[i], time.T) / TRMAX; // start lit at the right height
-  ready = true; if (!NOGL && !cine && !Q.has('og') && !Q.has('shot')) for (const f of ['fleet', 'ships', 'models', 'places']) { const l = document.createElement('link'); l.rel = 'modulepreload'; l.href = `/${f}.js`; document.head.append(l); } if (FIN) setTimeout(() => G.warm((g) => FIN.warm(g, camera, scene)).catch(() => {}), 2600); drawTimeline(0); if (Q.has('apt')) setTimeout(() => aptEnter(Q.get('apt')), 600);
+  ready = true; if (!NOGL && !cine && !Q.has('og') && !Q.has('shot')) for (const f of ['fleet', 'ships', 'models', 'places']) { const l = document.createElement('link'); l.rel = 'modulepreload'; l.href = `/${f}.js`; document.head.append(l); } if (FIN) { const streets = () => ((OPEN && OPEN.on) || document.body.classList.contains('opening') ? setTimeout(streets, 700) : G.warm((g) => FIN.warm(g, camera, scene)).catch(() => {})); setTimeout(streets, 2600); } /* (the street's shaders are made once the page has opened, not while it flies in) */ drawTimeline(0); if (Q.has('apt')) setTimeout(() => aptEnter(Q.get('apt')), 600);
   { const link = /^\/f\//.test(location.pathname), plan = /^\/t\/[\w-]{16,40}$/.test(location.pathname), trip = link && Q.has('trip');
     autoPov = !NOGL && (link || plan) && !trip && !calmMotion && !['og', 'shot', 'cine', 'paused', 'at', 't', 'replay', 'qa', 'map'].some((k) => Q.has(k));
     if (plan) shReady.then(() => (PLN.boot ? PLN.boot() : false)).catch(() => false).then((ok) => { if (!ok && !LOG.list.length) logLoad().catch(() => {}); }); // a live link: the plan it names, not the flights kept here
@@ -4434,11 +4435,11 @@ load().then(async () => {
     lineup: (x, z, k = 1) => { LINEUP = x == null ? null : [x, z, k]; },
     classes: () => { const c = new Array(NCLS).fill(0); for (let i = 0; i < NCLS; i++) c[i] = PM[i].count; return { counts: c, names: CLASS_NAME, rel: Array.from(REL, (v) => +v.toFixed(2)) }; }, typeClass, FCL: () => FCL,
     get D() { return D; }, time, net, seek, setPlaying, setClock, clockT, selectFlight, selectAirport, flyTo, wide, camera, controls, act, scene, renderer, FL, fling, story: () => ({ STOP_T, LIFT_T, QUIET, LOW }), groundAt, pick, LIVE, setLive, openPop, closePop, me: () => ME, myColor: () => shownColor(), PALETTE,
-    streakCount: () => streaks.geometry.drawRange.count };
+    streakCount: () => streaks.geometry.drawRange.count, pace: () => FIN && { step: FIN.pace.i, share: FIN.k, level: FIN.level } };
   const plainLive = !(['replay', 'at', 'event', 't', 'paused', 'og', 'shot', 'cine', 'd', 'solo', 'qa', 'map', 'apt', 'trip'].some((k) => Q.has(k))) && location.pathname === '/' && !SEE, opens = (plainLive || Q.has('opening')) && !NOGL && !calmMotion;
   const uncover = () => $('fade').classList.add('gone'), tourSoon = (ms) => { if (tourOK && (!Q.has('qa') || Q.has('tour')) && !store.get('grounded.tour')) setTimeout(startTour, ms); }; // first visit; test pages only when they ask for it
   if (opens) document.body.classList.add('opening'); // (nothing on screen but the map: opening.js takes this off again)
-  if (opens) Promise.all([import('/opening.js'), OPEN_AT]).then(([m, at]) => { if (JR.on || FV.on || !LIVE.on) { document.body.classList.remove('opening'); uncover(); return; } OPEN = m.default({ THREE, scene, camera, controls, HOME, LIVE, coarse, esc, tall: TALL, done: () => tourSoon(900) }); OPEN.aim(at); uncover(); loadSchedule().catch(() => {}); OPEN.sky((o) => off('lines', null, o)).catch(() => {}); /* (the day first, then its flights as lines: both in the background, in that order) */ }).catch((e) => { console.warn('opening', e); document.body.classList.remove('opening'); uncover(); tourSoon(1400); });
+  if (opens) Promise.all([import('/opening.js'), OPEN_AT]).then(([m, at]) => { if (JR.on || FV.on || !LIVE.on) { document.body.classList.remove('opening'); uncover(); return; } OPEN = m.default({ THREE, scene, camera, controls, HOME, LIVE, coarse, esc, tall: TALL, warm: (g) => { if (FIN) FIN.warm(g, camera, scene).catch(() => {}); }, done: () => tourSoon(900) }); OPEN.aim(at); uncover(); loadSchedule().catch(() => {}); OPEN.sky((o) => off('lines', null, o)).catch(() => {}); /* (the day first, then its flights as lines: both in the background, in that order) */ }).catch((e) => { console.warn('opening', e); document.body.classList.remove('opening'); uncover(); tourSoon(1400); });
   else uncover();
   if (SEE && !NOGL && location.pathname === '/') { // a link to a place: from above it, down to it
     const [x, y] = placeLL(SEE.lat, SEE.lon); controls.target.set(x, 0, -y); camera.zoom = clamp(zoomFor(Math.max(1.8, SEE.Z - 3.4)), controls.minZoom, controls.maxZoom); camera.position.copy(controls.target).add(homeOffset()); camera.updateProjectionMatrix(); fitCam(); if (REDUCE) { camera.zoom = zoomFor(SEE.Z); fitCam(); } else flyTo(x, -y, zoomFor(SEE.Z));

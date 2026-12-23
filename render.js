@@ -57,10 +57,11 @@ const VS = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(positio
 const LIN = 'vec3 toLin(vec3 c) { return mix(pow(max(c, 0.0) * 0.9478672986 + 0.0521327014, vec3(2.4)), max(c, 0.0) * 0.0773993808, vec3(lessThanEqual(c, vec3(0.04045)))); }\n', ENC = 'vec3 toSrgb(vec3 c) { return mix(pow(max(c, 0.0), vec3(0.41666)) * 1.055 - 0.055, max(c, 0.0) * 12.92, vec3(lessThanEqual(c, vec3(0.0031308)))); }\n';
 const VIEWPOS = 'uniform sampler2D tD; uniform mat4 uIP; vec3 viewAt(vec2 u) { vec2 z = vec2(textureSize(tD, 0)); u = (floor(u * z) + 0.5) / z; vec4 p = uIP * vec4(vec3(u, texture2D(tD, u).r) * 2.0 - 1.0, 1.0); return p.xyz / p.w; }\n';
 export class Finish {
-  constructor(THREE, renderer, { level = 3, still = false } = {}) {
+  constructor(THREE, renderer, { level = 3, still = false, share = false, start = 0 } = {}) {
     this.T = THREE; this.r = renderer; const gl = renderer.getContext && renderer.getContext(), ok = gl && gl.getExtension && (gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'));
-    this.max = ok ? level : 0; this.level = this.max; this.still = still; this.w = this.h = 0; this.i = 0; this.fresh = true; this.movers = []; this.lastCam = null; this.lastScene = null; this.pace = { sum: 0, n: 0, skip: 90, was: 0, locked: false }; this.haze = 1; this.blur = still ? 0 : 1;
-    this.VP = new THREE.Matrix4(); this.prevVP = new THREE.Matrix4(); this.inv = new THREE.Matrix4(); this.keep = new THREE.Matrix4(); this.view = new THREE.Vector4(); this.size = new THREE.Vector2(); this.sunV = new THREE.Vector3(); this.clear = new THREE.Color();
+    this.max = ok ? level : 0; this.level = this.max; this.still = still; this.w = this.h = 0; this.i = 0; this.fresh = true; this.movers = []; this.lastCam = null; this.lastScene = null; this.pace = { t: [], i: 0, skip: 24, from: -1, was: 0, good: 0, up: 0, no: 0, locked: false }; this.calm = 0; this.k = 1; this.haze = 1;
+    this.steps = share && this.max ? [[this.max, 1], [this.max, 0.85], [this.max, 0.7], [0, 0.7]] : Array.from({ length: this.max + 1 }, (_, i) => [this.max - i, 1]); if (start) this.go(Math.min(start, this.steps.length - 1)); this.blur = still ? 0 : 1;
+    this.VP = new THREE.Matrix4(); this.lastVP = new THREE.Matrix4(); this.prevVP = new THREE.Matrix4(); this.inv = new THREE.Matrix4(); this.keep = new THREE.Matrix4(); this.view = new THREE.Vector4(); this.size = new THREE.Vector2(); this.sunV = new THREE.Vector3(); this.clear = new THREE.Color();
     if (!ok) return; const V2 = () => ({ value: new THREE.Vector2() }), M4 = () => ({ value: new THREE.Matrix4() }), mat = (uniforms, fragmentShader, extra = {}) => new THREE.ShaderMaterial({ uniforms, vertexShader: VS, fragmentShader, depthTest: false, depthWrite: false, ...extra });
     this.fsCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); this.fsScene = new THREE.Scene(); const tri = new THREE.BufferGeometry(); tri.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3)); tri.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 2, 0, 0, 2], 2)); this.quad = new THREE.Mesh(tri); this.quad.frustumCulled = false; this.fsScene.add(this.quad);
     // how much of the sky each point sees (r), and whether something close stands between it and the sun (g)
@@ -88,6 +89,7 @@ export class Finish {
         if (uFresh > 0.5 || h.x < 0.0 || h.y < 0.0 || h.x > 1.0 || h.y > 1.0) { gl_FragColor = vec4(c, 1.0); return; }
         vec3 m = vec3(0.0), s = vec3(0.0); for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec3 q = yc(texture2D(tC, vUv + vec2(x, y) * uPx).rgb); m += q; s += q * q; } m /= 9.0; s = sqrt(max(s / 9.0 - m * m, 0.0)) * 1.15 + 0.002;
         vec3 o = yc(hist(h)); vec3 k = (o - m) / s; float a = max(max(abs(k.x), abs(k.y)), abs(k.z)); if (a > 1.0) o = m + (o - m) / a; float px = length(v / uPx); gl_FragColor = vec4(mix(rgb(o), c, clamp(0.09 + px * 0.02 + (a > 1.0 ? 0.05 : 0.0), 0.09, 0.4)), 1.0); }`);
+    this.mCopy = mat({ tC: { value: null } }, 'uniform sampler2D tC; varying vec2 vUv; void main() { gl_FragColor = vec4(texture2D(tC, vUv).rgb, 1.0); }');
     // bloom: only coloured light and true highlights shine; white paper does not
     this.mPick = mat({ tC: { value: null }, uPx: V2() }, `uniform sampler2D tC; uniform vec2 uPx; varying vec2 vUv; vec3 g(vec2 o) { vec3 c = min(texture2D(tC, vUv + o * uPx).rgb, 8.0); float m = max(c.r, max(c.g, c.b)), n = min(c.r, min(c.g, c.b)), s = (m - n) / max(m, 1e-4); vec3 r = c * smoothstep(0.55, 0.95, s) * smoothstep(0.35, 0.95, m) + max(c - 1.0, 0.0); return r / (1.0 + max(r.r, max(r.g, r.b))); } void main() { gl_FragColor = vec4((g(vec2(-1.0)) + g(vec2(1.0, -1.0)) + g(vec2(-1.0, 1.0)) + g(vec2(1.0))) * 0.25, 1.0); }`);
     this.mDown = mat({ tC: { value: null }, uPx: V2() }, 'uniform sampler2D tC; uniform vec2 uPx; varying vec2 vUv; void main() { vec3 c = texture2D(tC, vUv).rgb * 4.0; for (int i = 0; i < 4; i++) c += texture2D(tC, vUv + vec2(i < 2 ? -1.0 : 1.0, (i == 0 || i == 2) ? -1.0 : 1.0) * uPx).rgb; gl_FragColor = vec4(c / 8.0, 1.0); }');
@@ -114,17 +116,27 @@ export class Finish {
   }
   free() { if (!this.rS) return; this.rS.depthTexture.dispose(); for (const t of [this.rS, this.rA, this.rC, this.rV, ...this.rH, ...this.rB]) t.dispose(); this.rS = null; this.w = this.h = 0; }
   pass(mat, target, keep = false) { this.quad.material = mat; this.r.setRenderTarget(target); const a = this.r.autoClear; this.r.autoClear = false; this.r.render(this.fsScene, this.fsCam); this.r.autoClear = a; void keep; }
-  // ---- keep the pace: when frames take too long, a level down; if that did not help, the picture was not what was slow, so back up
-  tick(dt) { const p = this.pace; if (p.locked || !(dt > 0) || dt > 0.25) return; if (p.skip > 0) { p.skip--; return; } p.sum += dt; p.n++; if (p.n < 50) return; const avg = p.sum / p.n; p.sum = p.n = 0;
-    if (p.was) { if (avg > p.was * 0.9) { this.level = Math.min(this.max, this.level + 1); p.locked = true; } p.was = 0; p.skip = 20; return; } if (avg > 0.0235 && this.level > 0) { p.was = avg; this.level--; p.skip = 25; this.fresh = true; } }
+  // ---- keep the pace: when pictures come too slowly, lighter ones, a step at a time (`steps`: how much is done to them, and at what share of the
+  // screen's resolution, which costs the most). A step that did not help is taken back: the picture was not what was slow. After some good seconds
+  // at rest, one step up again. The canvas keeps its size (a new one makes the page wait for the graphics card): the picture is drawn smaller and
+  // brought up to it at the end. `share`: the screen has dots to spare
+  go(i) { const p = this.pace, [level, k] = this.steps[i]; p.i = i; p.t.length = p.good = 0; p.skip = 12; this.k = k; this.level = level; this.fresh = true; }
+  get dots() { return this.r.getPixelRatio() * this.k; } // how many of the picture's own dots make one of the page's
+  tick(dt) {
+    const p = this.pace; if (p.locked || !(dt > 0) || dt > 0.25) return; if (p.skip > 0) { p.skip--; return; } if (p.t.push(dt) < 30) return;
+    const avg = p.t.sort((a, b) => a - b).slice(0, 26).reduce((a, b) => a + b, 0) / 26, slow = avg > 0.0195, from = p.from; p.t.length = 0; p.from = -1; // (without the four longest: in those, something was being made ready)
+    if (from >= 0 && slow && (from > p.i || avg > p.was * 0.92)) { if (from > p.i) p.up++; else if (++p.no > 1) p.locked = true; this.go(from); p.skip = 240; return; }
+    if (slow) { p.good = 0; if (p.i < this.steps.length - 1) { p.from = p.i; p.was = avg; this.go(Math.min(this.steps.length - 1, p.i + (avg > 0.028 ? 2 : 1))); } return; }
+    p.good = avg < 0.0176 ? p.good + 1 : 0; if (p.i > 0 && p.up < 2 && p.good >= 12 << (2 * p.up) && this.calm > 30) { p.from = p.i; p.was = avg; this.go(p.i - 1); }
+  }
   // shaders made before they are needed, side by side where the browser can: the passes' own (once), and those of all there is in `what`, seen
   // yet or not, as `scene` will have them drawn. Resolves when they are there; without this, each thing would hold the picture up as it first appears
   async warm(what, cam, scene = null, gently = true) {
     const r = this.r, T = this.T, was = r.getRenderTarget(), all = [], make = (a, c, to, s = null) => { r.setRenderTarget(to); all.push(this.settled(r.compile(a, c, s))); };
     try {
       if (this.max) {
-        r.getDrawingBufferSize(this.size); if (!this.rS) this.alloc(this.size.x, this.size.y); const tri = this.quad.geometry;
-        if (!this.warmed) { this.warmed = true; const g = new T.Scene(), o = new T.Scene(); for (const m of [this.mAO, this.mMix, this.mVel, this.mTaa, this.mPick, this.mDown, this.mUp]) g.add(new T.Mesh(tri, m)); o.add(new T.Mesh(tri, this.mOut)); make(g, this.fsCam, this.rC); make(o, this.fsCam, null); }
+        r.getDrawingBufferSize(this.size); if (!this.rS) this.alloc(Math.round(this.size.x * this.k), Math.round(this.size.y * this.k)); const tri = this.quad.geometry;
+        if (!this.warmed) { this.warmed = true; const g = new T.Scene(), o = new T.Scene(); for (const m of [this.mAO, this.mMix, this.mVel, this.mTaa, this.mPick, this.mDown, this.mUp]) g.add(new T.Mesh(tri, m)); o.add(new T.Mesh(tri, this.mOut)); o.add(new T.Mesh(tri, this.mCopy)); make(g, this.fsCam, this.rC); make(o, this.fsCam, null); }
         const v = new T.Scene(); for (const m of this.movers) if (!m.made) { m.made = true; v.add(m.v); } if (v.children.length) make(v, cam, this.rV);
       }
       if (what) make(what, cam, this.max ? this.rS : null, scene);
@@ -132,15 +144,17 @@ export class Finish {
     for (const p of [...r.info.programs]) { if (p.asked || !p.program) continue; p.asked = true; const t = performance.now(); p.getUniforms(); p.getAttributes(); if (gently && performance.now() - t > 1.5) await breath(); } // (the first question to a new shader waits for the graphics card: asked here, one at a time)
   }
   // until these materials' shaders are ready. (three's own compileAsync never comes back when one of them is thrown away in the meantime)
-  settled(mats) { const r = this.r, t0 = performance.now(); return new Promise((done) => { const look = () => { for (const m of mats) { const p = r.properties.get(m).currentProgram; if (!p || p.isReady()) mats.delete(m); } if (mats.size && performance.now() - t0 < 10000) setTimeout(look, 10); else done(); }; if (r.extensions.has('KHR_parallel_shader_compile')) look(); else setTimeout(look, 10); }); }
+  // Each question waits its turn behind the frames that are being drawn, so only as many are asked at a time as fit in 3 ms, and it stops at the first "not yet"
+  settled(mats) { const r = this.r, t0 = performance.now(), list = [...mats]; return new Promise((done) => { const look = () => { const t = performance.now(); let wait = 24; while (list.length) { const p = r.properties.get(list[0]).currentProgram; if (p && !p.isReady()) break; list.shift(); if (performance.now() - t > 3) { wait = 0; break; } } if (list.length && t - t0 < 10000) setTimeout(look, wait); else done(); }; if (r.extensions.has('KHR_parallel_shader_compile')) look(); else setTimeout(look, 10); }); }
   // the point that places are counted from has moved by this much: so has where everything was a frame ago
   shift(x, y, z) { this.prevVP.multiply(this.keep.makeTranslation(x, y, z)); }
   // ---- one frame. `focus` is how far the thing being looked at is; `film` gives the film camera's contrast
   render(scene, cam, { focus = 0, film = false, sun = null, dt = 0, tick = true } = {}) {
-    const r = this.r, L = this.level; if (tick) this.tick(dt); if (!L) { this.free(); r.setRenderTarget(null); r.render(scene, cam); return; }
-    r.getDrawingBufferSize(this.size); const w = this.size.x, h = this.size.y; if (w !== this.w || h !== this.h || !this.rS) this.alloc(w, h);
+    const r = this.r, L = this.level; cam.updateMatrixWorld(); this.VP.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); this.calm = this.VP.equals(this.lastVP) ? this.calm + 1 : 0; this.lastVP.copy(this.VP); if (tick) this.tick(dt); if (!L && this.k === 1) { this.free(); r.setRenderTarget(null); r.render(scene, cam); return; }
+    r.getDrawingBufferSize(this.size); const w = Math.round(this.size.x * this.k), h = Math.round(this.size.y * this.k); if (w !== this.w || h !== this.h || !this.rS) this.alloc(w, h);
+    if (!L) { r.setRenderTarget(this.rS); r.clear(); r.render(scene, cam); this.mCopy.uniforms.tC.value = this.rS.texture; this.pass(this.mCopy, null); this.fresh = true; return; }
     if (scene !== this.lastScene || cam !== this.lastCam) { this.fresh = true; this.lastScene = scene; this.lastCam = cam; }
-    cam.updateMatrixWorld(); this.VP.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); if (this.fresh) this.prevVP.copy(this.VP); const persp = !!cam.isPerspectiveCamera, temporal = L >= 2, moving = L >= 3, e = cam.projectionMatrix.elements; this.keep.copy(cam.projectionMatrix); this.i++;
+    if (this.fresh) this.prevVP.copy(this.VP); const persp = !!cam.isPerspectiveCamera, temporal = L >= 2, moving = L >= 3, e = cam.projectionMatrix.elements; this.keep.copy(cam.projectionMatrix); this.i++;
     if (temporal) { const k = this.i % 8 + 1, hal = (i, b) => { let f = 1, q = 0; while (i > 0) { f /= b; q += f * (i % b); i = Math.floor(i / b); } return q - 0.5; }, jx = hal(k, 2) * 2 / w, jy = hal(k, 3) * 2 / h; if (persp) { e[8] -= jx; e[9] -= jy; } else { e[12] += jx; e[13] += jy; } }
     this.inv.copy(cam.projectionMatrix).invert(); r.setRenderTarget(this.rS); r.clear(); r.render(scene, cam); const P = cam.projectionMatrix, D = this.rS.depthTexture;
     { const u = this.mAO.uniforms; u.tD.value = D; u.uIP.value.copy(this.inv); u.uP.value.copy(P); u.uPx.value.set(1 / w, 1 / h); u.uR.value = h * 0.026; u.uPersp.value = persp ? 1 : 0; u.uWpp.value = 2 / (h * e[5]); u.uEps.value = 1e-5 * Math.min(1, (focus || 90) / 90); u.uK.value = temporal ? this.i % 16 : 0; if (sun) this.sunV.copy(sun).transformDirection(cam.matrixWorldInverse); else this.sunV.set(0, 1, 0); u.uSun.value.copy(this.sunV); this.pass(this.mAO, this.rA); }

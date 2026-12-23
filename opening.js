@@ -48,14 +48,14 @@ export function* weave(S, F) {
   if (pts > base) parts.push(base, pts, q0, q); return { pos, at, mid, index, first, parts: Int32Array.from(parts) };
 }
 
-export default function make({ THREE, scene, camera, controls, HOME, LIVE, coarse, esc, done, tall }) {
+export default function make({ THREE, scene, camera, controls, HOME, LIVE, coarse, esc, done, tall, warm }) {
   const el = Object.assign(document.createElement('div'), { id: 'open' }), st = Object.assign(document.createElement('style'), { textContent: `#open { position: fixed; z-index: 8; left: max(24px, env(safe-area-inset-left)); top: calc(max(20px, env(safe-area-inset-top)) + 14px); right: 24px; pointer-events: none; color: var(--ink); opacity: 0; transform: translateY(8px); transition: opacity .7s ease, transform 1.1s cubic-bezier(.2,.8,.2,1); }
 #open.on { opacity: 1; transform: none; } #open h2 { margin: 0; font-weight: 200; font-size: clamp(38px, 9vw, 68px); line-height: 1.04; letter-spacing: -.028em; text-wrap: balance; text-shadow: 0 0 22px #fff, 0 0 8px #fff; } #open p { margin: 8px 0 0; font-size: clamp(13px, 4vw, 15px); white-space: nowrap; color: var(--mid); font-variant-numeric: tabular-nums; text-shadow: 0 0 10px #fff, 0 0 4px #fff; } #open p b { color: var(--ink); font-weight: 600; } #open small { display: block; margin-top: 2px; font-size: 11.5px; color: var(--muted); }
 #open i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #ff6b4a; margin-right: 7px; vertical-align: 1px; }
 body.opening #addBtn, body.opening #exBtn, body.opening #bar, body.opening #who, body.opening #menu, body.opening #liveInfo, body.opening #tip, body.opening #cursors, body.opening #toast { opacity: 0 !important; pointer-events: none !important; } #addBtn, #exBtn, #bar, #who { transition: opacity 1s ease; } body.opening #fade > div { opacity: 0; transition: opacity .3s; }` });
   document.head.append(st); document.body.append(el); document.body.classList.add('opening');
   const O = { on: true, cam: true, t: 0, k: 0, swap: 0, hush: true, rate: 1, from: 0, to: 0, at: null, plan: null, city: '' }, U = { uX: { value: 0 }, uT: { value: 0 }, uA: { value: 0 }, uTail: { value: 3600 } }, H = W / 2;
-  let lines = null, ink = null, made = 0, L = null, F = null, last = '', waited = 0, start = 0, lo = 0, counted = 0;
+  let lines = null, made = 0, L = null, F = null, last = '', waited = 0, start = 0, lo = 0, counted = 0;
   controls.enabled = false; const hurry = (e) => { if (e.type === 'keydown' && /^(Shift|Control|Alt|Meta)$/.test(e.key)) return; O.rate = 4; }; for (const n of ['pointerdown', 'wheel', 'keydown']) addEventListener(n, hurry, { passive: true });
   // where it is going: the visitor's city, or the middle of their time zone
   function aim(place) { const ok = place && Math.abs(place.lat) < 78, [x, y] = ok ? placeLL(place.lat, place.lon) : [HOME.target.x, -HOME.target.z]; O.at = new THREE.Vector3(x, 0, -y); O.home = !ok; O.city = ok ? place.city || '' : ''; pose(0); }
@@ -64,10 +64,12 @@ body.opening #addBtn, body.opening #exBtn, body.opening #bar, body.opening #who,
     const z = HOME.zoom * Math.exp(lerp(lerp(Math.log(out), Math.log(out * 1.1), glide(-0.6, HOLD + DAY + 0.4, t)), Math.log(end), go));
     controls.target.set(O.at.x, 0, lerp(HOME.target.z, lerp(HOME.target.z, O.at.z, O.home ? 0 : 0.72), go)); camera.position.set(Math.sin(yaw) * Math.cos(a), Math.sin(a), Math.cos(yaw) * Math.cos(a)).multiplyScalar(HOME.dist / z).add(controls.target); camera.zoom = z; camera.updateProjectionMatrix(); camera.lookAt(controls.target); U.uX.value = controls.target.x;
   }
+  // the lines' own material, made ready before there are any: the first of them would hold the picture up otherwise
+  O.skip = coarse ? 2 : 1; const ink = new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, vertexShader: 'attribute float at, mid; uniform float uX; varying float vAt; void main() { vAt = at; vec3 p = position; p.x += uX + mod(mid - uX + 64.0, 128.0) - 64.0 - mid; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }',
+    fragmentShader: `uniform float uT, uA, uTail; varying float vAt; void main() { float age = uT - vAt; if (age < 0.0) discard; float hot = exp(-age / uTail); vec3 c = mix(vec3(0.86, 0.47, 0.36), vec3(1.0, 0.40, 0.27), hot); gl_FragColor = vec4(c, uA * (${(0.017 * O.skip).toFixed(3)} + ${coarse ? '0.62' : '0.55'} * hot * hot)); }` });
+  if (warm) { const g = new THREE.BufferGeometry(); for (const [k, n] of [['position', 3], ['at', 1], ['mid', 1]]) g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(2 * n), n)); warm(new THREE.Group().add(new THREE.LineSegments(g, ink))); }
   async function sky(ask) { // ask({ from, to, skip }) -> that stretch of the typical day, drawn as lines (flights() and weave(), above)
-    const sp = span(); O.from = sp.from; O.to = Date.now(); O.midnight = sp.midnight; O.skip = coarse ? 2 : 1; const r = await ask({ from: O.from, to: O.to, skip: O.skip }); if (!O.on) return; F = r.F; L = r.L; made = 0;
-    ink = new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, vertexShader: 'attribute float at, mid; uniform float uX; varying float vAt; void main() { vAt = at; vec3 p = position; p.x += uX + mod(mid - uX + 64.0, 128.0) - 64.0 - mid; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }',
-      fragmentShader: `uniform float uT, uA, uTail; varying float vAt; void main() { float age = uT - vAt; if (age < 0.0) discard; float hot = exp(-age / uTail); vec3 c = mix(vec3(0.86, 0.47, 0.36), vec3(1.0, 0.40, 0.27), hot); gl_FragColor = vec4(c, uA * (${(0.017 * O.skip).toFixed(3)} + ${coarse ? '0.62' : '0.55'} * hot * hot)); }` });
+    const sp = span(); O.from = sp.from; O.to = Date.now(); O.midnight = sp.midnight; const r = await ask({ from: O.from, to: O.to, skip: O.skip }); if (!O.on) return; F = r.F; L = r.L; made = 0;
     lines = new THREE.Group(); scene.add(lines); O.plan = true;
   }
   function part() { // the next part of the lines goes to the graphics card
@@ -91,6 +93,6 @@ body.opening #addBtn, body.opening #exBtn, body.opening #bar, body.opening #who,
     if (t > END - 1.25) el.classList.remove('on'); if (t > END - 0.7) document.body.classList.remove('opening'); if (t >= END) { release(); if (O.swap >= 1) O.end(); } };
   // the camera is the visitor's again
   function release() { if (!O.cam) return; O.cam = false; O.hush = false; controls.enabled = true; controls.update(); for (const n of ['pointerdown', 'wheel', 'keydown']) removeEventListener(n, hurry); document.body.classList.remove('opening'); el.classList.remove('on'); setTimeout(() => el.remove(), 900); }
-  O.end = () => { if (!O.on) return; release(); O.on = false; O.k = 1; if (lines) { scene.remove(lines); for (const e of lines.children) e.geometry.dispose(); ink.dispose(); lines = null; } F = L = null; O.plan = null; if (done) done(); };
+  O.end = () => { if (!O.on) return; release(); O.on = false; O.k = 1; if (lines) { scene.remove(lines); for (const e of lines.children) e.geometry.dispose(); lines = null; } ink.dispose(); F = L = null; O.plan = null; if (done) done(); };
   O.stop = () => O.end(); O.aim = aim; O.sky = sky; O.pose = pose; return O;
 }

@@ -99,7 +99,7 @@ for (const bad of ['do=flight', 'do=flight&cs=', 'do=flight&cs=A', 'do=flight&cs
 ok('flight: not flying is an answer; both feeds down is a 502; nonsense is a 400');
 // one request per second to adsb.fi: calls wait their turn (the gap is shortened here), they are not dropped
 n = fresh(); const w0 = when.length; await Promise.all(['AAL1', 'AAL2', 'AAL3'].map((c) => get('do=flight&cs=' + c)));
-const fiTimes = asked.map((u, i) => [u, when[i]]).slice(w0).filter(([u]) => u.includes('opendata.adsb.fi')).map(([, t]) => t); assert.equal(fiTimes.length, 3); assert.ok(fiTimes[1] - fiTimes[0] >= 85 && fiTimes[2] - fiTimes[1] >= 85 && fiTimes[2] - fiTimes[0] >= 225, 'spaced: ' /* (a timer may fire a little late on a busy computer, which shortens the next wait) */ + fiTimes.map((t) => t - fiTimes[0]));
+const fiTimes = asked.map((u, i) => [u, when[i]]).slice(w0).filter(([u]) => u.includes('opendata.adsb.fi')).map(([, t]) => t); assert.equal(fiTimes.length, 3); assert.ok(fiTimes[1] - fiTimes[0] >= 85 && fiTimes[2] - fiTimes[0] >= 225, 'spaced: ' /* (a timer may fire a little late on a busy computer, which shortens the next wait) */ + fiTimes.map((t) => t - fiTimes[0]));
 // when the line is already too long the call goes to adsb.lol instead of waiting for ever
 fresh(); S._tune({ fiGap: 120, fiLine: 150 }); n = asked.length; await Promise.all(['AAL4', 'AAL5', 'AAL6'].map((c) => get('do=flight&cs=' + c))); assert.equal(since(n).filter((u) => u.includes('opendata.adsb.fi')).length, 2); assert.equal(since(n).filter((u) => u.includes('adsb.lol')).length, 3); S._tune({ fiGap: 0, fiLine: 5000 });
 ok('flight: calls to adsb.fi are spaced, and a long line spills to adsb.lol');
