@@ -1,6 +1,6 @@
 // The page side of live links (share.js), run against the real server functions with a stand-in store and a stand-in page.
 // Needs jsdom, which the site itself does not use: JSDOM_FROM=/path/to/a/folder/with/jsdom node test/share.test.mjs
-import assert from 'node:assert/strict';
+import assert from 'node:assert/strict'; import os from 'node:os';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import { store as kvStore, call } from './mock.mjs';
@@ -9,7 +9,8 @@ const S = kvStore(), port = await S.listen();
 process.env.KV_REST_API_URL = `http://127.0.0.1:${port}`; process.env.KV_REST_API_TOKEN = 'test-token';
 const planApi = (await import('../api/plan.js')).default, alertsApi = (await import('../api/alerts.js')).default;
 const pushed = [];
-const ok = (m) => console.log('ok  ' + m), wait = (ms) => new Promise((r) => setTimeout(r, ms)), until = async (f, ms = 6000) => { const t0 = Date.now(); while (!f() && Date.now() - t0 < ms) await wait(20); };
+const SLOW = Math.min(12, Math.max(1, os.loadavg()[0] / os.cpus().length)); // (a machine with more to do than it can gets that much longer)
+const ok = (m) => console.log('ok  ' + m), wait = (ms) => new Promise((r) => setTimeout(r, ms > 100 ? ms * SLOW : ms)), until = async (f, ms = 6000 * SLOW) => { const t0 = Date.now(); while (!f() && Date.now() - t0 < ms) await wait(20); };
 const day = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10), D1 = day(1), D2 = day(2);
 const realFetch = globalThis.fetch, realInterval = globalThis.setInterval;
 let FAA = { ATL: [{ k: 'stop', title: 'Ground stop for ATL', text: 'Flights to ATL are being held at their gates until 5:30 PM.' }], SFO: [{ k: 'dep', title: 'Departure delays at SFO', text: 'Departures from SFO are running 31 to 45 minutes late.' }] };

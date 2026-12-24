@@ -1,6 +1,7 @@
 // strip.js: time, along the bottom of the page. One endless line: the moment on screen is always under the playhead, which rests near the
-// right end while the map is live and glides to the middle in the past. Drag or flick the line, tap a place on it, or draw it back (scroll,
-// pinch) until days, weeks and months are on it. It draws itself from what the page tells it and knows nothing about planes:
+// right end while the map is live and glides to the middle in the past. Drag or flick the line, pull the live
+// mark back, tap a place, or draw the line back (scroll, pinch) until days, weeks and months are on it. It draws itself from what the page
+// tells it and knows nothing about planes:
 //   A.busy()  the bar shows something else now          A.now(), A.moment(), A.live()   unix seconds; is the moment now?
 //   A.level(t)  0..1, how full the sky is               A.recorded()  [[t0, t1]] that were recorded, not modeled
 //   A.bands()  [{ a, b, label }]  A.events()  [{ t, id, name }]     A.off(t)  seconds the clock on the wall is ahead of UTC
@@ -34,29 +35,29 @@ export function ticks(t0, t1, k, off) {
 }
 
 export default function strip({ el, canvas, read, A, coarse = false, reduce = false }) {
-  const g = canvas.getContext('2d'), P = new Map(), S = { t: 0, k: 0, kw: 0, h: null, v: 0, want: null, held: false, hover: null, glide: null, last: '', wheel: 0, tap: null, pinch: 0, trail: [] };
+  const g = canvas.getContext('2d'), P = new Map(), S = { t: 0, k: 0, kw: 0, h: null, v: 0, want: null, held: false, hover: null, glide: null, last: '', wheel: 0, tap: null, pinch: 0, trail: [], grip: null };
   const width = () => el.clientWidth || 1, hx = () => width() * (S.h ?? 0.86), pps = () => (S.k || restK(width())) / HOUR, at = (x) => S.t + (x - hx()) / pps(), xOf = (t) => hx() + (t - S.t) * pps();
   const px = (e) => e.clientX - el.getBoundingClientRect().left; let hideT = 0;
   const lim = (t) => { const n = A.now(); return S.free || t <= n ? t : n + (t - n) / (1 + (t - n) * pps() / 14); }; // the line gives a little beyond now, and springs back
   function readout(t, x, stay) { read.innerHTML = A.say(t); read.style.left = clamp(x, 72, width() - 72) + 'px'; read.classList.add('on'); document.body.classList.add('tlr'); clearTimeout(hideT); if (!stay) hideT = setTimeout(hush, 1300); }
   function hush() { clearTimeout(hideT); read.classList.remove('on'); document.body.classList.remove('tlr'); }
   function begin() { if (!S.held) { if (A.start) A.start(); S.held = true; S.v = 0; S.glide = null; S.want = S.t = A.moment(); S.free = S.t > A.now() + 30; } }
-  function done() { S.held = false; S.want = null; S.v = 0; const n = A.now(), t = Math.abs(S.t - n) * pps() < 9 ? n : S.free ? S.t : Math.min(S.t, n); A.settle(t); if (S.hover == null) { clearTimeout(hideT); hideT = setTimeout(hush, 900); } }
+  function done() { S.held = false; S.want = null; S.v = 0; S.grip = null; const n = A.now(), t = Math.abs(S.t - n) * pps() < 9 ? n : S.free ? S.t : Math.min(S.t, n); A.settle(t); if (S.hover == null) { clearTimeout(hideT); hideT = setTimeout(hush, 900); } }
   el.addEventListener('pointerdown', (e) => {
     if (A.busy() || (e.button && e.button !== 0)) return; const x = px(e); P.set(e.pointerId, x); try { el.setPointerCapture(e.pointerId); } catch { /* already up */ }
-    if (P.size === 2) { const [a, b] = [...P.values()]; S.pinch = Math.max(12, Math.abs(a - b)); S.k0 = S.k || restK(width()); S.tap = null; begin(); return; }
-    S.tap = { x, y: e.clientY, live: S.held }; S.v = 0; S.trail = [[performance.now(), x]]; if (S.held) S.want = S.t; A.press && A.press(); });
+    if (P.size === 2) { const [a, b] = [...P.values()]; S.pinch = Math.max(12, Math.abs(a - b)); S.k0 = S.k || restK(width()); S.tap = S.grip = null; begin(); return; }
+    S.grip = null; S.tap = { x, y: e.clientY, mark: !S.held && A.live() && Math.abs(x - hx()) < (coarse || e.pointerType !== 'mouse' ? 30 : 12) }; S.v = 0; S.trail = [[performance.now(), x]]; if (S.held) S.want = S.t; A.press && A.press(); });
   el.addEventListener('pointermove', (e) => {
     if (A.busy()) return; const x = px(e), touch = coarse || e.pointerType !== 'mouse';
     if (!P.has(e.pointerId)) { if (!touch) { S.hover = x; if (!S.held) readout(at(x), x, true); } return; }
     const was = P.get(e.pointerId); P.set(e.pointerId, x);
     if (P.size === 2) { const [a, b] = [...P.values()]; S.k = S.kw = clamp(S.k0 * Math.max(12, Math.abs(a - b)) / S.pinch, MINK, MAXK); return; }
-    if (S.tap && Math.abs(x - S.tap.x) < (touch ? 7 : 4)) return; if (S.tap) { const t = S.tap; S.tap = null; begin(); S.want -= (x - t.x) / pps(); } else if (S.held) S.want -= (x - was) / pps();
+    if (S.tap && Math.abs(x - S.tap.x) < (touch ? 7 : 4)) return; if (S.tap) { const t = S.tap; S.tap = null; begin(); if (t.mark && x < t.x) S.grip = hx() - S.t * pps(); S.want -= (x - t.x) / pps() * (S.grip == null ? 1 : -1); } else if (S.held) S.want -= (x - was) / pps() * (S.grip == null ? 1 : -1); // (the live mark pulled back: it goes with the finger, and the line stays)
     S.trail.push([performance.now(), x]); while (S.trail.length > 2 && S.trail[S.trail.length - 1][0] - S.trail[0][0] > 90) S.trail.shift(); });
   const up = (e) => {
     if (!P.has(e.pointerId)) return; P.delete(e.pointerId); if (P.size) { const x = [...P.values()][0]; S.trail = [[performance.now(), x]]; return; } if (A.busy()) { S.tap = null; return; }
     if (S.tap && e.type === 'pointerup') { const x = S.tap.x, held = S.held; S.tap = null; if (held) { done(); return; } const ev = near(x); if (ev) { A.event(ev.id); return; } let t = at(x); if (Math.abs(x - xOf(A.now())) < 12) t = A.now(); A.tap(t); if (coarse || e.pointerType !== 'mouse') readout(t, x); return; }
-    S.tap = null; if (!S.held) return; const T = S.trail, a = T[0], b = T[T.length - 1], ms = b && a ? performance.now() - a[0] : 0; S.v = ms > 12 && performance.now() - b[0] < 70 ? clamp((b[1] - a[1]) / ms, -4, 4) : 0; if (reduce || Math.abs(S.v) < 0.06) { S.v = 0; if (Math.abs(S.want - S.t) * pps() < 2) done(); } };
+    S.tap = null; if (!S.held) return; const T = S.trail, a = T[0], b = T[T.length - 1], ms = b && a ? performance.now() - a[0] : 0; S.v = S.grip == null && ms > 12 && performance.now() - b[0] < 70 ? clamp((b[1] - a[1]) / ms, -4, 4) : 0; if (reduce || Math.abs(S.v) < 0.06) { S.v = 0; if (Math.abs(S.want - S.t) * pps() < 2) done(); } };
   el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('pointerleave', () => { S.hover = null; if (!S.held && !P.size) hush(); });
   el.addEventListener('wheel', (e) => { if (A.busy()) return; e.preventDefault(); const f = e.deltaMode === 1 ? 16 : 1; if (!e.ctrlKey && (Math.abs(e.deltaX) > Math.abs(e.deltaY) || e.shiftKey)) { begin(); S.want += (e.deltaX || e.deltaY) * f / pps(); S.wheel = 0.16; } else S.kw = clamp((S.kw || S.k || restK(width())) * Math.exp(-e.deltaY * f * (e.ctrlKey ? 0.012 : 0.0028)), MINK, MAXK); }, { passive: false });
   el.tabIndex = 0; el.setAttribute('role', 'slider'); el.setAttribute('aria-label', 'Time');
@@ -71,7 +72,7 @@ export default function strip({ el, canvas, read, A, coarse = false, reduce = fa
     if (S.held) {
       if (S.wheel > 0) { S.wheel -= dt; if (S.wheel <= 0 && Math.abs(lim(S.want) - S.t) * pps() > 1) S.wheel = 0.05; }
       if (S.v) { S.want -= S.v * dt * 1000 / pps(); S.v *= Math.exp(-dt * 3.4); if (Math.abs(S.v) < 0.02 || (!S.free && S.want > A.now())) S.v = 0; }
-      const goal = P.size || S.wheel > 0 ? lim(S.want) : S.free ? S.want : Math.min(S.want, A.now()); S.t += (goal - S.t) * (reduce ? 1 : 1 - Math.exp(-dt * 26)); A.drag(S.free ? S.t : Math.min(S.t, A.now()));
+      const goal = P.size || S.wheel > 0 ? lim(S.want) : S.free ? S.want : Math.min(S.want, A.now()); S.t += (goal - S.t) * (reduce ? 1 : 1 - Math.exp(-dt * 26)); if (S.grip != null) S.h = clamp((S.grip + S.t * pps()) / W, 0.04, 0.97); A.drag(S.free ? S.t : Math.min(S.t, A.now()));
       readout(S.free ? S.t : Math.min(S.t, A.now()), hx(), true); if (!P.size && !S.v && !(S.wheel > 0) && Math.abs(goal - S.t) * pps() < 0.6) done();
     } else if (S.glide) { const q = S.glide; q.t = Math.min(1, q.t + dt / q.dur); const e = q.t < 0.5 ? 4 * q.t ** 3 : 1 - (2 - 2 * q.t) ** 3 / 2, [u, w] = q.v.at(e * q.v.S); S.t = q.t >= 1 ? q.t1 : q.t0 + (q.t1 - q.t0) * u; S.k = S.kw = clamp(q.W / w * HOUR, MINK, MAXK); if (q.t >= 1) S.glide = null; }
     else S.t = A.moment();
@@ -108,5 +109,5 @@ export default function strip({ el, canvas, read, A, coarse = false, reduce = fa
     g.fillStyle = live ? `rgb(${LIVE})` : `rgb(${INK})`; g.fillRect(X0 - 0.75, TOP - 5, 1.5, hgt + 6); g.beginPath(); g.arc(X0, full > 0.5 ? Y(S.t) : base, 3.1, 0, 7); g.fill();
     el.setAttribute('aria-valuetext', (live ? 'live, ' : '') + clock); el.setAttribute('aria-valuenow', Math.round(S.t));
   }
-  return { frame, glide, zoom, hush, S, at, xOf, get held() { return S.held; }, get moving() { return S.held || !!S.glide; }, stop: () => { S.held = false; S.glide = null; S.v = 0; S.want = null; }, redraw: () => { S.last = ''; }, set: (k) => { S.k = S.kw = k; } };
+  return { frame, glide, zoom, hush, S, at, xOf, get held() { return S.held; }, get moving() { return S.held || !!S.glide; }, stop: () => { S.held = false; S.glide = null; S.v = 0; S.want = S.grip = null; }, redraw: () => { S.last = ''; }, set: (k) => { S.k = S.kw = k; } };
 }

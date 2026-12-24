@@ -1,12 +1,12 @@
 // The cabin walk-through: seat layouts, who sits where, and the three.js scene, all without a browser.
-// Run: node test/cabin.test.mjs   (reads the real layouts from ../research/cabins.json, or CABINS=/path/to/cabins.json)
+// Run: node test/cabin.test.mjs   (reads the layouts the site itself serves, d/k1/cabins.json, or CABINS=/path/to/cabins.json)
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as THREE from '../vendor/three/build/three.module.min.js';
 import { layoutCabin, fillSeats, buildCabinScene, __parts as G } from '../cabin.js';
 
 const ok = m => console.log('ok  ' + m);
-const DATA = JSON.parse(readFileSync(process.env.CABINS || new URL('../../research/cabins.json', import.meta.url), 'utf8')), { types, configs } = DATA;
+const DATA = JSON.parse(readFileSync(process.env.CABINS || new URL('../d/k1/cabins.json', import.meta.url), 'utf8')), { types, configs } = DATA;
 
 // ---- the cases: real layouts (every variant of the named ones), a 1-2 regional, and aircraft with no published layout
 const NAMED = ['UAL:B39M', 'UAL:B77W', 'UAL:B789', 'AAL:B738', 'AAL:B77W', 'DAL:A359', 'DAL:BCS1', 'DAL:B712', 'SWA:B38M', 'ASA:E75L', 'JBU:A21N', 'UAX:E145', 'UAL:B763', 'UAL:A21N', 'AAL:A321', 'JBU:A321', 'ASA:A332', 'SKW:CRJ2', 'DAL:A21N', 'AAL:B772', 'MXY:BCS3', 'FFT:A20N', 'UAL:B764', 'DAL:B753', 'ASA:B789'];
@@ -163,10 +163,11 @@ ok(`scene: built for all ${layouts.length}; instances match seats and people, ev
   Object.assign(globalThis, { window: globalThis, document: doc, innerWidth: 390, innerHeight: 760, devicePixelRatio: 3, matchMedia: q => ({ matches: calm && /reduce/.test(q) }), requestAnimationFrame: f => rafs.push(f), cancelAnimationFrame: () => { rafs = []; },
     addEventListener: win.addEventListener.bind(win), removeEventListener: win.removeEventListener.bind(win) });
   const run = sec => { for (let i = 0; i < Math.round(sec * 60); i++) { now += 1000 / 60; const q = rafs; rafs = []; for (const f of q) f(now); } };
-  const made = []; class Renderer { constructor(o) { this.canvas = o.canvas; this.info = { render: { calls: 0 } }; this.frames = 0; this.disposed = false; this.ratio = 0; made.push(this); }
+  const made = []; class Renderer { constructor(o) { this.canvas = o.canvas; this.shadowMap = { enabled: false }; this.info = { render: { calls: 0 }, programs: [] }; this.frames = 0; this.disposed = false; this.ratio = 0; made.push(this); }
+    getRenderTarget() { return null; } setRenderTarget() {} readRenderTargetPixels(t, x, y, w, h, px) { px.fill(128); } compile() { return new Set(); } clear() {} getPixelRatio() { return this.ratio; } extensions = { has: () => false }; // (no context: the finish is left out, the cabin is drawn plainly)
     setClearColor() {} setPixelRatio(r) { this.ratio = r; } setSize(w, h) { this.size = [w, h]; } dispose() { this.disposed = true; } forceContextLoss() { this.lost = true; }
     render(scene, cam) { this.frames++; let n = 0; scene.traverse(o => { if (o.isMesh && o.visible) n++; }); this.info.render.calls = n; this.cam = cam; this.scene = scene; } }
-  const T3 = { ...THREE, WebGLRenderer: Renderer }, base = { THREE: T3, title: 'UA 1930', sub: 'Boeing 737 MAX 9 · United', type: types.B39M, config: configs['UAL:B39M'][0], loadPct: 82, loadNote: 'Estimate: United filled 82% of its seats in 2025 (US DOT). This flight\'s own count is not public.', seed: 'UA1930-2026-12-20', coarse: true };
+  const T3 = { ...THREE, WebGLRenderer: Renderer, PMREMGenerator: class { fromScene() { return { texture: new THREE.Texture() }; } dispose() {} } }, base = { THREE: T3, title: 'UA 1930', sub: 'Boeing 737 MAX 9 · United', type: types.B39M, config: configs['UAL:B39M'][0], loadPct: 82, loadNote: 'Estimate: United filled 82% of its seats in 2025 (US DOT). This flight\'s own count is not public.', seed: 'UA1930-2026-12-20', coarse: true };
 
   let closed = 0, C = await openCabin({ ...base, onClose: () => closed++ }); const root = body.children[0], R = made[0], q = s => root.querySelector(s);
   assert.equal(root.id, 'cabin'); assert.ok(body.classList.contains('cabin-open')); assert.equal(head.children.length, 1); assert.equal(head.children[0].id, 'cb-style'); assert.ok(globalThis.__cabin && typeof globalThis.__cabin.state === 'function');

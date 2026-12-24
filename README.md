@@ -9,10 +9,11 @@ it began as a replay of november 13 2026, the afternoon the faa stopped every de
 - watch the world move, live, together with everyone else on the page at the same time. grab a plane and carry it off
 - drag the timeline: the same map glides to that moment. what was recorded is shown as it was, anything else is a typical day and says so
 - zoom from the whole planet down to one street: mountains, rivers, bridges, buildings, metro lines, little cars
+- find 122 famous landmarks where they really stand, at their real height among the streets: the eiffel tower, giza, the golden gate. tap one, search for it, send a link to it
 - type your flight and follow it, on the map, as a film or from the plane. share the link, a picture or a video, plan a trip with a group, get told when it takes off and lands
 - open an airport and watch the planes on the ground
 - explore any town: its metro and tram lines, where to rent a car, a van or a scooter, skydive, zipline or drive a buggy, where to stay and eat, and the ride from the airport
-- switch on the weather, the northern lights, lightning, rough air, quakes, fires, volcanoes or every starlink satellite
+- see where it rains all over the world, hurricanes and typhoons turning on their way, and switch on the northern lights, lightning, rough air, quakes, fires, volcanoes or every starlink satellite
 - see your year: `/2026` puts every flight you took on one map. type them in plain words, paste a page, or drop in boarding passes, pdfs, emails, calendars or a flight app's csv. it is read on your device. or tap it in: touch the airport you left from, then the next one, say roughly when, and it offers the flights that really fly that route. a small plane draws each line and the city's landmark pops up when it lands. share the link, a picture or a video
 
 ## run it
@@ -29,6 +30,9 @@ One Mercator map, 128 units around (`geo.js`), with no edge: going round the wor
 | `tiles.js`, `tess.js`, `mvt.js` | read a tile, in workers, and make its water, parks, streets, bridges and buildings |
 | `relief.js`, `heights.js` | mountains everywhere, as sheets of paper laid on each other |
 | `names.js` | every name on the map; the most important first, none on top of another |
+| `hands.js` | fingers and the mouse: the ground stays under them and glides on; two fingers come closer, turn and tilt. Where planes crowd together, a drag moves the map and holding still picks one up |
+| `landmarks.js`, `monuments.js`, `papercraft.js`, `spots.js` | the landmarks: which are near and how large they are drawn, the 122 models, the kit they are cut and folded with (in a worker, each when it is first near), and the list of where each one stands. `tiles.js` leaves out the plain houses in the same place |
+| `weather.js` | rain and snow over the world, and the storms, at the hour on the timeline |
 | `traffic.js` | cars on the streets and trains on the city's tracks |
 | `fleet.js`, `ships.js` | ships, trains and buses that report where they are |
 | `airport.js` | an airport from close by, with the aircraft that are really there |
@@ -42,12 +46,12 @@ Heights above the ground are drawn some twenty times too large from afar, so tha
 
 ## What is real and what is modeled
 
-- **Planes** are real, from volunteers' receivers. The world is asked for in 140 circles (`api/_sky.js`), the busiest about once a minute, the quietest every six; the place you look at every few seconds. They are missing where nobody listens: over oceans, much of Africa, the far north.
+- **Planes** are real, from volunteers' receivers. The world is asked for in 140 circles (`api/_sky.js`), the busiest about once a minute, the quietest every six; the place you look at every few seconds. They are missing where nobody listens: over oceans, much of Africa, the far north. One that was cruising when the last receiver lost it is carried on along its way for 28 minutes, any other for 14 (`packed.js`).
 - **Ships** are real, from their own AIS reports. Coasts and harbours are covered well, the open ocean hardly.
 - **Trains** are real in Finland, Norway, Spain and Ireland, and for Amtrak, Brightline and VIA Rail (`api/_rail.js`). **Buses and trams** are real in the cities that publish them.
-- **Cars and city trains are modeled**: real streets, tracks and one-way signs, with as many vehicles as is usual there at that hour. In the Netherlands, Taiwan, Hong Kong, France, Finland, Luxembourg, Madrid and Minnesota the roads' own counters set the speed (`api/_roads.js`).
+- **Cars and city trains are modeled**: real streets, tracks and one-way signs, with as many vehicles as is usual there at that hour. In the Netherlands, Flanders, Luxembourg, France, Finland, Lithuania, Taiwan, Hong Kong, Minnesota, Cologne, Madrid, València and Vigo the roads' own counters set the speed (`api/_roads.js`), each on its own side of the road.
 - **Going back**: the solid part of the timeline was recorded here every five to fifteen minutes (`api/_hist.js`, `api/tick.js`). Anywhere else the sky is one typical day of the world's airline flights, 94,707 of them, made from two days of real tracks. Ships, trains and streets are for now only.
-- Rain, storm warnings, wildfires and volcanoes are for the United States; lightning is what NOAA's satellites see over the Americas. The other layers are worldwide.
+- **Weather** is worldwide (`api/_weather.js`): rain from the radars where there are any, from satellites everywhere else between 60° north and south; hurricanes and typhoons with the way they came; fires as a satellite saw them that day; this week's volcanoes. Two things are not: storm warnings are the United States' own, and lightning is what NOAA's satellites see over the Americas.
 
 ## Rendering
 
@@ -62,6 +66,7 @@ The map opens on the whole world, plays the day so far in three seconds, and coa
 - `tools/dev.mjs`: the site on your own machine, with the API and the shared room.
 - `tools/cities.mjs`: saves the featured cities' lines and companies with the site, one question at a time, waiting longer when the open map's servers are full. Elsewhere `api/world.js` asks them and keeps the answer for weeks.
 - `tools/relief.mjs`: the picture of the planet's heights for the view from afar (`d/w1/relief.webp`).
+- `tools/spots.mjs`: which of the map's plain blocks still stand in the way of a landmark, for a new one or when the open map has changed.
 - `tools/world/`: how `d/w1` was made. The `.mjs` files read raw data kept beside this repository and run from there (`../grounded-data`): `build-world.mjs` the land, `build-rivers.mjs` the rivers, `build-world-day.mjs` then `build-world-sched.mjs` the typical day. `build.py` makes the plain outlines in `/world.json` that `/2026` and the link pictures draw first.
 - `test/*.test.mjs`: run each with `node`. The ones that open the page want jsdom: `JSDOM_FROM=<folder with node_modules/jsdom> node test/<name>.test.mjs`.
 
@@ -69,4 +74,4 @@ The map opens on the whole world, plays the day so far in three seconds, and coa
 
 ## Data
 
-Streets, buildings, water, names, lines and companies © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors (ODbL), tiles by [OpenFreeMap](https://openfreemap.org), © [OpenMapTiles](https://openmaptiles.org). Coasts, borders and rivers: [Natural Earth](https://www.naturalearthdata.com). Heights: [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) (Mapzen; SRTM, GMTED2010, ETOPO1, EU-DEM and others). Planes: [adsb.fi](https://adsb.fi) and [adsb.lol](https://adsb.lol) (ODbL). Ships: [Open Waters AIS](https://openwaters.io/ais/), data from AISHub contributors, for sites that are not commercial. Trains: Fintraffic, Entur, Renfe, Irish Rail, Amtraker. Buses: the agencies' own feeds, listed by the [Mobility Database](https://mobilitydatabase.org). Airports: [OurAirports](https://ourairports.com/data/). Place search: [Open-Meteo](https://open-meteo.com), from GeoNames, and [Photon](https://photon.komoot.io).
+Streets, buildings, water, names, lines and companies © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors (ODbL), tiles by [OpenFreeMap](https://openfreemap.org), © [OpenMapTiles](https://openmaptiles.org). Coasts, borders and rivers: [Natural Earth](https://www.naturalearthdata.com). Heights: [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) (Mapzen; SRTM, GMTED2010, ETOPO1, EU-DEM and others). Planes: [adsb.fi](https://adsb.fi) and [adsb.lol](https://adsb.lol) (ODbL). Ships: [Open Waters AIS](https://openwaters.io/ais/), data from AISHub contributors, for sites that are not commercial. Trains: Fintraffic, Entur, Renfe, Irish Rail, Amtraker. Buses: the agencies' own feeds, listed by the [Mobility Database](https://mobilitydatabase.org). Road counters: the seventeen authorities listed in `api/_roads.js`, credited with their licences in the layers card. Rain: [RainViewer](https://www.rainviewer.com), PDIR-Now (CHRS, University of California, Irvine) and NEXRAD through the Iowa Environmental Mesonet. Storms: NASA EONET. Fires: NASA GIBS / FIRMS (VIIRS). Volcanoes: the Smithsonian and the USGS. Airports: [OurAirports](https://ourairports.com/data/). Place search: [Open-Meteo](https://open-meteo.com), from GeoNames, and [Photon](https://photon.komoot.io).
