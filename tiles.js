@@ -8,6 +8,7 @@
 //   lab    names
 import { tile } from './mvt.js';
 import { earcut, ringArea } from './tess.js';
+import { clears } from './spots.js';
 // kinds of line, in the order they are drawn; ground.js gives each its width and colour
 export const LINE = { stream: 0, border: 1, state: 2, transit: 3, rail: 4, path: 5, service: 6, minor: 7, tertiary: 8, secondary: 9, primary: 10, trunk: 11, motorway: 12, taxiway: 13, runway: 14, ferry: 15, cable: 16, pier: 17 };
 export const METRES = [6, 0, 0, 3, 4, 2.4, 5, 8, 10, 12, 14, 15, 15, 22, 48, 0, 0, 8]; // how wide each really is
@@ -53,7 +54,7 @@ export function raise(decks, floor, M) { // floor: the lines that lie on the gro
     decks[n].f = { s, L: d.L, H: d.H, h: (q) => { const low = way(d, q, 'to'); let h = (d.H + a * (1 - sm(q / r)) + b * (1 - sm((d.L - q) / r))) * sm(low / d.rise); if (seen) { let e = Infinity, top = 0; for (const at of d.rim) if (Math.abs(q - at) < e) { e = Math.abs(q - at); top = d.top; } for (const [at, m] of d.at) if (m.rim + Math.abs(q - at) < e) { e = m.rim + Math.abs(q - at); top = m.high; } h = Math.max(h, top * sm(low / SEE) * (1 - sm(e / SEE))); } return h; } }; });
 }
 
-export function build(o, z, km) { // km: how many kilometres the tile is across
+export function build(o, z, km, taken = null) { // km: how many kilometres the tile is across; taken(u, v): a landmark stands there
   const hi = z >= 14, res = {}, move = [], keep = (k, v) => { res[k] = v; for (const a of Object.values(v)) if (ArrayBuffer.isView(a)) move.push(a.buffer); };
   // ---- water, and the edge of the land along it
   { const pos = new Bag(4096), idx = new Bag(4096, Uint32Array), wp = new Bag(8192), wn = new Bag(8192), wi = new Bag(4096, Uint32Array);
@@ -94,7 +95,7 @@ export function build(o, z, km) { // km: how many kilometres the tile is across
   // ---- buildings
   if (hi && o.building) { const pos = new Bag(65536), nor = new Bag(65536, Int8Array), idx = new Bag(65536, Uint32Array), tone = new Bag(16384, Uint8Array);
     for (const f of o.building) { if (f.t !== 3 || f.p.hide_3d) continue; const H = Math.min(900, +f.p.render_height || 5), B = Math.max(0, +f.p.render_min_height || 0); if (H <= B + 0.2) continue;
-      for (const s of shapes(f.g)) { const c = s[0]; let mx = 0, my = 0; for (let i = 0; i < c.length - 2; i += 2) { mx += c[i]; my += c[i + 1]; } mx /= c.length / 2 - 1; my /= c.length / 2 - 1; if (out(mx, my)) continue; // (a house on the seam belongs to the tile its middle is in)
+      for (const s of shapes(f.g)) { const c = s[0]; let mx = 0, my = 0; for (let i = 0; i < c.length - 2; i += 2) { mx += c[i]; my += c[i + 1]; } mx /= c.length / 2 - 1; my /= c.length / 2 - 1; if (out(mx, my) || (taken && taken(mx, my))) continue; // (a house on the seam belongs to the tile its middle is in; where a landmark stands, its model does: landmarks.js)
         const v = 118 + Math.floor(Math.abs(Math.sin(mx * 9127.1 + my * 7411.7)) * 20), [d, h] = flat(s), at = pos.n / 3; for (let i = 0; i < d.length; i += 2) { pos.push(d[i], H, d[i + 1]); nor.push(0, 127, 0, 0); tone.push(v + 6); } const ix = tris(d, h); for (let i = 0; i < ix.length; i += 3) idx.push(ix[i] + at, ix[i + 1] + at, ix[i + 2] + at);
         for (const r of s) for (let i = 0; i + 3 < r.length; i += 2) { const ax = r[i], ay = r[i + 1], bx = r[i + 2], by = r[i + 3], dx = bx - ax, dy = by - ay, l = Math.hypot(dx, dy); if (l < 1e-7) continue; const q = pos.n / 3, nx = Math.round(dy / l * 127), ny = Math.round(-dx / l * 127); pos.push(ax, H, ay, bx, H, by, bx, B, by, ax, B, ay); for (let e = 0; e < 4; e++) { nor.push(nx, 0, ny, 0); tone.push(e < 2 ? v : v - 10); } idx.push(q, q + 1, q + 3, q + 1, q + 2, q + 3); } } }
     if (idx.n) keep('house', { pos: pos.out(), nor: nor.out(), tone: tone.out(), idx: idx.out() }); }
@@ -121,6 +122,6 @@ export function build(o, z, km) { // km: how many kilometres the tile is across
 const LAYERS = ['water', 'waterway', 'landcover', 'landuse', 'park', 'aeroway', 'boundary', 'transportation', 'transportation_name', 'place', 'water_name', 'building', 'poi', 'aerodrome_label'], jobs = new Map();
 if (typeof self !== 'undefined' && typeof document === 'undefined' && self.postMessage) self.onmessage = async ({ data: d }) => {
   if (d.stop) { const j = jobs.get(d.stop); if (j) j.abort(); return; } const c = new AbortController(); jobs.set(d.id, c);
-  try { const o = await tile(d.z, d.x, d.y, d.z >= 14 ? LAYERS : LAYERS.filter((l) => l !== 'building' && l !== 'poi'), c.signal); if (c.signal.aborted) return; const [r, m] = build(o, d.z, d.km); self.postMessage({ id: d.id, ok: true, ...r }, m); }
+  try { const o = await tile(d.z, d.x, d.y, d.z >= 14 ? LAYERS : LAYERS.filter((l) => l !== 'building' && l !== 'poi'), c.signal); if (c.signal.aborted) return; const [r, m] = build(o, d.z, d.km, d.z >= 14 ? clears(d.z, d.x, d.y, d.km) : null); self.postMessage({ id: d.id, ok: true, ...r }, m); }
   catch (e) { if (!c.signal.aborted) self.postMessage({ id: d.id, ok: false, gone: /404|204/.test(e.message), why: e.message }); } finally { jobs.delete(d.id); }
 };

@@ -1,0 +1,24 @@
+// The names on the map (names.js), without a screen: nothing lies across what stands there or what is kept free, a city's name steps aside,
+// the same place is written once however it is spelled, the most important come first, and a name can be touched where it is seen.
+//   node test/names.test.mjs
+import assert from 'node:assert/strict'; import * as THREE from '../vendor/three/build/three.module.min.js';
+const ok = (m) => console.log('ok  ' + m), drawn = [];
+const pen = () => ({ font: '', letterSpacing: '', measureText: (s) => ({ width: s.length * 6 }), setTransform() {}, clearRect() {}, strokeText() {}, fillText() {}, drawImage: (...a) => drawn.push(a) }), sheet = () => { const g = pen(); return { width: 0, height: 0, clientWidth: 1000, clientHeight: 800, getContext: () => g }; };
+globalThis.document = { createElement: sheet }; globalThis.devicePixelRatio = 1; const names = (await import('../names.js')).default;
+// one unit of the map is one pixel here, seen from straight above; the middle of the screen is 0, 0
+const cam = new THREE.OrthographicCamera(-500, 500, 400, -400, 0.1, 1000); cam.up.set(0, 0, -1); cam.position.set(0, 100, 0); cam.lookAt(0, 0, 0); cam.updateMatrixWorld();
+const G = { Z: 15, pxu: 1, near: (x) => x, shown: null, data: null, hid: () => false }, run = (L, o = {}, s = 1.5) => { const N = names({ canvas: sheet(), G }); for (let t = 0; t < s; t += 0.05) N.frame(cam, 0.05, { extra: () => L.map((l) => ({ ...l })), ...o }); return N; }, said = (N) => N.list.map((l) => l[1]);
+
+{ const N = run([{ k: 'town', s: 'Lesser', x: 4, z: 3, p: 9 }, { k: 'town', s: 'Greater', x: 0, z: 0, p: 1 }, { k: 'town', s: 'Elsewhere', x: 200, z: 100, p: 5 }]); assert.deepEqual(said(N).sort(), ['Elsewhere', 'Greater'], 'the greater keeps its place'); const at = N.list.find((l) => l[1] === 'Elsewhere'); assert.deepEqual(at.slice(2), [700, 500]); assert.equal(N.hit(700, 500).s, 'Elsewhere'); assert.equal(N.hit(700, 560), null); ok('the most important first, nothing on top of it, touched where it is'); }
+
+{ const L = [{ k: 'stop', s: '34th Street – Herald Square', x: 0, z: 0, p: 23 }, { k: 'stop', s: '34th Street–Herald Square', x: -14, z: 32, p: 23 }, { k: 'stop', s: '33rd Street', x: -60, z: 110, p: 23 }]; assert.equal(run(L).list.length, 2, 'one station, spelled two ways'); assert.equal(run([L[0], { ...L[1], x: 260 }]).list.length, 1, 'its other entrance'); assert.equal(run([{ ...L[0], x: -240 }, { ...L[1], x: 240 }]).list.length, 2, 'further off it is another one'); assert.equal(run([{ ...L[0], s: '東京' }, { ...L[1], s: '新宿' }]).list.length, 2); assert.equal(run([{ ...L[0], s: '–' }, { ...L[1], s: '—' }]).list.length, 2, 'signs alone say nothing of the place'); ok('a station spelled two ways is written once'); }
+
+{ const tower = { x0: 480, y0: 300, x1: 520, y1: 420, parts: [[480, 300, 520, 420]] }, solid = () => [tower], clear = (N, s) => { const l = N.list.find((q) => q[1] === s); return l && N.hit(l[2], l[3]); };
+  assert.deepEqual(said(run([{ k: 'road2', s: 'Behind', x: 0, z: 0, p: 5 }, { k: 'area', s: 'Quarter', x: 0, z: -40, p: 6 }, { k: 'town', s: 'Beside', x: 120, z: 0, p: 7 }], { solid })), ['Beside'], 'no name lies across a landmark');
+  const N = run([{ k: 'city1', s: 'Paris', x: 0, z: -80, p: 1 }], { solid }, 4); assert.deepEqual(said(N), ['Paris'], 'a city’s stays'); assert.equal(clear(N, 'Paris'), null, 'but not on the tower'); let y = 0; for (let v = 200; v < 640; v += 2) { const h = N.hit(500, v); if (h && h.s === 'Paris') y = y || v; } assert.ok(y && y < 300, `it stands above: ${y}`);
+  assert.deepEqual(said(run([{ k: 'spot', s: 'Eiffel Tower', x: 0, z: 0, p: 1 }], { solid })), ['Eiffel Tower'], 'its own name may'); ok('nothing across a landmark; the name of its city steps aside'); }
+
+{ const L = Array.from({ length: 40 }, (_, i) => ({ k: 'town', s: 'Town ' + i, x: -450 + (i % 8) * 125, z: -350 + (i >> 3) * 150, p: 10 + i })), keep = [[0, 0, 1000, 220]], N = run(L, { keep }); assert.ok(N.list.length > 12 && N.list.every((l) => l[3] > 220), 'nothing under a card'); const B = run(L).list; for (const a of B) for (const b of B) if (a !== b) assert.ok(Math.abs(a[2] - b[2]) > 40 || Math.abs(a[3] - b[3]) > 15, `${a[1]} touches ${b[1]}`); ok('what is kept free stays free; no two touch'); }
+
+{ const N = names({ canvas: sheet(), G }); drawn.length = 0; N.frame(cam, 0.05, { extra: () => [{ k: 'town', s: 'Here', x: 0, z: 0, p: 1 }] }); for (let i = 0; i < 60; i++) N.frame(cam, 0.05, { extra: () => [{ k: 'town', s: 'Here', x: 0, z: 0, p: 1 }] }); const n = drawn.length; for (let i = 0; i < 40; i++) N.frame(cam, 0.05, { extra: () => [{ k: 'town', s: 'Here', x: 0, z: 0, p: 1 }] }); assert.equal(drawn.length, n, 'a still map is not drawn again'); N.frame(cam, 0.05, { off: true }); assert.equal(N.list.length, 0); ok('nothing is drawn while nothing moves'); }
+console.log('names: all good');

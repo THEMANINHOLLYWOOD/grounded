@@ -1,0 +1,83 @@
+// papercraft.js: how the landmarks are cut and folded (monuments.js has the landmarks themselves). Everything is in metres, y up, standing on
+// y = 0; a finished piece is one list of triangles with a flat colour each. No three.js in here, so it can be tried without a screen.
+//
+//   const k = kit(); k.c('sand'); k.box(20, 8, 12); k.at(0, 8, 0, 0, () => k.cone(6, 9)); k.done() -> { pos, nor, col, n, top, wide }
+export const INK = { white: '#fcfbf7', paper: '#f1eee6', stone: '#e6ddcb', sand: '#ead8b2', tan: '#d8bc8f', rock: '#cfc6b4', iron: '#a87d5a', iron2: '#cfa57d', brick: '#d08a6b', rust: '#b9745d', red: '#d8604a', coral: '#ff6b4a', orange: '#ee6342', rose: '#edc5b4', pink: '#f0a795', gold: '#ebc054', green: '#aabf9a', moss: '#c3d0b2', copper: '#a3cdba', copper2: '#86b7a3', glass: '#c9dde9', glass2: '#9fc2d9', sky: '#a8cee5', blue: '#6b9ac4', slate: '#8e99a7', steel: '#d3dadf', grey: '#b8bcbf', dark: '#4b5159', ink: '#2b3037', jade: '#aed2c5', yellow: '#f6cb52' };
+const TAU = Math.PI * 2, { sin, cos, hypot, max, min, abs, sqrt, PI } = Math;
+export const mix = (a, b, t) => a + (b - a) * t;
+// a table of [where, how much] read between its lines; `curve` makes it bend instead of fold
+export const table = (T, curve = false) => (y) => { if (y <= T[0][0]) return T[0][1]; for (let i = 1; i < T.length; i++) if (y <= T[i][0]) { const [a, p] = T[i - 1], [b, q] = T[i], t = (y - a) / (b - a); return curve ? p * (q / p) ** t : mix(p, q, t); } return T[T.length - 1][1]; };
+const lin = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4), HUE = new Map();
+const rgb = (h) => { let q = HUE.get(h); if (!q) { const n = parseInt((INK[h] || h).slice(1), 16); HUE.set(h, q = [lin((n >> 16) / 255), lin(((n >> 8) & 255) / 255), lin((n & 255) / 255)]); } return q; };
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], unit = (a) => { const l = hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+// outlines seen from above, as [x, z]
+export const rect = (w, d, x = 0, z = 0) => [[x + w / 2, z + d / 2], [x - w / 2, z + d / 2], [x - w / 2, z - d / 2], [x + w / 2, z - d / 2]];
+export const round = (r, n = 20, r2 = r, turn = 0) => Array.from({ length: n }, (_, i) => { const a = i / n * TAU + turn; return [cos(a) * r, sin(a) * r2]; });
+export const star = (n, r0, r1, turn = 0) => Array.from({ length: n * 2 }, (_, i) => { const a = i / n * PI + turn, r = i % 2 ? r1 : r0; return [cos(a) * r, sin(a) * r]; });
+export const sized = (P, s, t = s) => P.map(([x, z]) => [x * s, z * t]);
+export const turned = (P, a) => P.map(([x, z]) => [x * cos(a) - z * sin(a), x * sin(a) + z * cos(a)]);
+
+export function kit() {
+  const P = [], N = [], C = []; let m = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0], w = [1, 0, 0, 0, 1, 0, 0, 0, 1], col = rgb('white'), two = false;
+  const at3 = (p) => [m[0] * p[0] + m[1] * p[1] + m[2] * p[2] + m[3], m[4] * p[0] + m[5] * p[1] + m[6] * p[2] + m[7], m[8] * p[0] + m[9] * p[1] + m[10] * p[2] + m[11]], way = (n) => unit([w[0] * n[0] + w[1] * n[1] + w[2] * n[2], w[3] * n[0] + w[4] * n[1] + w[5] * n[2], w[6] * n[0] + w[7] * n[1] + w[8] * n[2]]);
+  const put = (a, b, c, na, nb, nc) => { P.push(...a, ...b, ...c); N.push(...na, ...nb, ...nc); C.push(...col, ...col, ...col); };
+  const k = {
+    c(h) { col = rgb(h); return k; },
+    // a triangle seen counter-clockwise; without normals it is flat
+    tri(a, b, c, na, nb, nc) { a = at3(a); b = at3(b); c = at3(c); if (!na) { const q = cross(sub(b, a), sub(c, a)); if (hypot(...q) < 1e-9) return; na = nb = nc = unit(q); } else { na = way(na); nb = way(nb); nc = way(nc); } put(a, b, c, na, nb, nc); if (two) { const f = (n) => [-n[0], -n[1], -n[2]]; put(a, c, b, f(na), f(nc), f(nb)); } },
+    quad(a, b, c, d, na, nb, nc, nd) { k.tri(a, b, c, na, nb, nc); k.tri(a, c, d, na, nc, nd); },
+    // everything made in fn is moved, turned (ry about the upright, then rx, rz) and sized
+    at(x, y, z, ry, fn, s = 1, rx = 0, rz = 0) { const S = Array.isArray(s) ? s : [s, s, s], cy = cos(ry), sy = sin(ry), cx = cos(rx), sx = sin(rx), cz = cos(rz), sz = sin(rz), R = [cy * cz + sy * sx * sz, -cy * sz + sy * sx * cz, sy * cx, cx * sz, cx * cz, -sx, -sy * cz + cy * sx * sz, sy * sz + cy * sx * cz, cy * cx], m0 = m, w0 = w, mul = (A, a4, B) => { const o = []; for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) o.push(A[i * a4] * B[j] + A[i * a4 + 1] * B[3 + j] + A[i * a4 + 2] * B[6 + j]); return o; };
+      const L = mul(m0, 4, R.map((v, i) => v * S[i % 3])), o = at3([x, y, z]); m = [L[0], L[1], L[2], o[0], L[3], L[4], L[5], o[1], L[6], L[7], L[8], o[2]]; w = mul(w0, 3, R.map((v, i) => v / S[i % 3])); fn(k); m = m0; w = w0; return k; },
+    // n times around, each with its own +z pointing outwards at distance r
+    ring(n, r, fn, from = 0, r2 = r, part = 1) { for (let i = 0; i < n; i++) { const a = from + i / n * TAU * part; k.at(cos(a) * r, 0, sin(a) * r2, PI / 2 - a, () => fn(i, a)); } return k; },
+    both(fn) { const t = two; two = true; fn(k); two = t; return k; }, //                       seen from either side (thin card)
+    each(L, fn) { for (const q of L) fn(q); return k; },
+    // outlines stacked on each other: [[y, [[x, z], ...]], ...], every one with as many corners
+    loft(S, { cap = true, foot = false, hue = null } = {}) { let A = 0; const p0 = S[0][1], n = p0.length; for (const [, q] of S) { let a = 0; for (let i = 0; i < n; i++) { const [x, z] = q[i], [u, v] = q[(i + 1) % n]; a += x * v - u * z; } if (abs(a) > abs(A)) A = a; } if (A < 0) S = S.map(([y, p]) => [y, p.slice().reverse()]); const was = col;
+      for (let s = 0; s + 1 < S.length; s++) { const [y0, a] = S[s], [y1, b] = S[s + 1]; for (let i = 0; i < n; i++) { const j = (i + 1) % n; if (hue) k.c(hue(A < 0 ? (2 * n - 2 - i) % n : i, s)); k.quad([a[i][0], y0, a[i][1]], [b[i][0], y1, b[i][1]], [b[j][0], y1, b[j][1]], [a[j][0], y0, a[j][1]]); } } col = was;
+      const lid = ([y, p], up) => { let x = 0, z = 0; for (const q of p) { x += q[0] / n; z += q[1] / n; } for (let i = 0; i < n; i++) { const a = [p[i][0], y, p[i][1]], b = [p[(i + 1) % n][0], y, p[(i + 1) % n][1]]; if (up) k.tri([x, y, z], b, a); else k.tri([x, y, z], a, b); } }; if (cap) lid(S[S.length - 1], true); if (foot) lid(S[0], false); return k; },
+    slab(p, h, y = 0, o) { return k.loft([[y, p], [y + h, p]], o); },
+    box(W, h, d, x = 0, y = 0, z = 0, ry = 0) { return ry ? k.at(x, y, z, ry, () => k.slab(rect(W, d), h, 0, { foot: true })) : k.slab(rect(W, d, x, z), h, y, { foot: y > 0 }); },
+    tap(w0, d0, w1, d1, h, x = 0, y = 0, z = 0, o) { return k.loft([[y, rect(w0, d0, x, z)], [y + h, rect(w1, d1, x, z)]], o); },
+    // turned on a lathe: [[radius, height], ...] from the foot up. From nine sides on it is round; sharp steps in the outline stay sharp
+    turn(T, n = 24, x = 0, y = 0, z = 0, { hue = null, smooth = n > 8, open = false, from = 0 } = {}) { const L = T.length, seg = []; for (let i = 0; i + 1 < L; i++) seg.push(unit([T[i + 1][1] - T[i][1], T[i][0] - T[i + 1][0], 0])); const nrm = (i, e) => { const a = seg[i], b = seg[e ? i + 1 : i - 1]; return b && a[0] * b[0] + a[1] * b[1] > 0.72 ? unit([a[0] + b[0], a[1] + b[1], 0]) : a; }, q = n === 4 ? sqrt(2) : 1, A0 = from + (n === 4 ? PI / 4 : n === 8 ? PI / 8 : 0), was = col;
+      for (let i = 0; i + 1 < L; i++) { const [r0, y0] = T[i], [r1, y1] = T[i + 1], a = nrm(i, 0), b = nrm(i, 1); for (let j = 0; j < n; j++) { const t = A0 + j / n * TAU, u = A0 + (j + 1) / n * TAU, c0 = cos(t), s0 = sin(t), c1 = cos(u), s1 = sin(u), pt = (r, h, c, s) => [x + r * q * c, y + h, z + r * q * s]; if (hue) k.c(hue(j, i));
+        if (smooth) k.quad(pt(r0, y0, c0, s0), pt(r1, y1, c0, s0), pt(r1, y1, c1, s1), pt(r0, y0, c1, s1), [a[0] * c0, a[1], a[0] * s0], [b[0] * c0, b[1], b[0] * s0], [b[0] * c1, b[1], b[0] * s1], [a[0] * c1, a[1], a[0] * s1]); else k.quad(pt(r0, y0, c0, s0), pt(r1, y1, c0, s0), pt(r1, y1, c1, s1), pt(r0, y0, c1, s1)); } }
+      col = was; const [r, h] = T[L - 1]; if (r > 0.01 && !open) for (let j = 0; j < n; j++) { const t = A0 + j / n * TAU, u = A0 + (j + 1) / n * TAU; k.tri([x, y + h, z], [x + r * q * cos(u), y + h, z + r * q * sin(u)], [x + r * q * cos(t), y + h, z + r * q * sin(t)]); } return k; },
+    cyl(r, h, x = 0, y = 0, z = 0, n = 16, r2 = r) { return k.turn([[r, 0], [r2, h]], n, x, y, z); },
+    cone(r, h, x = 0, y = 0, z = 0, n = 14) { return k.turn([[r, 0], [0, h]], n, x, y, z); },
+    dome(r, h = r, x = 0, y = 0, z = 0, n = 20, o) { return k.turn(Array.from({ length: 8 }, (_, i) => [r * cos(i / 7 * PI / 2), h * sin(i / 7 * PI / 2)]), n, x, y, z, o); },
+    ball(r, x = 0, y = 0, z = 0, n = 18, o) { const h = max(5, n >> 1); return k.turn(Array.from({ length: h + 1 }, (_, i) => [r * sin(i / h * PI), -r * cos(i / h * PI)]), n, x, y, z, o); },
+    onion(r, h, x = 0, y = 0, z = 0, n = 16, o) { return k.turn([[0.74, 0], [0.93, 0.09], [1, 0.22], [0.97, 0.34], [0.82, 0.49], [0.56, 0.64], [0.29, 0.77], [0.12, 0.88], [0.035, 1]].map(([a, b]) => [a * r, b * h]), n, x, y, z, o); },
+    // a beam from here to there
+    bar(p, q, W = 1, D = W) { const f = unit(sub(q, p)), s = unit(abs(f[1]) > 0.96 ? cross(f, [1, 0, 0]) : cross(f, [0, 1, 0])), u = cross(s, f), c = (o, i, j) => [o[0] + s[0] * i * W / 2 + u[0] * j * D / 2, o[1] + s[1] * i * W / 2 + u[1] * j * D / 2, o[2] + s[2] * i * W / 2 + u[2] * j * D / 2], E = [[1, 1], [-1, 1], [-1, -1], [1, -1]]; for (let i = 0; i < 4; i++) { const [a, b] = E[i], [e, g] = E[(i + 1) % 4]; k.quad(c(p, a, b), c(q, a, b), c(q, e, g), c(p, e, g)); } k.quad(c(q, 1, 1), c(q, 1, -1), c(q, -1, -1), c(q, -1, 1)); k.quad(c(p, 1, 1), c(p, -1, 1), c(p, -1, -1), c(p, 1, -1)); return k; },
+    // a round pipe along points; r may change along it
+    pipe(L, r, n = 6, shut = false) { const R = typeof r === 'function' ? r : () => r, z = L.length, rows = []; let s = null; for (let i = 0; i < z; i++) { const a = L[shut ? (i + z - 1) % z : max(0, i - 1)], b = L[shut ? (i + 1) % z : min(z - 1, i + 1)], f = unit(sub(b, a)); if (!s) s = unit(cross(f, abs(f[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0])); const d = s[0] * f[0] + s[1] * f[1] + s[2] * f[2]; s = unit([s[0] - f[0] * d, s[1] - f[1] * d, s[2] - f[2] * d]); const u = cross(f, s), row = []; for (let j = 0; j < n; j++) { const t = j / n * TAU, e = [s[0] * cos(t) + u[0] * sin(t), s[1] * cos(t) + u[1] * sin(t), s[2] * cos(t) + u[2] * sin(t)], q = R(i / (z - 1)); row.push([[L[i][0] + e[0] * q, L[i][1] + e[1] * q, L[i][2] + e[2] * q], e]); } rows.push(row); }
+      for (let i = 0; i + (shut ? 0 : 1) < z; i++) { const a = rows[i], b = rows[(i + 1) % z]; for (let j = 0; j < n; j++) { const g = (j + 1) % n; k.quad(a[j][0], a[g][0], b[g][0], b[j][0], a[j][1], a[g][1], b[g][1], b[j][1]); } }
+      if (!shut) for (const [e, back] of [[0, 1], [z - 1, 0]]) if (R(e / (z - 1)) > 0.45) for (let j = 1; j + 1 < n; j++) { const q = rows[e]; if (back) k.tri(q[0][0], q[j + 1][0], q[j][0]); else k.tri(q[0][0], q[j][0], q[j + 1][0]); } return k; },
+    // any bent sheet: f(u, v) -> [x, y, z], u and v from 0 to 1; its outside is on the side of (along v) x (along u)
+    sheet(f, nu, nv, { hue = null, ring = false } = {}) { const G = [], F = []; for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) G.push(f(i / nu, j / nv)); const id = (i, j) => i * (nv + 1) + j, was = col; for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) { const a = ring && (i === 0 || i === nu) ? [G[id(nu - 1, j)], G[id(1, j)]] : [G[id(max(0, i - 1), j)], G[id(min(nu, i + 1), j)]], b = [G[id(i, max(0, j - 1))], G[id(i, min(nv, j + 1))]]; let q = cross(sub(b[1], b[0]), sub(a[1], a[0])); if (hypot(...q) < 1e-9) q = [0, 1, 0]; F.push(unit(q)); }
+      for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { if (hue) k.c(hue(i, j)); const a = id(i, j), b = id(i, j + 1), c = id(i + 1, j + 1), d = id(i + 1, j); k.quad(G[a], G[b], G[c], G[d], F[a], F[b], F[c], F[d]); } col = was; return k; },
+    // a roof with a ridge along x
+    gable(l, W, h, x = 0, y = 0, z = 0, ry = 0, hip = 0) { return k.at(x, y, z, ry, () => { const a = l / 2, b = W / 2, r = a - hip; k.quad([-a, 0, b], [a, 0, b], [r, h, 0], [-r, h, 0]); k.quad([a, 0, -b], [-a, 0, -b], [-r, h, 0], [r, h, 0]); k.tri([a, 0, b], [a, 0, -b], [r, h, 0]); k.tri([-a, 0, -b], [-a, 0, b], [-r, h, 0]); }); },
+    // cut from a sheet that faces +z: an outline [[x, y], ...] around its middle
+    leaf(L, z = 0) { let x = 0, y = 0, a = 0; const n = L.length; for (let i = 0; i < n; i++) { const [u, v] = L[i], [s, t] = L[(i + 1) % n]; x += u / n; y += v / n; a += u * t - s * v; } for (let i = 0; i < n; i++) { const p = [...L[i], z], q = [...L[(i + 1) % n], z]; if (a > 0) k.tri([x, y, z], p, q); else k.tri([x, y, z], q, p); } return k; },
+    disc(r, x = 0, y = 0, z = 0, n = 24) { return k.leaf(Array.from({ length: n }, (_, i) => [x + r * cos(i / n * TAU), y + r * sin(i / n * TAU)]), z); },
+    // a window or doorway with a round top (or a pointed one)
+    door(W, h, x = 0, y = 0, z = 0, sharp = false) { const L = [[x - W / 2, y], [x + W / 2, y]], s = h - (sharp ? W * 0.85 : W / 2); for (let i = 0; i <= 8; i++) { const a = i / 8 * PI, t = cos(a) * W / 2; L.push([x + t, y + s + (sharp ? (1 - abs(cos(a)) ** 1.7) * W * 0.85 : sin(a) * W / 2)]); } return k.leaf(L, z); },
+    // a line drawn with a flat brush on a wall that faces +z: W wide, d thick
+    stroke(x0, y0, x1, y1, W, d = W / 3, z = 0) { const l = hypot(x1 - x0, y1 - y0) || 1, u = -(y1 - y0) / l * W / 2, v = (x1 - x0) / l * W / 2, a = [x0 - u, y0 - v], b = [x1 - u, y1 - v], c = [x1 + u, y1 + v], e = [x0 + u, y0 + v], q = [a, b, c, e], g = z + d / 2, f = z - d / 2; k.quad(...q.map((p) => [...p, g])); k.quad(...q.slice().reverse().map((p) => [...p, f])); for (let i = 0; i < 4; i++) { const p = q[i], r = q[(i + 1) % 4]; k.quad([...p, f], [...r, f], [...r, g], [...p, g]); } return k; },
+    // a block with an arched way through it (along z)
+    gate(W, H, D, open, spring, { x = 0, y = 0, z = 0, sharp = 0, n = 10 } = {}) { return k.at(x, y, z, 0, () => { const r = open / 2, a = W / 2, d = D / 2, T = [[-r, 0], ...Array.from({ length: n + 1 }, (_, i) => { const t = PI - i / n * PI, c = cos(t); return [c * r, spring + (sharp ? (1 - abs(c) ** 1.7) * r * sharp : sin(t) * r)]; }), [r, 0]];
+      for (const s of [1, -1]) { const q = (p) => k.quad(...(s > 0 ? p : p.reverse()).map(([u, v]) => [u, v, d * s])); q([[-a, 0], [-r, 0], [-r, H], [-a, H]]); q([[r, 0], [a, 0], [a, H], [r, H]]); for (let i = 1; i + 2 < T.length; i++) q([T[i], T[i + 1], [T[i + 1][0], H], [T[i][0], H]]); }
+      for (let i = 0; i + 1 < T.length; i++) k.quad([...T[i], d], [...T[i], -d], [...T[i + 1], -d], [...T[i + 1], d]); k.quad([a, 0, d], [a, 0, -d], [a, H, -d], [a, H, d]); k.quad([-a, 0, -d], [-a, 0, d], [-a, H, d], [-a, H, -d]); k.quad([-a, H, d], [a, H, d], [a, H, -d], [-a, H, -d]); }); },
+    // an oval wall or stand: outer edge (a, b), inner edge (ia, ib), their heights may change on the way round
+    oval(a, b, ia, ib, h, { ih = h, n = 48, from = 0, to = TAU, y = 0, foot = 1, hue = null } = {}) { const H = typeof h === 'function' ? h : () => h, I = typeof ih === 'function' ? ih : () => ih, was = col; for (let i = 0; i < n; i++) { const t = from + (to - from) * i / n, u = from + (to - from) * (i + 1) / n, e = (q, A, B, v) => [cos(q) * A, v, sin(q) * B]; if (hue) k.c(hue(i));
+      k.quad(e(t, a * foot, b * foot, y), e(t, a, b, H(t)), e(u, a, b, H(u)), e(u, a * foot, b * foot, y)); k.quad(e(u, ia, ib, y), e(u, ia, ib, I(u)), e(t, ia, ib, I(t)), e(t, ia, ib, y)); k.quad(e(t, a, b, H(t)), e(t, ia, ib, I(t)), e(u, ia, ib, I(u)), e(u, a, b, H(u))); }
+      if (to - from < TAU - 0.01) for (const [q, s] of [[from, 1], [to, -1]]) { const p = [[cos(q) * a, y, sin(q) * b], [cos(q) * ia, y, sin(q) * ib], [cos(q) * ia, I(q), sin(q) * ib], [cos(q) * a, H(q), sin(q) * b]]; k.quad(...(s > 0 ? p : p.reverse())); } col = was; return k; },
+    // the finished piece. It is a little darker towards the ground, as if it stood in its own shade
+    done() { const n = P.length / 3, pos = new Float32Array(P), nor = new Int8Array(n * 4), out = new Uint8Array(n * 4); let top = 0, wide = 0; for (let i = 0; i < n; i++) { top = max(top, P[i * 3 + 1]); wide = max(wide, hypot(P[i * 3], P[i * 3 + 2])); } for (let i = 0; i < n; i++) { const y = min(1, max(0, P[i * 3 + 1] / (top * 0.34 || 1))), s = 0.86 + 0.14 * sqrt(y); for (let q = 0; q < 3; q++) { nor[i * 4 + q] = Math.round(N[i * 3 + q] * 127); out[i * 4 + q] = Math.round(min(1, C[i * 3 + q] * s) * 255); } out[i * 4 + 3] = 255; } return { pos, nor, col: out, n, top, wide: wide * 2 }; },
+  };
+  return k;
+}

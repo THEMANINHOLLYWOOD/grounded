@@ -450,10 +450,11 @@ function askEvents(S, core) {
 
 // ---------------------------------------------------------------- layers, stats, views
 const LAYERS = [
+  ['storm', /\b(?:hurricanes?|typhoons?|cyclones?|tropical storms?)\b/g, 'hurricanes and typhoons'],
   ['warn', /\b(?:weather |storm |nws )?(?:warnings?|advisor(?:y|ies)|watches)\b|\bweather alerts?\b|\bsevere weather\b|\btornado(?:es)?\b/g, 'weather warnings'],
   ['terrain', /\b(?:mountains?|topograph\w*|topo|terrain|elevation|relief|hills?|valleys?|peaks?|landscape|landforms?)\b/g, 'mountains and terrain'],
   ['water', /\b(?:rivers?|lakes?|water(?:ways?)?|oceans?|streams?|coast(?:line)?s?)\b/g, 'rivers and lakes'],
-  ['radar', /\b(?:rain|radar|precip\w*|weather|storms?|snow|showers?)\b/g, 'rain radar'],
+  ['radar', /\b(?:rain|radar|precip\w*|weather|storms?|snow|showers?)\b/g, 'rain and snow'],
   ['quake', /\b(?:earthquakes?|quakes?|seismic|tremors?)\b/g, 'earthquakes'],
   ['fire', /\b(?:wild ?fires?|fires?|smoke)\b/g, 'wildfires'],
   ['volc', /\b(?:volcano(?:es|s)?|volcanic|eruptions?|ash(?: clouds?)?)\b/g, 'volcanoes'],

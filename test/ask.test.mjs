@@ -361,10 +361,11 @@ live pov cinematic step inside share notify me zoom out alaska hawaii please can
 // speed: under 5 ms a phrase once the index is built (it is far under; the limit is the promise made to the page)
 {
   const fresh = { airports: airports.slice(), events, now: NOW, tz: 'America/Los_Angeles' };
-  let t0 = performance.now(); parseAsk('lax to nyc', fresh); const build = performance.now() - t0;
-  const qs = [...new Set(seen)]; t0 = performance.now(); let worst = 0;
+  const spent = (from) => { const c = process.cpuUsage(from); return (c.user + c.system) / 1000; }; // (the time it really worked: on a busy machine the clock on the wall also counts everybody else's)
+  let c0 = process.cpuUsage(); parseAsk('lax to nyc', fresh); const build = spent(c0);
+  const qs = [...new Set(seen)]; c0 = process.cpuUsage(); let worst = 0;
   for (let k = 0; k < 5; k++) for (const q of qs) { const t = performance.now(); parseAsk(q, fresh); worst = Math.max(worst, performance.now() - t); }
-  const avg = (performance.now() - t0) / (qs.length * 5);
+  const avg = spent(c0) / (qs.length * 5);
   assert.ok(avg < 5, `average ${avg.toFixed(2)} ms`); assert.ok(build < 500, `index build ${build.toFixed(0)} ms`);
   ok(`speed: index built once in ${build.toFixed(0)} ms, then ${avg.toFixed(3)} ms a phrase on average (slowest ${worst.toFixed(1)} ms) over ${qs.length} phrases`);
 }

@@ -4,7 +4,7 @@
 //
 //   const N = names({ canvas, G, coarse });   N.frame(camera, dt, { extra, keep, off })
 //     extra(Z) -> [{ k: style, s: text, x, z (map), y (height), p (importance: low first), id, dy, ref: { x, y, z } it moves with }]
-//     keep [[x0, y0, x1, y1]] px kept free
+//     keep [[x0, y0, x1, y1]] px kept free · solid() -> [{ x0, y0, x1, y1, parts }] what stands on the map: no name lies across it, and a city's steps aside
 //   N.hit(x, y) -> the name under a point: { k, s, x, z, id }
 const FACE = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif', soft = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 // style: [weight, px, colour, alpha, capitals with px between letters, italic, room kept free around it (px across, down)]
@@ -13,6 +13,7 @@ const ST = {
   city1: [600, 14, '22,25,29', 0.92, 0, 0, 20, 12], city2: [600, 12.5, '22,25,29', 0.86, 0, 0, 18, 10], city3: [600, 11.5, '22,25,29', 0.78, 0, 0, 16, 9],
   town: [500, 11, '22,25,29', 0.68, 0, 0, 16, 9], area: [600, 9.5, '22,25,29', 0.42, 0.9, 0, 18, 12], water: [500, 11, '74,116,150', 0.85, 0.3, 1, 24, 14], river: [500, 11, '74,116,150', 0.85, 0.6, 1, 24, 14],
   road1: [600, 10, '64,70,78', 0.8, 0, 0, 30, 6], road2: [500, 9.5, '64,70,78', 0.68, 0, 0, 30, 5], place: [700, 11, '22,25,29', 0.96, 0, 0, 8, 5], stop: [600, 10, '22,25,29', 0.72, 0, 0, 10, 6], air: [700, 10, '22,25,29', 0.82, 0.4, 0, 8, 5], spot: [600, 10.5, '22,25,29', 0.86, 0, 0, 8, 5], ship: [600, 10, '46,92,128', 0.9, 0, 0, 8, 5], train: [600, 10, '30,104,90', 0.95, 0, 0, 8, 5], bus: [700, 9.5, '77,91,154', 0.95, 0, 0, 6, 4],
+  storm: [700, 11, '47,68,148', 0.96, 0, 0, 0, 8, 5],
   plane: [600, 10, '46,52,60', 0.86, 0, 0, 6, 4], plane1: [700, 11, '22,25,29', 1, 0, 0, 6, 4], rwy: [700, 10.5, '22,25,29', 0.5, 0.8, 0, 8, 5], gate: [600, 9, '190,82,52', 0.85, 0, 0, 4, 2], here: [600, 11.5, '255,107,74', 1, 0, 0, 8, 5],
 };
 const SHORT = { "People's Republic of China": 'China', 'United States of America': 'United States', 'Turkish Republic of Northern Cyprus': 'Northern Cyprus', 'Democratic Republic of the Congo': 'DR Congo', 'Republic of the Congo': 'Congo', 'United Arab Emirates': 'UAE', 'The Gambia': 'Gambia', 'The Bahamas': 'Bahamas', 'Federated States of Micronesia': 'Micronesia', 'Falkland Islands / Malvinas': 'Falkland Islands' };
@@ -24,7 +25,7 @@ export default function names({ canvas, G, coarse = false, reduce = false }) {
   function size(k, s) {
     const id = k + '\n' + s; let q = SZ.get(id); if (q) return q; const T = k === 'country' || k === 'state' || k === 'area' ? s.toUpperCase() : s;
     // long names of places break in two
-    const lines = []; if (T.length > 17 && T.includes(' ') && !/^(road|stop|spot|ship|train|bus|place|plane)/.test(k)) { const m = T.length / 2; let best = -1; for (let i = T.indexOf(' '); i >= 0; i = T.indexOf(' ', i + 1)) if (best < 0 || Math.abs(i - m) < Math.abs(best - m)) best = i; lines.push(T.slice(0, best), T.slice(best + 1)); } else lines.push(T);
+    const lines = []; if (T.length > 17 && T.includes(' ') && !/^(road|stop|spot|ship|train|bus|place|plane|storm)/.test(k)) { const m = T.length / 2; let best = -1; for (let i = T.indexOf(' '); i >= 0; i = T.indexOf(' ', i + 1)) if (best < 0 || Math.abs(i - m) < Math.abs(best - m)) best = i; lines.push(T.slice(0, best), T.slice(best + 1)); } else lines.push(T);
     const px = set(pen, k), lh = px * 1.16; q = { id, lines, lh, w: Math.ceil(Math.max(...lines.map((l) => pen.measureText(l).width)) + 8), h: Math.ceil(lh * lines.length + 7) }; if (SZ.size > 6000) SZ.clear(); SZ.set(id, q); return q;
   }
   function sprite(k, s) {
@@ -79,15 +80,16 @@ export default function names({ canvas, G, coarse = false, reduce = false }) {
     const C = choices(o), max = coarse ? 46 : W > 1100 ? 90 : 64, taken = (o.keep || []).map((r) => r.slice()), kept = [], by = new Map(), was = new Map(); for (const l of on) { const k = l.k + l.s; (was.get(k) || was.set(k, []).get(k)).push(l); }
     for (const c of C) { if (c.line) { const w = (was.get(c.k + c.s) || []).find((l) => l.t === c.t); if (!(c.k === 'river' ? ride(c, w) : along(c, w))) { c.skip = 1; continue; } } else { c.X = G.near(c.x); if (!put(c, c.X, c.y, c.z) || c.sx < -40 || c.sx > W + 40 || c.sy < -20 || c.sy > H + 20) { c.skip = 1; continue; } }
       const w = was.get(c.k + c.s); if (w) for (const l of w) if (Math.hypot(l.sx - c.sx, l.sy - c.sy) < (c.line ? 10 : 60)) { c.old = l; c.p -= 1.2; break; } }
-    C.sort((a, b) => a.p - b.p); let n = 0; for (const l of on) l.want = 0;
-    for (const c of C) { if (c.skip) continue; if (n >= max) break; const q = size(c.k, c.s), st = ST[c.k] || ST.town, [, , , , , , rx, ry] = st, cy = c.sy + (c.dy || 0); let hw = q.w / 2 + rx / 2, hh = q.h / 2 + ry / 2;
+    C.sort((a, b) => a.p - b.p); const S = o.solid ? o.solid() : []; let n = 0; for (const l of on) l.want = 0;
+    for (const c of C) { if (c.skip) continue; if (n >= max) break; const q = size(c.k, c.s), st = ST[c.k] || ST.town, [, , , , , , rx, ry] = st; let cy = c.sy + (c.dy || 0), hw = q.w / 2 + rx / 2, hh = q.h / 2 + ry / 2;
       if (c.line) { const cs = Math.abs(Math.cos(c.rot)), sn = Math.abs(Math.sin(c.rot)); [hw, hh] = [q.w / 2 * cs + q.h / 2 * sn + 5, q.w / 2 * sn + q.h / 2 * cs + 3]; }
-      const x0 = c.sx - hw, x1 = c.sx + hw, y0 = cy - hh, y1 = cy + hh; if (!c.must && taken.some((r) => x0 < r[2] && x1 > r[0] && y0 < r[3] && y1 > r[1])) continue;
-      const one = c.same || c.s, same = by.get(one); if (same && same.some((s) => Math.hypot(s[0] - c.sx, s[1] - cy) < (c.same ? 520 : c.line ? 340 : 170))) continue; (same || by.set(one, []).get(one)).push([c.sx, cy]);
-      taken.push([x0, y0, x1, y1]); n++; const l = c.old && !c.old.want ? c.old : { a: 0 }; Object.assign(l, { k: c.k, s: c.s, x: c.x, y: c.y, z: c.z, line: c.line, t: c.t, i0: c.i0, i1: c.i1, a0: c.a0, a1: c.a1, b0: c.b0, b1: c.b1, pu: c.pu, pv: c.pv, id: c.id, ref: c.ref || null, dy: c.dy || 0, rot: c.rot || 0, sx: c.sx, sy: c.sy, want: 1, q: sprite(c.k, c.s), al: (c.a ?? 1) * st[3] }); if (!c.old) on.push(l); kept.push(l); }
+      const x0 = c.sx - hw, x1 = c.sx + hw; if (S.length && !c.must && !/^(spot|place|here|plane|storm)/.test(c.k)) { const b = over(S, c.sx - q.w / 2, cy - q.h / 2, c.sx + q.w / 2, cy + q.h / 2); if (b) { if (!/^city/.test(c.k)) continue; const up = b.y0 - q.h / 2 - 3 - c.sy, down = b.y1 + q.h / 2 + 18 - c.sy; c.dy = -up < 90 ? up : down; cy = c.sy + c.dy; } }
+      const y0 = cy - hh, y1 = cy + hh; if (!c.must && taken.some((r) => x0 < r[2] && x1 > r[0] && y0 < r[3] && y1 > r[1])) continue;
+      const one = c.same || (c.k === 'stop' && c.s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '')) || c.s, same = by.get(one); if (same && same.some((s) => Math.hypot(s[0] - c.sx, s[1] - cy) < (c.same ? 520 : c.line ? 340 : c.k === 'stop' ? 420 : 170))) continue; (same || by.set(one, []).get(one)).push([c.sx, cy]);
+      taken.push([x0, y0, x1, y1]); n++; const l = c.old && !c.old.want ? c.old : { a: 0 }; Object.assign(l, { k: c.k, s: c.s, x: c.x, y: c.y, z: c.z, line: c.line, t: c.t, i0: c.i0, i1: c.i1, a0: c.a0, a1: c.a1, b0: c.b0, b1: c.b1, pu: c.pu, pv: c.pv, id: c.id, ref: c.ref || null, to: c.dy || 0, dy: l.dy ?? (c.dy || 0), rot: c.rot || 0, sx: c.sx, sy: c.sy, want: 1, q: sprite(c.k, c.s), al: (c.a ?? 1) * st[3] }); if (!c.old) on.push(l); kept.push(l); }
     if (c0(on)) on = on.filter((l) => l.want || l.a > 0.02);
   }
-  const c0 = (L) => L.length > 0;
+  const c0 = (L) => L.length > 0, over = (S, x0, y0, x1, y1) => S.find((s) => x0 < s.x1 && x1 > s.x0 && y0 < s.y1 && y1 > s.y0 && s.parts.some((r) => x0 < r[2] && x1 > r[0] && y0 < r[3] && y1 > r[1]));
 
   function frame(camera, dt, o = {}) {
     const w = canvas.clientWidth, h = canvas.clientHeight, r = Math.min(devicePixelRatio || 1, 2); if (w !== W || h !== H || r !== dpr) { W = w; H = h; if (r !== dpr) SP.clear(); dpr = r; canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr); wait = 0; still = ''; }
@@ -96,6 +98,7 @@ export default function names({ canvas, G, coarse = false, reduce = false }) {
     wait -= dt; let sum = 0; for (let i = 0; i < 16; i++) sum += M[i] * (i + 1); const moved = Math.abs(sum - lastV) > 1e-9; lastV = sum;
     if (wait <= 0) { wait = moved ? 0.16 : 0.5; plan(o); }
     let busy = moved; for (const l of on) { const r = l.ref; if (r && (r.x !== l.x || r.y !== l.y || r.z !== l.z)) { l.x = r.x; l.y = r.y; l.z = r.z; busy = true; } }
+    for (const l of on) if (l.to !== l.dy) { busy = true; l.dy = reduce || Math.abs(l.to - l.dy) < 0.3 ? l.to : l.dy + (l.to - l.dy) * (1 - Math.exp(-dt * 8)); }
     for (const l of on) if (Math.abs(l.want - l.a) > 0.004) { busy = true; l.a += (l.want - l.a) * (reduce ? 1 : 1 - Math.exp(-dt * (l.want ? 7 : 11))); if (Math.abs(l.want - l.a) < 0.01) l.a = l.want; }
     if (!busy && drawn) return; drawn = true; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, canvas.width, canvas.height);
     for (const l of on) { if (l.a < 0.01) continue; if (l.i1) lie(l); else if (l.line) lay(l); else { put(l, G.near(l.x), l.y, l.z); } const q = l.q; g.globalAlpha = l.a * l.al;
