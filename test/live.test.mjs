@@ -3,7 +3,7 @@
 // serves circles shaped like adsb.fi's answer. usage: node test/live.test.mjs
 import assert from 'node:assert/strict';
 import { store, call } from './mock.mjs';
-import { pack, unpack, ahead, lasts } from '../packed.js'; import zlib from 'node:zlib';
+import { pack, unpack, ahead, lasts, between } from '../packed.js'; import zlib from 'node:zlib';
 import { CELLS, OLD, row, merge, urgent, share, km, america } from '../api/_sky.js';
 const ok = (m) => console.log('ok  ' + m), t00 = Date.now(), wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const S = store(), port = await S.listen();
@@ -14,6 +14,16 @@ process.env.KV_REST_API_URL = `http://127.0.0.1:${port}`; process.env.KV_REST_AP
   const p = pack(R, now), U = unpack(JSON.parse(JSON.stringify(p))), by = (L) => [...L].sort((a, b) => (a[0] < b[0] ? -1 : 1)); assert.deepEqual(by(U), by(R)); assert.equal(p.n, 4); assert.deepEqual(unpack(pack([], now)), []); assert.deepEqual(unpack(null), []); assert.deepEqual(unpack({ ac: [1] }), [1], 'rows from an older page pass through');
   const [la, lo] = ahead(R[2], now + 3600e3); assert.ok(Math.abs(la + 17.2) < 1e-9 && lo > -172 && lo < -171, 'an hour east of 179.9 is on the other side: ' + lo); assert.deepEqual(ahead(R[1], now + 1e7), [-33.95, 151.18], 'one on the ground stays'); assert.ok(ahead(['', '', 88.9, 0, 30000, 500, 0, '', now], now + 9e6)[0] <= 89);
   ok('packed and unpacked: the same rows; flown on over the date line'); }
+
+// ================= between two recordings: who is only in the first leaves, who is only in the second comes, each at a moment of its own
+{ const tA = 1798069418000, hex = (i) => (0xa00000 + i * 7).toString(16), part = ([a, b], t) => Math.min(1, Math.max(0, (t - a) / (b - a)));
+  // 24 December's longest gap: 4,959 planes counted, then 4,758; 2,832 of them are in both
+  const both = 2832, goes = 4959 - both, comes = 4758 - both;
+  for (const min of [1, 5, 12, 30, 40]) { const tB = tA + min * 60000, G = Array.from({ length: goes }, (_, i) => between(hex(i), tA, tB)), C = Array.from({ length: comes }, (_, i) => between(hex(i + goes), tA, tB)), done = (L, t) => L.reduce((s, w) => s + part(w, t), 0);
+    assert.ok([...G, ...C].every(([a, b]) => a >= tA && b <= tB && b > a), min + ' min: all of it between the two, nothing hops at either');
+    let last = 0; for (let u = 0; u <= 1.0001; u += 0.05) { const t = tA + u * (tB - tA), up = both + goes - done(G, t) + done(C, t), share = done(G, t) / goes; assert.ok(up > 4758 * 0.98 && up < 4959 * 1.02, `${min} min: ${up.toFixed(0)} planes up after ${(u * 100).toFixed(0)}% of the time`); assert.ok(share - last < 0.1, `${min} min: ${((share - last) * 100).toFixed(0)}% of them go within a twentieth of the time`); last = share; } }
+  for (const h of ['a2bbc6', '~2b1f04', '']) { assert.deepEqual(between(h, tA, tA + 3e5), between(h, tA, tA + 3e5)); assert.ok(between(h, tA, tA + 3e5).every(Number.isFinite), 'any address: ' + h); }
+  ok('between two recordings the planes come and go one by one, as many at a time as were counted'); }
 
 // ================= the circles
 { assert.equal(CELLS.length, 140); assert.equal(new Set(CELLS.map((c) => c[0] + ',' + c[1])).size, 140); const w = CELLS.reduce((s, c) => s + c[2], 0); assert.ok(w > 850 && w <= 1000, 'a share of a thousand: ' + w); assert.ok(CELLS.every(([a, b, c], i) => Math.abs(a) <= 70 && Math.abs(b) <= 180 && (!i || c <= CELLS[i - 1][2])));

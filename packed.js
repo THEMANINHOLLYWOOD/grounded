@@ -17,3 +17,6 @@ export function unpack(o) {
 export const lasts = (feet, knots, climb) => (feet >= 28000 && knots > 300 && Math.abs(climb || 0) < 700 ? 28 : 14) * 60000;
 // where an aircraft is at another moment, flown on along its heading at its speed: [lat, lon]
 export function ahead(r, ms) { const k = r[4] < 0 ? 0 : r[5] * (ms - r[8]) / 216e6, t = r[6] * Math.PI / 180, lo = r[3] + Math.sin(t) * k / Math.max(0.05, Math.cos(r[2] * Math.PI / 180)); return [Math.max(-89, Math.min(89, r[2] + Math.cos(t) * k)), lo > 180 ? lo - 360 : lo < -180 ? lo + 360 : lo]; }
+// one that is in only one of two recordings goes, or comes, somewhere between them: when, from its address (always the same moment, and everybody's spread
+// evenly, so that in between as many are up as were counted). [from, to] in ms, as long as it takes to fade
+export function between(hex, tA, tB) { let h = 0x2F6E2B1; for (let i = 0; i < hex.length; i++) h = Math.imul(h ^ hex.charCodeAt(i), 0x9E3779B1); h = Math.imul(h ^ (h >>> 15), 0x85EBCA6B); const f = Math.min(120000, (tB - tA) / 4), a = tA + ((h ^ (h >>> 13)) >>> 0) / 4294967296 * (tB - tA - f); return [a, a + f]; }

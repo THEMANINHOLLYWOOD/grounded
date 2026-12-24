@@ -476,7 +476,7 @@ import relief from './relief.js';
 import * as GEO from './geo.js';
 import { unpackDay, building, openingRec, warming, softly } from './days.js'; import { off } from './off.js';
 import strip, { curve } from './strip.js'; import hands from './hands.js';
-import { unpack, ahead, lasts } from './packed.js';
+import { unpack, ahead, lasts, between } from './packed.js';
 import names from './names.js';
 import { makeReader, AIRLINE_NAME } from './read.js';
 import { apZone, offMin, REC_DAY, leftOn } from './tz.js';
@@ -2137,7 +2137,7 @@ function status(n) {
   else if (LIVE.on && LIVE.at == null) { const near = G.Z >= 3.6, sh = MOV.F && shipsOn() ? MOV.F.info.ships : 0, tr = MOV.F && MOV.on.trains && near ? MOV.F.info.trains : 0, few = (v, one, many = one + 's') => (v ? `<b>${v.toLocaleString()}</b> ${v === 1 ? one : many}` : ''); const bu = MOV.F && MOV.on.bus && G.Z > 10.8 ? MOV.F.info.bus : 0, kinds = [[inView(n), 'flight'], [sh, 'ship'], [tr, 'train'], slim ? [bu, 'bus', 'buses'] : [bu, 'bus or tram', 'buses and trams']].filter((q) => q[0]), room = () => kinds.reduce((w, q) => w + String(q[0]).length + (q[2] || q[1]).length + 5, 0); while (slim && kinds.length > 1 && room() > 44) kinds.splice(kinds.indexOf(kinds.reduce((a, b) => (b[0] < a[0] ? b : a))), 1); // (a phone's one line: the credit beside it stays whole)
     const list = kinds.map((q) => few(...q)).join(' · '), all = `${b} flights in the air right now`;
     if (G.Z > 13.2 && MOV.on.cars && MOV.T) h = slim ? `${bu ? `<b>${bu}</b> buses live · ` : ''}street traffic ${MOV.slow.n ? 'at measured speeds' : 'modeled'}` : `${list ? list + ', live · ' : ''}cars and city trains modeled${MOV.slow.n ? ', at measured speeds' : ''}`; else h = LIVE.status || (near ? (list ? list + (slim ? '' : ' in view') : all) : sh ? `${b} flights${slim ? '' : ' in the air'} · ${few(sh, 'ship')}` : all); if (src) h += ' · ' + src + (sh > 1 && !slim ? ', <a href="https://openwaters.io/ais/" target="_blank" rel="noopener">Open Waters AIS</a>' : '') + (!slim && G.Z > 13.2 && MOV.on.cars && MOV.T ? roadsBy() : ''); }
-  else if (LIVE.on) h = `${b} flights${slim ? '' : ' in the air'} · recorded${src ? ' · ' + src : ''}`;
+  else if (LIVE.on) { const a = airAt(LIVE.at / 1000); h = `<b>${(a.rec ? Math.round(a.v[0]) : n).toLocaleString()}</b> flights${slim ? '' : ' in the air'} · recorded${src ? ' · ' + src : ''}`; } // (as many as were counted: between two recordings the planes of both are drawn, those that come and those that go)
   else if (STORY) h = `${b} in the air over the US · recorded${slim ? '' : ' · ' + src.replace('fi"', 'lol"').replace('>adsb.fi', '>adsb.lol')}`; else if (EVT) h = `${b} in the air · <a href="#" data-hist="1">${esc(slim ? evDate(EVT.ev) : EVT.ev.title)}</a> · modeled`;
   else h = SKYD && SKYD.rec ? `${b} in the air · recorded over North America` : `${b} in the air${slim ? '' : ' around the world'} · a typical day${osm ? '' : ', modeled'}`;
   if (osm) h += ' · © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
@@ -2354,10 +2354,10 @@ function histBuild(A, B) { // the planes between snapshot A and B (B may be the 
   if (B.t - A.t < 20) B = { t: A.t + 300, ac: A.ac.map((r) => { const q = r.slice(0, 9), [la, lo] = ahead(q, (A.t + 300) * 1000); q[2] = la; q[3] = lo; return q; }) }; // (the two are the same moment: flown on from the one)
   const tA = A.t * 1000, tB = B.t * 1000, dt = Math.max(1, (tB - tA) / 1000), bm = new Map(B.ac.map((r) => [r[0], r])), list = [], byHex = new Map(), byCs = new Map();
   for (const r of A.ac) { const a = histRow(r, tA), q = bm.get(r[0]);
-    if (q) { const [x2, y2] = placeLL(q[2], q[3]), d = Math.hypot(GEO.near(x2, a.x) - a.x, -y2 - a.z); if (d < dt * 0.0022 * (2 / Math.max(0.3, Math.cos(r[2] * DEG)))) { a.vx = (GEO.near(x2, a.x) - a.x) / dt; a.vz = (-y2 - a.z) / dt; a.vy = (0.02 + clamp(q[4], 0, 45000) / 40000 - a.y) / dt; } else a.hout = tB; bm.delete(r[0]); } // (more than ~1,250 km/h apart: not the same flight; let it go)
-    else a.hout = tB;
+    if (q) { const [x2, y2] = placeLL(q[2], q[3]), d = Math.hypot(GEO.near(x2, a.x) - a.x, -y2 - a.z); if (d < dt * 0.0022 * (2 / Math.max(0.3, Math.cos(r[2] * DEG)))) { a.vx = (GEO.near(x2, a.x) - a.x) / dt; a.vz = (-y2 - a.z) / dt; a.vy = (0.02 + clamp(q[4], 0, 45000) / 40000 - a.y) / dt; } else a.hout = between(r[0], tA, tB); bm.delete(r[0]); } // (more than ~1,250 km/h apart: not the same flight; let it go)
+    else a.hout = between(r[0], tA, tB);
     list.push(a); }
-  for (const r of bm.values()) { const a = histRow(r, tB); a.hin = tA; list.push(a); }
+  for (const r of bm.values()) { const a = histRow(r, tB); a.hin = between(r[0], tA, tB); list.push(a); }
   for (const a of list) { byHex.set(a.hex, a); if (a.cs) byCs.set(a.cs, a); }
   return { list, byHex, byCs };
 }
@@ -2416,7 +2416,7 @@ function drawLive(dt, size, n, list, now, main) { // the live planes (or a snaps
   for (let i = 0; i < list.length && n < CAP; i++) {
     const A = list[i]; A.cx *= dk; A.cz *= dk;
     let ramp = 0; if (A.goneT) { ramp = smooth(0, 1, (now - A.goneT) / LIVE_RAMP); if (ramp >= 1) continue; } else if (A.enterT) { const q = (now - A.enterT) / LIVE_RAMP; if (q >= 1) A.enterT = 0; else ramp = 1 - smooth(0, 1, q); }
-    if (A.gnd && G.Z < 10.5 && A.hex !== selLive) continue; if (!A.gnd) act.all++; const p = liveAt(A, now), ya = p.y; let x = nearX(p.x), y = hy(ya), z = p.z; const fl = main && FL.size ? FL.get(A.hex) : null; if (!fl && !(main && A.hex === selLive) && !seen(x, y, z)) continue;
+    if (A.gnd && G.Z < 10.5 && A.hex !== selLive) continue; if (!A.gnd && !(A.hin && now < (A.hin[0] + A.hin[1]) / 2) && !(A.hout && now > (A.hout[0] + A.hout[1]) / 2)) act.all++; const p = liveAt(A, now), ya = p.y; let x = nearX(p.x), y = hy(ya), z = p.z; const fl = main && FL.size ? FL.get(A.hex) : null; if (!fl && !(main && A.hex === selLive) && !seen(x, y, z)) continue;
     let dx = A.vx, dz = A.vz; const L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L; if (L === 1 && !dx && !dz) dx = 1;
     let roll = 0, grow = (fl ? 1 : inK) * (main ? swapG(i) : XF.amp * (1 - swapG(i))) * (cut ? cut(x, z) : 1); if (grow < 0.01) continue;
     if (fl) {
@@ -2430,7 +2430,7 @@ function drawLive(dt, size, n, list, now, main) { // the live planes (or a snaps
     if (bob && !A.gnd) { const ph = i * 1.618 + A.hex.charCodeAt(0), w = turbT; y += (Math.sin(w * 1.9 + ph) + 0.35 * Math.sin(w * 5.1 + ph * 2.3)) * size * 0.07; roll += Math.sin(w * 2.7 + ph) * 0.08 + Math.sin(w * 21 + ph * 3.1) * 0.025; }
     if (ramp > 0 && !(fl && fl.held)) grow *= 1 - ramp;
     if (A.gnd && !fl) grow *= 0.58; // on the ground, close up: near its real size, so that a row of gates is a row and not a heap
-    if (A.hin) grow *= smooth(A.hin, A.hin + 120000, now); if (A.hout) grow *= 1 - smooth(A.hout - 120000, A.hout, now); // in history: in only one of the two snapshots
+    if (A.hin || A.hout) { if (A.hin) grow *= smooth(A.hin[0], A.hin[1], now); if (A.hout) grow *= 1 - smooth(A.hout[0], A.hout[1], now); if (grow < 0.004 && !fl && A.hex !== selLive) continue; } // in history: in only one of the two snapshots, not there yet or gone
     let lu = 0; if (FV.land > 0 && !(fl && fl.held)) { if (A.fvd == null) A.fvd = Math.random(); lu = fvLandU(A.fvd); if (lu >= 1) continue; if (lu > 0) grow *= 1 - smooth(0, 1, lu); } if (FV.on) grow *= 0.5; // the flight view: the others fade where they are
     lu = Math.max(lu, ramp);
     if (main && FV.on && JR.live && A.cs === JR.f.cs) continue; // your flight, live: drawn by the journey
