@@ -1,4 +1,4 @@
-// Grounded: hands a job to opener.js, in the background. off('land', url) -> a promise of what it made of that file; off('lines', null, {...})
+// Grounded: hands a job to opener.js, in the background. off('land', url) -> a promise of what it made of that file; off('loop', null, {...})
 // works on the day it opened before. Jobs are done in the order they were asked for (their files are fetched side by side). The worker goes
 // away once it has had nothing to do for a while.
 let W = null, dead = false, ids = 0, idle = 0, before = Promise.resolve(); const wait = new Map();

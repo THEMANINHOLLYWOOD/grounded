@@ -87,7 +87,7 @@ assert.equal((await server(VIEW)).plan.fl.length, 2); ok('viewer: sees both flig
 
 // ---- the owner switches the edit link on and reads it
 A.use(); A.SH.sheet(); A.SH.sheet(); if (A.$('shBox').hidden) A.SH.sheet();
-await A.click('#shBox [data-key="edit"]', 250); a = A.st(); assert.equal(a.acc.edit, true); assert.match(a.msg, /edit link works/i);
+await A.click('#shBox [data-key="edit"]', 250); await until(() => A.st().acc.edit === true && /edit link works/i.test(A.st().msg)); a = A.st(); assert.equal(a.acc.edit, true); assert.match(a.msg, /edit link works/i);
 await A.click('#shBox [data-a="copy"][data-l="edit"]'); const EDIT = A.copied.at(-1).split('/t/')[1]; assert.ok(EDIT && EDIT !== VIEW && EDIT !== OWN);
 ok('owner: switches the edit link on');
 
@@ -116,10 +116,10 @@ Object.assign(A.JR, { delay: 3 * 60000 }); A.timers.forEach((f) => f()); assert.
 assert.equal(A.st().push, false); await A.click('#flBell'); assert.match(A.$('flAlert').textContent, /cannot show alerts/); assert.deepEqual(A.st().alerts.fl, []); ok('alerts: no support, no pretending');
 
 // ---- the owner makes it public, then switches the link off
-await A.click('#shBox [data-key="pub"]', 250); assert.equal(A.st().acc.pub, true); assert.match(A.st().head, /public/);
-await A.click('#shBox [data-key="view"]', 250); a = A.st(); assert.equal(a.acc.view, false); assert.equal(a.acc.pub, false, 'off means not public either'); assert.match(a.head, /link switched off/);
+await A.click('#shBox [data-key="pub"]', 250); await until(() => A.st().acc.pub === true); assert.equal(A.st().acc.pub, true); assert.match(A.st().head, /public/);
+await A.click('#shBox [data-key="view"]', 250); await until(() => A.st().acc.view === false); a = A.st(); assert.equal(a.acc.view, false); assert.equal(a.acc.pub, false, 'off means not public either'); assert.match(a.head, /link switched off/);
 B.use(); await B.poll(); assert.equal(B.st().on, true, 'one miss is not enough'); await B.poll(); b = B.st(); assert.equal(b.on, false); assert.match(B.$('flNote').textContent, /no longer shared/); assert.equal(B.path(), `/f/UA1880/${D1}`); assert.equal(B.LOG.shared, false); assert.equal(B.store.get('grounded.plans'), '{}');
-A.use(); await A.poll(); assert.equal(A.st().on, true, 'the owner still has it'); await A.click('#shBox [data-key="view"]', 250); assert.equal(A.st().acc.view, true);
+A.use(); await A.poll(); assert.equal(A.st().on, true, 'the owner still has it'); await A.click('#shBox [data-key="view"]', 250); await until(() => A.st().acc.view === true); assert.equal(A.st().acc.view, true);
 ok('owner: public on and off, link off shuts viewers out and back on lets them in');
 
 // ---- new links: the old ones die
