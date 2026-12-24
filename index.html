@@ -194,7 +194,7 @@
 
   /* everyone's cursor is a small cargo plane */
   .ships, .ships * { cursor: none !important; } .ships input { cursor: text !important; }
-  #cursors { position: fixed; inset: 0; pointer-events: none; z-index: 30; overflow: hidden; }
+  #cursors { position: fixed; inset: 0; pointer-events: none; z-index: 30; overflow: hidden; } html:not(.ships) #cursors { z-index: 2; } /* where fingers do the pointing, the others fly on the map, under all buttons and panels */
   #tows { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
   #trails { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
   #tows path { fill: none; stroke-width: 1.3; stroke-dasharray: 2.5 3; stroke-linecap: round; opacity: .85; }
@@ -273,7 +273,7 @@
   @media (pointer: coarse) { #exBtn::after, #addBtn::after { content: ''; position: absolute; inset: -9px -3px; } }
   @media (max-width: 520px) { #exBtn span { max-width: calc(100vw - 262px); transition: max-width .3s var(--ease); } body.turned #exBtn span { max-width: calc(100vw - 298px); } body:has(#exBtn.near) #me span { display: none; } }
   @media (max-width: 360px) { #exBtn { left: calc(max(18px, var(--sl)) + 73px); width: 34px; box-sizing: border-box; padding: 0 10px; font-size: 0; gap: 0; } }
-  #here em { font-style: normal; } @media (max-width: 520px) { #here em { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } body:has(#here:not([hidden])) #exBtn { width: 34px; box-sizing: border-box; padding: 0 10px; font-size: 0; gap: 0; } } #tourBtn2 { display: none; } @media (max-width: 400px) { #tourBtn { display: none; } #menu #tourBtn2:not([hidden]) { display: revert; } } @media (max-width: 340px) { body #who #me span { max-width: 58px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
+  #here em { font-style: normal; } @media (max-width: 520px) { #here em { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } body:has(#here:not([hidden])) #exBtn { width: 34px; box-sizing: border-box; padding: 0 10px; font-size: 0; gap: 0; } } #tourBtn2 { display: none; } @media (max-width: 400px) { #tourBtn { display: none; } #menu #tourBtn2:not([hidden]) { display: revert; } } @media (max-width: 340px) { body #card .acts.wrap button { padding-left: 10px; padding-right: 10px; } body #who #me span { max-width: 58px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
   #addBtn:active { transform: scale(.96); } body.fv #addBtn, body.cine #addBtn, body.rec #addBtn, body.cabin-open #addBtn { opacity: 0; pointer-events: none; visibility: hidden; }
   #flPick { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 1px; } #flPick[hidden] { display: none; } #flPick li.note { padding: 5px 0; font-size: 11.5px; color: var(--mid); }
   #flPick button { display: flex; width: 100%; align-items: baseline; gap: 8px; padding: 6px 7px; border-radius: 8px; color: var(--mid); font-size: 12px; white-space: nowrap; } #flPick button:hover { background: var(--faint); color: var(--ink); } #flPick b { color: var(--ink); font-weight: 600; } #flPick em { margin-left: auto; font-style: normal; color: var(--muted); font-size: 11px; }
@@ -2022,7 +2022,7 @@ function updateCursors(dt) {
     else if (c.ui && c.ui !== 'off') { const el = $(c.ui), r = el && visible(el) ? el.getBoundingClientRect() : null;
       if (r && r.width) { tx = r.left + c.u * r.width; ty = r.top + c.v * r.height; cen = [r.left + r.width / 2, r.top + r.height / 2]; } else if (c.fx != null) { tx = c.fx * W; ty = c.fy * H; } }
     else if (!c.ui && c.x != null) { _c.set(nearX(c.x), c.y || 0, c.z).project(camera); tx = (_c.x + 1) / 2 * W; ty = (1 - _c.y) / 2 * H; }
-    const off = tx == null || tx < -30 || ty < -30 || tx > W + 30 || ty > H + 30;
+    const off = tx == null || tx < -30 || ty < -30 || tx > W + 30 || ty > H + 30 || (!ME && !!c.ui); // (on a phone, someone at their own buttons would only cover yours)
     c.el.classList.toggle('off', off); c.el.classList.toggle('ui', !!c.ui && c.ui !== 'off');
     if (!off) flyCursor(c, tx, ty, dt, false, cen); else c.X = null;
     trailStep(c, nowS, dt, !off); towLine(c); placeJet(c, nowS);
