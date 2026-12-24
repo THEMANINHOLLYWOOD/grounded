@@ -1,7 +1,6 @@
 // GET /api/sky?k=KIND : what is above the planes right now. All public data, re-served small and cached at the CDN, so every visitor
 // at the same moment shares one fetch.
 //   k=sats    every Starlink satellite's orbit (CelesTrak, from US Space Force tracking) -> binary, 8 float32 each (see sats())
-//   k=aurora  the aurora forecast for the next hour or so (NOAA SWPC, OVATION) and the Kp index forecast for three days
 //   k=light   every lightning flash two weather satellites saw in the last minute (NOAA GOES-18 and GOES-19, GLM) -> [lat, lon, ms]
 //   k=turb    turbulence: the forecast areas (G-AIRMET Tango, 0 to 12 hours), warnings (SIGMET), and what pilots just reported (PIREP)
 import { File } from 'jsfive';
@@ -33,14 +32,6 @@ async function sats() {
       if (kvOn()) await kv([['SET', K_SATS, JSON.stringify({ t: SATS.t, b: b.toString('base64') }), 'EX', '400000']]).catch(() => {}); return b; } catch { /* the next list, then the copy */ }
   }
   if (SATS && Date.now() - SATS.t < STALE) return SATS.b; throw new Error('no orbits just now');
-}
-
-// ---- the aurora: how likely it is overhead (0 to 100), one byte for each degree of longitude (0 to 359) and latitude (g: 35 to 90 north, s: the same south)
-async function aurora() {
-  const [a, k] = await Promise.all([get('https://services.swpc.noaa.gov/json/ovation_aurora_latest.json'), get('https://services.swpc.noaa.gov/products/noaa-planetary-k-index-forecast.json').catch(() => [])]);
-  const g = Buffer.alloc(360 * 56), s = Buffer.alloc(360 * 56); let max = 0, maxS = 0; for (const [lo, la, p] of a.coordinates || []) { const j = Math.abs(la) - 35; if (j < 0 || j > 55) continue; (la > 0 ? g : s)[j * 360 + ((lo % 360) + 360) % 360] = p; if (la > 0) max = Math.max(max, p); else maxS = Math.max(maxS, p); }
-  const rows = (Array.isArray(k) ? k : []).map((r) => (Array.isArray(r) ? { time_tag: r[0], kp: +r[1] } : r)).filter((r) => r && Number.isFinite(+r.kp)).map((r) => [Date.parse(String(r.time_tag).replace(' ', 'T') + 'Z') / 1000, r2(+r.kp)]).filter((r) => r[0] > Date.now() / 1000 - 10800);
-  return { t: Date.parse(a['Forecast Time']) / 1000, max, maxS, g: g.toString('base64'), s: s.toString('base64'), kp: rows, ttl: 300 };
 }
 
 // ---- lightning: the last three 20-second files from each satellite. East of 106 W is GOES-19's, west of it GOES-18's
@@ -88,7 +79,7 @@ export default async function handler(req, res) {
   const head = (code, type, cache) => { res.statusCode = code; res.setHeader('content-type', type); res.setHeader('cache-control', cache); };
   try {
     if (k === 'sats') { const b = await sats(); head(200, 'application/octet-stream', 'public, max-age=3600, s-maxage=10800, stale-while-revalidate=86400, stale-if-error=172800'); return res.end(b); }
-    const fn = { aurora, light, turb }[k]; if (!fn) { head(400, 'application/json', 'no-store'); return res.end('{"error":"k must be sats, aurora, light or turb"}'); }
+    const fn = { light, turb }[k]; if (!fn) { head(400, 'application/json', 'no-store'); return res.end('{"error":"k must be sats, light or turb"}'); }
     const { ttl, ...body } = await fn(); head(200, 'application/json', `public, max-age=${Math.min(ttl, 60)}, s-maxage=${ttl}, stale-while-revalidate=${ttl * 4}`); return res.end(JSON.stringify(body));
   } catch (e) { head(502, 'application/json', 'public, s-maxage=20'); return res.end(JSON.stringify({ error: String(e.message || e) })); }
 }

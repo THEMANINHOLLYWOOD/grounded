@@ -6,14 +6,15 @@ it began as a replay of november 13 2026, the afternoon the faa stopped every de
 
 ## what you can do
 
-- watch the world move, live, together with everyone else on the page at the same time. grab a plane and carry it off
+- watch the world move, together with everyone else on the page at the same time. it starts simple: just the flights, with a whole typical day going round by itself so that you can see the sky move. tap live for the planes as they are this second. grab one and carry it off
+- the first time you come, your plane takes you along for half a minute and shows you everything. how it works has it again
 - drag the timeline: the same map glides to that moment. what was recorded is shown as it was, anything else is a typical day and says so
 - zoom from the whole planet down to one street: mountains, rivers, bridges, buildings, metro lines, little cars
 - find 122 famous landmarks where they really stand, at their real height among the streets: the eiffel tower, giza, the golden gate. tap one, search for it, send a link to it
 - type your flight and follow it, on the map, as a film or from the plane. share the link, a picture or a video, plan a trip with a group, get told when it takes off and lands
 - open an airport and watch the planes on the ground
 - explore any town: its metro and tram lines, where to rent a car, a van or a scooter, skydive, zipline or drive a buggy, where to stay and eat, and the ride from the airport
-- see where it rains all over the world, hurricanes and typhoons turning on their way, and switch on the northern lights, lightning, rough air, quakes, fires, volcanoes or every starlink satellite
+- switch on more, one layer at a time: ships, trains and buses, where it rains all over the world, hurricanes and typhoons turning on their way, lightning, rough air, quakes, fires, volcanoes or every starlink satellite
 - see your year: `/2026` puts every flight you took on one map. type them in plain words, paste a page, or drop in boarding passes, pdfs, emails, calendars or a flight app's csv. it is read on your device. or tap it in: touch the airport you left from, then the next one, say roughly when, and it offers the flights that really fly that route. a small plane draws each line and the city's landmark pops up when it lands. share the link, a picture or a video
 
 ## run it
@@ -57,9 +58,23 @@ Heights above the ground are drawn some twenty times too large from afar, so tha
 
 `render.js` lights and finishes every 3D view. An HDR environment is made at start-up and pre-filtered for reflections; solid things are physically based materials with normal and roughness maps; a sun casts shadows. Each frame then gets ambient occlusion, contact shadows, distance haze, temporal anti-aliasing, motion blur, a little bloom, a highlight roll-off and sharpening. When frames come late it draws the picture at fewer dots first (85 %, then 70 %, brought up to the canvas at the end), then without effects; a step that does not help is taken back, and after some good seconds at rest it goes one step up again (`test/pace.test.mjs`). The browser remembers the step for three days, so the next visit opens at it. `?gfx=0` to `?gfx=3` fixes the level for testing, and `?glcheck` reports broken shaders. Headsets, link pictures and level 0 at full size draw straight to the screen.
 
+Nothing may hold a picture up as it first appears (`test/smooth.test.mjs`): shaders are made ahead (`warm`), a part that has just been fetched stays out of sight until its own are there, and what is lent to another scene has a stand-in there from the start. Textures with room for many squares go up one square at a time. Flat see-through shapes say `forceSinglePass`, or three.js draws them twice.
+
 ## The opening
 
 The map opens on the whole world, plays the day so far in three seconds, and coasts down to the visitor's side of it as the live planes take over (`opening.js`). A touch, a key or the wheel hurries it along; with reduced motion, or on any address that asks for something particular, it does not play. The place is the city of the network address (`/api/where`: rounded to about 10 km, never stored, no permission asked), or else the time zone. The three seconds are the typical day's schedule, and are labelled as modeled.
+
+## The first flight
+
+Whoever comes for the first time is then taken along once (`journey.js`, `test/journey.test.mjs`), so that opening and flight together last thirty seconds. Their plane circles up from the map and behind it what the map can show lifts off in five sheets: quakes and volcanoes, ships and trains, flights, rain and storms, satellites. They settle again, all but the flights, and the plane flies to one control after the other; each appears as it gets there, with one short sentence. Nothing in it is made up: the land is the map's own, the marks are the feeds of that moment, and the flights are the day that goes round anyway.
+
+A tap goes on to the next part; Skip, Escape or taking hold of anything ends it. It plays once in a browser (`grounded.flight` in local storage), not over a link to a place or a moment, again from How it works, and at `?tour`. With reduced motion there is no flight, only the words and the controls. Should anything in it fail, the page drops it and goes on.
+
+## The day that goes round
+
+On a map of the whole world a plane needs about a minute for one pixel. So from afar, while nobody touches anything, the map plays a typical day round and round, 24 hours in 72 seconds, slower the closer you are (`loop.js`, `test/loop.test.mjs`): the schedule of `d/w1/day.json`, drawn as points and trails on the graphics card. The line over the timeline says that this is a typical day. A tap on one of its planes, on the green mark or on Live goes to the planes as they really are, coming closer does too, and the pause button stops it for good on that device (`grounded.loop`).
+
+## When something is missing
 
 When something the page is made of does not arrive, the white start screen says so and the page tries again: at a tap, the moment the connection is back, and up to three times by itself. It only leaves the page once the site answers, so nobody ends on the browser's own error page. That is the small script before the big one in `index.html`; `/2026` has the same (`test/start.test.mjs`).
 

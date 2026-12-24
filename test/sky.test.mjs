@@ -1,6 +1,7 @@
 // The sky's arithmetic (sky.js) and its feed (api/sky.js), with made-up data: node test/sky.test.mjs
 import assert from 'node:assert/strict';
-import { readSats, satAt, sunAt, sunUp, inRing, ride, rideText, auroraSeen, auroraP, gmst } from '../sky.js';
+import { readFileSync } from 'node:fs';
+import { readSats, satAt, sunAt, sunUp, inRing, ride, rideText, gmst } from '../sky.js';
 import { packSats, RATE } from '../api/sky.js';
 const near = (a, b, e, m) => assert.ok(Math.abs(a - b) <= e, `${m || ''} ${a} is not ${b}`);
 // orbits: height, inclination and period of a 53 degree, 15.06 a day orbit
@@ -20,7 +21,7 @@ assert.equal(ride(path(now + H), none, now).level, 0); assert.match(rideText(rid
 assert.equal(ride(path(now + 13 * H), none, now).when, 'early'); assert.equal(ride(path(now - 5 * H), none, now).when, 'over'); assert.equal(rideText(ride(path(now - 5 * H), none, now)), null);
 { const r = ride(path(now + H), { ...none, warn: [{ k: 'storm', a: now / 1000, e: now / 1000 + 3 * 3600, b: 0, h: 40000, s: 3, r: box(-92, -88) }] }, now); assert.equal(r.level, 2); assert.match(rideText(r).text, /Thunderstorms/); }
 { const r = ride(path(now + H), { ...none, rep: [[40.2, -90, 34000, now / 1000 - 1800, 1, 'A320'], [40.2, -90, 8000, now / 1000 - 1800, 3, 'C172']] }, now); assert.equal(r.level, 1, 'a report far below does not count'); assert.equal(r.reports, 1); }
-// the northern lights: a night flight west along 60 N, with a strong band over it, looks north out of the right side
-{ const grid = new Uint8Array(360 * 56).fill(0); for (let j = 24; j < 32; j++) for (let i = 0; i < 360; i++) grid[j * 360 + i] = 60; const n = Date.UTC(2026, 11, 23, 8), P = Array.from({ length: 31 }, (_, i) => ({ lat: 60, lon: -110 - i, alt: 35000, t: n + i * 120000 })), A = { t: n / 1000, max: 60, kp: [], grid };
-  near(auroraP(A, 62, -100), 60, 0.01); const a = auroraSeen(P, A, n); assert.ok(a && a.s > 0.9); assert.equal(a.side, 'right'); assert.equal(auroraSeen(P.map((p) => ({ ...p, lat: 30 })), A, n), null); assert.equal(auroraSeen(P.map((p) => ({ ...p, t: p.t + 12 * H })), A, n), null, 'not in daylight'); }
+// the northern lights are gone from the map, its layers and its feed: they covered half the world
+{ const m = await import('../sky.js'), here = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8'); assert.deepEqual(Object.keys(m).filter((k) => /auror/i.test(k)), []);
+  for (const f of ['sky.js', 'index.html', 'README.md', 'api/sky.js']) assert.ok(!/auror|northern lights|borealis/i.test(here(f)), f + ' still speaks of the northern lights'); }
 console.log('sky: all good');

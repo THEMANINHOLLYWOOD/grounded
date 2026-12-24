@@ -32,9 +32,9 @@ export function flights(S, from, to, every = 1) {
 // ... and their ways over the map, as lines: every point knows when its flight passes it, and every line where its middle is, so that it can
 // be drawn on the copy of the world that is in view. Short hops need two points, long ones up to twenty (and those go the way flights
 // really take, around closed airspace). They come in parts of up to 60,000 points, earliest flights first, so that the graphics card can be
-// handed one part a frame. (a generator, for a page that must do this itself; as a rule opener.js does it in the background)
+// handed one part a frame (or fewer, and a new part at each of `cuts`). (a generator, for a page that must do this itself; as a rule opener.js does it in the background)
 const HIGH = (alt, f, dur) => { const c = Math.min(0.42, 1300 / Math.max(1, dur)), k = Math.min(1, f / c, (1 - f) / c); return 0.02 + alt / 40000 * k * k * (3 - 2 * k); };
-export function* weave(S, F) {
+export function* weave(S, F, max = 60000, cuts = null) {
   const ways = new Map(), first = new Int32Array(F.n + 1), W_ = new Array(F.n); let pts = 0;
   for (let i = 0; i < F.n; i++) { const e = F.e[i], known = S.o[e] >= 0 && S.d[e] >= 0, key = known ? S.o[e] * 4096 + S.d[e] : -1 - e; let w = ways.get(key);
     if (!w) { const a = starts(S, e), b = ends(S, e), c = circle(a[0], a[1], b[0], b[1]);
@@ -43,7 +43,7 @@ export function* weave(S, F) {
       ways.set(key, w); }
     W_[i] = w; first[i] = pts; pts += w.length / 2; if ((i & 255) === 0) yield; }
   first[F.n] = pts; const pos = new Float32Array(pts * 3), at = new Float32Array(pts), mid = new Float32Array(pts), index = new Uint16Array((pts - F.n) * 2), parts = []; let q = 0, base = 0, q0 = 0;
-  for (let i = 0; i < F.n; i++) { const w = W_[i], m = w.length / 2, o = first[i], alt = S.alt[F.e[i]], c = w[(m >> 1) * 2]; if (o + m - base > 60000) { parts.push(base, o, q0, q); base = o; q0 = q; }
+  for (let i = 0; i < F.n; i++) { const w = W_[i], m = w.length / 2, o = first[i], alt = S.alt[F.e[i]], c = w[(m >> 1) * 2]; if (o > base && (o + m - base > max || (cuts && cuts.has(i)))) { parts.push(base, o, q0, q); base = o; q0 = q; }
     for (let j = 0; j < m; j++) { const f = j / (m - 1), p = o + j; pos[p * 3] = w[j * 2]; pos[p * 3 + 1] = m < 4 && j && j < m - 1 ? HIGH(alt, 0.5, F.d[i]) : HIGH(alt, f, F.d[i]); pos[p * 3 + 2] = -w[j * 2 + 1]; at[p] = F.t[i] + f * F.d[i]; mid[p] = c; if (j) { index[q++] = p - 1 - base; index[q++] = p - base; } } if ((i & 1023) === 0) yield; }
   if (pts > base) parts.push(base, pts, q0, q); return { pos, at, mid, index, first, parts: Int32Array.from(parts) };
 }

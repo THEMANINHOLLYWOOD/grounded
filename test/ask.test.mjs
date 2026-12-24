@@ -241,6 +241,10 @@ layer('show mountains', 'terrain', true); layer('turn on topography', 'terrain',
 layer('show the other planes', 'planes', true); layer('bring the other planes back', 'planes', true); layer('just my flight', 'planes', false); layer('hide the other planes', 'planes', false);
 layer('terrain off', 'terrain', false); layer('show radar', 'radar', true); layer('fire', 'fire', true); layer('show fires', 'fire', true); layer('hide volcanoes', 'volc', false); layer('show weather warnings', 'warn', true);
 assert.deepEqual(kinds('show mountains and rain'), ['layer:terrain', 'layer:radar']);
+// most layers are off when the page opens, so asking for one by name has to bring it
+layer('show ships', 'ships', true); layer('boats', 'ships', true); layer('hide the ships', 'ships', false); layer('show trains', 'trains', true); layer('buses off', 'trains', false); layer('show me the satellites', 'sat', true); layer('starlink', 'sat', true);
+layer('lightning', 'light', true); layer('show turbulence', 'turb', true); layer('street traffic off', 'cars', false); layer('hide other traffic', 'planes', false);
+assert.deepEqual(kinds('show ships and trains'), ['layer:ships', 'layer:trains']);
 ok('layers: on and off, by many names');
 
 // ---------------------------------------------------------------- views and cameras
@@ -334,7 +338,7 @@ last next this dec 22 12/22 2026-12-22 5pm 8am 17:30 noon morning afternoon red-
 live pov cinematic step inside share notify me zoom out alaska hawaii please can you i'm a an is it how full 7700 AS AT 123 B6 sat sun mon jan can and fly day → ; : ' . ? 0 99999 portland maine ontario or`.split(/\s+/);
   const codes = new Set(airports.map((a) => a[0])), ids = new Set(events.map((e) => e.id)); let seed = 20261220; const rnd = (n) => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed % n; };
   const STAT = new Set(['fastest', 'highest', 'biggest', 'people', 'longest', 'busiest', 'oldest', 'newest', 'wind', 'coldest', 'climb', 'common', 'airline', 'total', 'emergency']);
-  const LAYER = new Set(['terrain', 'water', 'radar', 'warn', 'quake', 'fire', 'volc', 'planes']), VIEW = new Set(['live', 'cine', 'pov', 'cabin', 'share', 'alerts', 'home', 'alaska', 'hawaii', 'all', 'immersive', 'about']);
+  const LAYER = new Set(['terrain', 'water', 'radar', 'warn', 'quake', 'fire', 'volc', 'planes', 'ships', 'trains', 'cars', 'sat', 'light', 'turb', 'storm']), VIEW = new Set(['live', 'cine', 'pov', 'cabin', 'share', 'alerts', 'home', 'alaska', 'hawaii', 'all', 'immersive', 'about']);
   const DATE = /^\d{4}-\d\d-\d\d$/, apList = (v) => Array.isArray(v) && v.every((c) => codes.has(c)), count = {};
   for (let k = 0; k < 4000; k++) {
     const q = Array.from({ length: 1 + rnd(9) }, () => vocab[rnd(vocab.length)]).join(' '), r = parseAsk(q, ctx);

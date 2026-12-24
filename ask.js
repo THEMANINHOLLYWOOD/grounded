@@ -458,6 +458,12 @@ const LAYERS = [
   ['quake', /\b(?:earthquakes?|quakes?|seismic|tremors?)\b/g, 'earthquakes'],
   ['fire', /\b(?:wild ?fires?|fires?|smoke)\b/g, 'wildfires'],
   ['volc', /\b(?:volcano(?:es|s)?|volcanic|eruptions?|ash(?: clouds?)?)\b/g, 'volcanoes'],
+  ['ships', /\b(?:(?:cargo |cruise |container )?ships?|boats?|vessels?|tankers?|ferr(?:y|ies))\b/g, 'ships'],
+  ['trains', /\b(?:trains?|buses|bus|metros?|subways?|trams?|(?:public )?transit)\b/g, 'trains and buses'],
+  ['cars', /\b(?:(?:street|road|car) traffic|cars)\b/g, 'street traffic'],
+  ['sat', /\b(?:starlinks?|satellites?)\b/g, 'satellites'],
+  ['light', /\blightning\b/g, 'lightning'],
+  ['turb', /\b(?:turbulence|rough air)\b/g, 'rough air'],
   ['planes', /\b(?:(?:all |all the |the )?(?:other|rest of the|every|background|surrounding|nearby) (?:planes?|flights?|aircraft|traffic|airplanes)|everyone else|everybody else|other traffic|all (?:the )?(?:planes|flights|aircraft|traffic)|traffic|planes|aircraft|airplanes)\b/g, 'the other planes'],
 ];
 const LAYER_FILL = set(`show add turn on off hide remove enable disable toggle display bring back put with without no the a an and layer layers map overlay overlays me some in of get rid lose kill clear drop switch see view again

@@ -1,4 +1,4 @@
-// Grounded: what is above the planes. Every Starlink satellite where it is this second, the northern lights, lightning as the weather
+// Grounded: what is above the planes. Every Starlink satellite where it is this second, lightning as the weather
 // satellites see it, and the bumpy air: areas forecast to be rough, warnings, and what pilots just reported. All of it is for now, so it
 // shows on the live map only. The data comes from /api/sky (sources named there); everything below is worked out on this device.
 // The first part is plain arithmetic, with no page and no 3D in it, so the tests can run it.
@@ -56,31 +56,17 @@ export function rideText(r, where = () => '', timed = true) {
   if (r.level === 1) return { lv: 1, head: 'Mostly smooth', text: `Only light bumps reported${now}${w}.${st}${part}` };
   return { lv: 0, head: 'Smooth ride expected', text: `No turbulence is forecast on this route${now}.${rep}${st}${part}` };
 }
-// ---- the northern lights from a window: at night, looking toward the pole. Good for the next hour or two from the nowcast; for the next
-// three days from the Kp forecast, which says how far south the lights reach
-const POLE = [80.8, -72.8], gmLat = (la, lo) => 90 - km(la, lo, POLE[0], POLE[1]) / 111.195;
-export function auroraSeen(pts, A, nowMs) {
-  if (!A || !pts || pts.length < 2) return null; let best = null;
-  for (let q = 0; q <= 60; q++) { const p = pts[Math.min(pts.length - 1, Math.round(q / 60 * (pts.length - 1)))], n = pts[Math.min(pts.length - 1, Math.round(q / 60 * (pts.length - 1)) + 1)]; if (p.lat == null || p.t < nowMs - 600000 || p.alt < 18000 || p.lat < 35) continue;
-    const t = p.t / 1000; if (sunUp(sunAt(t), p.lat, p.lon) > -10) continue; let s = 0;
-    if (t < A.t + 5400) { for (let d = 0; d <= 6; d++) s = Math.max(s, auroraP(A, p.lat + d, p.lon) * (1 - d * 0.07)); s = s >= 12 ? Math.min(1, s / 45) : 0; }
-    else { const k = A.kp.find((x) => t >= x[0] && t < x[0] + 10800); if (!k) continue; const edge = 66.5 - 2.05 * k[1], g = gmLat(p.lat, p.lon); s = g > edge - 5 ? Math.min(0.9, 0.3 + (g - edge + 5) * 0.06 + (k[1] >= 5 ? 0.2 : 0)) : 0; }
-    if (s > (best ? best.s : 0.2)) { const east = ((n.lon - p.lon + 540) % 360) - 180; best = { s, t: p.t, lat: p.lat, lon: p.lon, side: Math.abs(east) < 1e-6 ? '' : east > 0 ? 'left' : 'right' }; } }
-  return best;
-}
-export function auroraP(A, la, lo) { if (la < 35 || la > 89) return 0; const g = A.grid, x = ((lo % 360) + 360) % 360, i = Math.floor(x), j = Math.floor(la - 35), u = x - i, v = la - 35 - j, at = (a, b) => g[b * 360 + a % 360] || 0; return (at(i, j) * (1 - u) + at(i + 1, j) * u) * (1 - v) + (at(i, j + 1) * (1 - u) + at(i + 1, j + 1) * u) * v; }
 
 // ================================================================ the drawing
-export const SKY_LAYERS = [['light', 'Lightning', '#6d5cff'], ['aurora', 'Northern lights', '#22b98a'], ['turb', 'Rough air', '#e0881c'], ['sat', 'Starlink satellites', '#3355cc']];
 export default function init(G) {
   // the map goes round the world without a seam: `near` gives the copy of a place that is on the screen, and the shaders do the same (lap)
   const { THREE, scene, camera, HZ, placeLL, vz, coarse, isLive, renderLayers, focus, KMU, near: lapX, seen: onScreen, view } = G, hzW = (la, lo) => { const [x, y] = placeLL(la, lo); return [x, -y]; };
   const MW = 128, uX = { value: 0 }, LAP = 'uniform float uX; float lap(float x) { return uX + mod(x - uX + 64.0, 128.0) - 64.0; }', round1 = (d) => d - MW * Math.round(d / MW);
-  const SK = { sats: null, satN: 0, over: 0, aurora: null, light: [], turb: null, busy: {}, next: {}, err: {} };
+  const SK = { sats: null, satN: 0, over: 0, light: [], turb: null, busy: {}, next: {}, err: {} };
   // one fetch at a time for each kind, again after `every` ms, and half a minute after a failure
   function want(k, every, take, bin) { const t = performance.now(); if (SK.busy[k] || t < (SK.next[k] || 0) || document.hidden) return; SK.busy[k] = true;
     fetch('/api/sky?k=' + k).then((r) => { if (!r.ok) throw new Error(r.status); return bin ? r.arrayBuffer() : r.json(); }).then((j) => { take(j); SK.err[k] = false; SK.next[k] = performance.now() + every; }).catch(() => { SK.err[k] = k === 'light' ? SK.lightN == null : !SK[k]; SK.next[k] = performance.now() + 30000; }).finally(() => { SK.busy[k] = false; renderLayers(); }); }
-  const getTurb = () => want('turb', 300000, (j) => { SK.turb = j; buildTurb(); }), getAurora = () => want('aurora', 300000, (j) => { const raw = (t) => { const b = atob(t || ''), g = new Uint8Array(360 * 56); for (let i = 0; i < b.length; i++) g[i] = b.charCodeAt(i); return g; }, g = raw(j.g), both = new Uint8Array(360 * 112); both.set(auroraSmooth(g)); both.set(auroraSmooth(raw(j.s)), 360 * 56); SK.aurora = { t: j.t, max: Math.max(j.max, j.maxS || 0), kp: j.kp || [], grid: g }; aurTex.image = { data: both, width: 360, height: 112 }; aurTex.needsUpdate = true; });
+  const getTurb = () => want('turb', 300000, (j) => { SK.turb = j; buildTurb(); });
 
   // ---- satellites: each one's place now and 20 seconds on are worked out a slice at a time, and the graphics card slides it between them
   const NS = 14000, SPAN = 20, sg = new THREE.BufferGeometry(), A = new Float32Array(NS * 3), B = new Float32Array(NS * 4), PH = new Float32Array(NS);
@@ -111,25 +97,6 @@ export default function init(G) {
     const p = beam.geometry.attributes.position.array, c = beam.geometry.attributes.color.array; for (let q = 0; q < 3; q++) { const i = near3[q], on = i != null; if (on) satPos(i, _s); else _s.copy(f); p.set([f.x, f.y, f.z, _s.x, _s.y, _s.z], q * 6); const a = on ? 0.3 + 0.25 * Math.sin(now * 3 + q * 2) : 0; c.set([0.05, 0.1, 0.6, a + 0.2, 0.05, 0.1, 0.6, a * 0.5], q * 8); }
     beam.geometry.attributes.position.needsUpdate = beam.geometry.attributes.color.needsUpdate = true;
   }
-
-  // ---- the northern lights, and the southern: the forecast draped over both ends of the world in thin sheets, one above another, that
-  // ripple like curtains. The sheets are laid out around the middle of the view, so they go round with it
-  const auroraSmooth = (g) => { const o = new Uint8Array(g.length); for (let j = 0; j < 56; j++) for (let i = 0; i < 360; i++) { let s = 0, w = 0; for (let b = -1; b <= 1; b++) for (let a = -2; a <= 2; a++) { const y = j + b; if (y < 0 || y > 55) continue; const k = 3 - Math.abs(a) * 0.8 - Math.abs(b); s += g[y * 360 + (i + a + 360) % 360] * k; w += k; } o[j * 360 + i] = Math.min(255, s / w * 2.5); } return o; };
-  const aurTex = new THREE.DataTexture(new Uint8Array(360 * 112), 360, 112, THREE.RedFormat); aurTex.minFilter = aurTex.magFilter = THREE.LinearFilter; aurTex.wrapS = THREE.RepeatWrapping; aurTex.needsUpdate = true;
-  const LAYN = coarse ? 7 : 12, aurU = { uMid: { value: 0 }, map: { value: aurTex }, uT: { value: 0 }, uA: { value: 0 }, uSun: { value: new THREE.Vector3() }, uN: { value: LAYN } };
-  const aur = (() => { const X = coarse ? 120 : 180, Y = 22, pos = [], uv = [], idx = []; for (const s of [1, -1]) { const o = pos.length / 3; for (let j = 0; j <= Y; j++) for (let i = 0; i <= X; i++) { const la = s * (42 + 40 * j / Y); pos.push((i / X - 0.5) * MW, 0, hzW(la, 0)[1]); uv.push(0, la); }
-    for (let j = 0; j < Y; j++) for (let i = 0; i < X; i++) { const a = o + j * (X + 1) + i, b = a + 1, c = a + X + 1, d = c + 1; idx.push(a, b, c, b, d, c); } }
-    const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.setAttribute('lay', new THREE.InstancedBufferAttribute(Float32Array.from({ length: LAYN }, (_, i) => i / (LAYN - 1)), 1)); g.instanceCount = LAYN;
-    const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: aurU, transparent: true, depthWrite: false, side: THREE.DoubleSide,
-      vertexShader: `attribute float lay; uniform vec3 uSun; uniform float uMid; varying vec2 vL; varying float vH, vE, vN; void main() { vH = lay; vec3 p = position; p.x += uMid; vL = vec2(p.x * 2.8125, uv.y); p.y = 0.42 + lay * 0.95; float la = radians(vL.y), lo = radians(vL.x); vN = smoothstep(0.02, -0.16, dot(vec3(cos(la) * cos(lo), cos(la) * sin(lo), sin(la)), uSun));
-        vE = smoothstep(42.0, 48.0, abs(uv.y)) * (1.0 - smoothstep(75.0, 82.0, abs(uv.y))); gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }`,
-      fragmentShader: `uniform sampler2D map; uniform float uT, uA, uN; varying vec2 vL; varying float vH, vE, vN;
-        float h(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); } float n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
-        void main() { float fold = n(vec2(vL.x * 0.16 + uT * 0.05, vL.y * 0.35)) * 2.2 - 1.1; vec2 q = vec2(vL.x + 1.4 * sin(vL.y * 0.6 + uT * 0.21), vL.y + fold);
-          float p = texture2D(map, vec2((q.x + 0.5) / 360.0, (abs(q.y) - 34.5 + (q.y < 0.0 ? 56.0 : 0.0)) / 112.0)).r * 102.0; if (p < 2.0) discard;
-          float band = pow(1.0 - abs(2.0 * fract(q.y * 0.36 + 0.35 * n(vec2(q.x * 0.22 - uT * 0.07, 3.0))) - 1.0), 2.2), ray = 0.45 + 0.75 * n(vec2(q.x * 3.2 + uT * 0.5, q.y * 0.25)); float a = smoothstep(2.0, 34.0, p) * (0.25 + band * ray) * (1.0 - vH * 0.75) * vE * uA * mix(0.25, 1.0, vN);
-          vec3 c = mix(vec3(0.04, 0.72, 0.47), vec3(0.42, 0.28, 0.86), smoothstep(0.25, 0.95, vH + band * 0.15)); gl_FragColor = vec4(c, clamp(a * 2.6 / uN * 2.1, 0.0, 0.6)); }` }));
-    m.frustumCulled = false; m.visible = false; m.renderOrder = 5; scene.add(m); return m; })();
 
   // ---- lightning: each flash the satellites saw is struck again where it happened, a bit over a minute later, and leaves a small mark
   const LN = 220, quad = new THREE.InstancedBufferGeometry(); quad.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, 0, 0, 0.5, 0, 0, -0.5, 1, 0, 0.5, 1, 0], 3)); quad.setIndex([0, 1, 2, 1, 3, 2]); const lp = new THREE.InstancedBufferAttribute(new Float32Array(LN * 4), 4).setUsage(THREE.DynamicDrawUsage); quad.setAttribute('at', lp); quad.instanceCount = LN; for (let i = 0; i < LN; i++) lp.array[i * 4 + 2] = -99;
@@ -167,13 +134,11 @@ export default function init(G) {
     SK.repW = SK.turb.rep.map((r) => { const [x, z] = hzW(r[0], r[1]); return { x, z, r }; }).sort((a, b) => a.r[4] - b.r[4]).slice(-PN);
   }
 
-  let vA = { light: 0, aurora: 0, turb: 0, sat: 0 }, last = 0;
+  let vA = { light: 0, turb: 0, sat: 0 }, last = 0;
   function step(dt, now) {
-    const live = isLive() && !HZ.hide, e = Math.min(1, dt * 4), on = (k) => live && HZ.on[k]; for (const k in vA) vA[k] += ((on(k) ? 1 : 0) - vA[k]) * e; const zs = 1 / Math.pow(vz(), 0.62), at = view(), wide = 1 - Math.min(1, Math.max(0, (at.Z - 6.4) / 1.8)); uX.value = at.x;
+    const live = isLive() && !HZ.hide, e = Math.min(1, dt * 4), on = (k) => live && HZ.on[k]; for (const k in vA) vA[k] += ((on(k) ? 1 : 0) - vA[k]) * e; const zs = 1 / Math.pow(vz(), 0.62), at = view(); uX.value = at.x;
     if (on('sat')) { want('sats', 3 * 3600e3, (b) => { SK.sats = readSats(b); cursor = passes = inBox = 0; sg.setDrawRange(0, 0); }, true); if (SK.sats) { SK.sats.n = Math.min(SK.sats.n, NS); const per = passes ? Math.max(60, Math.ceil(SK.sats.n / (SPAN * 0.8) * Math.min(dt, 0.1))) : coarse ? 500 : 1200; slice(per); sg.setDrawRange(0, passes ? SK.sats.n : cursor); } }
     satM.visible = vA.sat > 0.01 && !!SK.sats; if (satM.visible) { satU.uT.value = Date.now() / 1000 - T0; satU.uA.value = vA.sat; satU.uPx.value = Math.min(26, Math.max(2.4, 4.6 * Math.pow(vz(), 0.55))) * G.pr(); } if (satM.visible) stepBeam(now); else beam.visible = false;
-    if (on('aurora')) getAurora(); aur.visible = vA.aurora * wide > 0.01 && !!SK.aurora && SK.aurora.max > 2; // (its cells are a hundred kilometres wide: nothing to see over a city)
-    if (aur.visible) { aurU.uT.value = now % 5000; aurU.uA.value = vA.aurora * wide * (0.42 + 0.58 * Math.min(1, Math.max(0, (at.Z - 2.4) / 2.4))); /* (fainter over the whole world, where it lies next to everything else) */ aurU.uMid.value = uX.value; const s = sunAt(Date.now() / 1000); aurU.uSun.value.set(Math.cos(s.lat * R) * Math.cos(s.lon * R), Math.cos(s.lat * R) * Math.sin(s.lon * R), Math.sin(s.lat * R)); }
     if (on('light')) { want('light', 20000, takeLight); const t = Date.now(); while (SK.light.length && SK.light[0][1] <= t) strike(SK.light.shift()[0], now - lat0); }
     bolt.visible = mark.visible = vA.light > 0.01; ltU.uT.value = now - lat0; ltU.uA.value = vA.light; ltU.uZ.value = Math.max(0.12, zs); ltU.uR.value.setFromMatrixColumn(camera.matrixWorld, 0);
     if (on('turb')) { getTurb(); if (now - last > 600) { last = now; if (SK.turb) buildTurb(); } } const tv = vA.turb > 0.01 && !!SK.turb; tFill.visible = tLine.visible = rep.visible = tv;
@@ -189,9 +154,8 @@ export default function init(G) {
   function note(k) {
     if (!isLive()) return 'live only'; if (SK.err[k === 'sat' ? 'sats' : k]) return 'not loading';
     if (k === 'sat') return SK.sats ? passes ? `${SK.sats.n.toLocaleString()} up, ${SK.over.toLocaleString()} in view` : 'placing them' : 'loading';
-    if (k === 'aurora') return SK.aurora ? SK.aurora.max >= 50 ? 'strong tonight' : SK.aurora.max >= 15 ? 'active' : 'faint' : 'loading';
     if (k === 'light') return SK.lightN != null ? `${SK.lightN.toLocaleString()} flashes a minute` : 'loading';
     if (k === 'turb') return SK.turb ? `${SK.turb.rep.filter((r) => r[4] >= 2 && r[3] > Date.now() / 1000 - 7200).length} rough reports in 2 h` : 'loading'; return '';
   }
-  return { step, pick, note, state: SK, turb: () => { getTurb(); return SK.turb; }, aurora: () => { getAurora(); return SK.aurora; }, struck: () => struck };
+  return { step, pick, note, state: SK, turb: () => { getTurb(); return SK.turb; }, struck: () => struck };
 }
