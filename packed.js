@@ -12,5 +12,8 @@ export function unpack(o) {
   for (let i = 0; i < o.n; i++) { la += o.la[i]; lo += o.lo[i]; out[i] = [o.hex.slice(i * 6, i * 6 + 6), cs[i], la / 1000, lo / 1000, o.al[i] < 0 ? -1 : o.al[i] * 25, o.gs[i], o.tr[i], o.types[o.ty[i]], o.now - (o.ag ? o.ag[i] * 1000 : 0)]; }
   return out;
 }
+// how long a flight nobody hears any more is still flown on, in ms: 14 minutes; one that was cruising, high, fast and level, twice as long,
+// because it goes on in a straight line. (So the sky is full the moment somebody opens the map, also after a quiet quarter of an hour.)
+export const lasts = (feet, knots, climb) => (feet >= 28000 && knots > 300 && Math.abs(climb || 0) < 700 ? 28 : 14) * 60000;
 // where an aircraft is at another moment, flown on along its heading at its speed: [lat, lon]
 export function ahead(r, ms) { const k = r[4] < 0 ? 0 : r[5] * (ms - r[8]) / 216e6, t = r[6] * Math.PI / 180, lo = r[3] + Math.sin(t) * k / Math.max(0.05, Math.cos(r[2] * Math.PI / 180)); return [Math.max(-89, Math.min(89, r[2] + Math.cos(t) * k)), lo > 180 ? lo - 360 : lo < -180 ? lo + 360 : lo]; }

@@ -6,7 +6,7 @@
 // from 140 circles (_sky.js): while anyone watches, one instance keeps going around them, a request every 1.1 s, and shares what it has
 // through the store; every answer is what is known at that moment, at once. A page moves each plane along its heading in between.
 import zlib from 'node:zlib';
-import { CELLS, OLD, merge, row, urgent, share, km, america } from './_sky.js';
+import { CELLS, OLD, lost, merge, row, urgent, share, km, america } from './_sky.js';
 import { pack, unpack } from '../packed.js';
 import { kv, kvOn } from './_kv.js';
 import { record } from './_hist.js';
@@ -28,7 +28,7 @@ async function read() {
   d.seen.forEach((v, i) => { if (v * 1000 > S.seen[i]) S.seen[i] = v * 1000; }); S.t = Math.max(S.t, d.now);
 }
 async function save() { if (!kvOn()) return; saved = Date.now(); const now = S.t, b = zlib.gzipSync(JSON.stringify({ ...pack(rows(), now), seen: Array.from(S.seen, (v) => Math.round(v / 1000)) })).toString('base64'); await kv([['SET', 'g:sky', b, 'EX', '86400'], ['SET', 'g:sky:t', String(now), 'EX', '86400']]); }
-const rows = () => { const old = Date.now() - OLD, L = []; for (const r of S.by.values()) if (r[8] > old) L.push(r); return L; };
+const rows = (sure) => { const now = Date.now(), L = []; for (const r of S.by.values()) if (sure ? now - r[8] < OLD : !lost(r, now)) L.push(r); return L; }; // sure: only those heard in the last 14 minutes
 async function walk(n) {
   const most = Math.round(n * GAP * 1.4 + 9000), end = Date.now() + most; if (kvOn()) { try { const [ok] = await kv([['SET', 'g:sky:lock', String(Date.now()), 'NX', 'PX', String(most)]]); if (ok !== 'OK') return; await load(); } catch { /* the store is away: walk anyway */ } }
   let ok = 0; for (const i of urgent(S.seen, Date.now(), n)) { if (Date.now() > end) break; // (a slow feed: the lock is about to open)
@@ -41,9 +41,9 @@ const go = (n) => { if (!running) running = walk(n).catch(() => {}).finally(() =
 const later = (p) => { try { const c = globalThis[Symbol.for('@vercel/request-context')], x = c && c.get && c.get(); if (x && x.waitUntil) { x.waitUntil(p); return true; } } catch { /* not there */ } return !process.env.VERCEL; };
 
 // the sky as it is known, for /api/info; walked first when there is none
-export async function snapshot() { await load().catch(() => {}); if (!S.by.size || Date.now() - S.t > 20 * 60000) await go(Math.min(20, GO)); const ac = rows(); return { now: Date.now(), cells: ac.length ? S.seen.filter((t) => t > 0).length : 0, of: CELLS.length, source: 'adsb.fi', ac }; }
+export async function snapshot() { await load().catch(() => {}); if (!S.by.size || Date.now() - S.t > 20 * 60000) await go(Math.min(20, GO)); const ac = rows(true); return { now: Date.now(), cells: ac.length ? S.seen.filter((t) => t > 0).length : 0, of: CELLS.length, source: 'adsb.fi', ac }; }
 // what is known without asking anybody, by callsign: for the alerts (_watch.js), when a flight cannot be asked for by name
-export async function known() { await load().catch(() => {}); return new Map(rows().map((r) => [r[1], r])); }
+export async function known() { await load().catch(() => {}); return new Map(rows(true).map((r) => [r[1], r])); }
 export const walking = () => !!running;
 // for the schedule (tick.js): when nobody has watched for a while, look around once, so that the last day has no holes and the next visitor finds a sky
 export async function keepUp(ms = 12.5 * 60000, n = 80) { if (!kvOn()) return false; await load(); if (Date.now() - S.t < ms) return false; await go(n); return true; }
@@ -57,7 +57,7 @@ function area(la, lo) {
   const k = la + ',' + lo, c = AREA.get(k); if (c && Date.now() - c.t < 5000) return c.p; if (AREA.size > 60) AREA.delete(AREA.keys().next().value);
   const lol = async () => { if (Date.now() - lolAt < 180000) throw new Error('rationed'); lolAt = Date.now(); const r = await fetch(`https://api.adsb.lol/v2/lat/${la}/lon/${lo}/dist/250`, { headers: UA, signal: AbortSignal.timeout(6000) }); if (!r.ok) throw new Error('adsb.lol ' + r.status); const j = await r.json(); return { ac: j.ac || [], now: j.now || Date.now(), src: 'adsb.lol' }; };
   const p = (async () => { const d = await circle(la, lo, 4500).catch(lol).catch(() => null);
-    if (!d) { await load().catch(() => {}); const ac = rows().filter((r) => Math.abs(r[2] - la) < 4.2 && km(la, lo, r[2], r[3]) < 463); if (!ac.length) throw new Error('nothing known there'); return { now: Date.now(), at: [la, lo], km: 463, source: 'adsb.fi', ac }; }
+    if (!d) { await load().catch(() => {}); const ac = rows(true).filter((r) => Math.abs(r[2] - la) < 4.2 && km(la, lo, r[2], r[3]) < 463); if (!ac.length) throw new Error('nothing known there'); return { now: Date.now(), at: [la, lo], km: 463, source: 'adsb.fi', ac }; }
     merge(S.by, [la, lo], d.ac, d.now); return { now: Date.now(), at: [la, lo], km: 463, source: d.src, ac: d.ac.map((a) => row(a, d.now, true)).filter(Boolean) }; })();
   AREA.set(k, { t: Date.now(), p }); p.catch(() => AREA.delete(k)); return p;
 }
@@ -70,7 +70,7 @@ export default async function handler(req, res) {
     await load().catch(() => {}); let p = Date.now() - S.t > 3000 ? go(GO) : null; if (!rows().length) { const t0 = Date.now(); while (running && Date.now() - t0 < 14000 && (S.by.size < 1500 || !S.t)) await sleep(Math.min(300, GAP + 5)); }
     if (p && !later(p)) await p; const L = rows(); p = null;
     if (!L.length) return out(503, { error: 'the live feed is busy', cells: 0, of: CELLS.length }, 'no-store');
-    if (q.get('w') !== '1') { const at = CELLS.map(([la, lo], i) => (america(la, lo) ? S.seen[i] : -1)).filter((t) => t >= 0); return out(200, { now: Date.now(), cells: at.filter((t) => t > Date.now() - 8 * 60000).length, of: at.length, source: 'adsb.fi', ac: L.filter((r) => america(r[2], r[3])) }, 'public, max-age=5, s-maxage=12, stale-while-revalidate=900'); }
+    if (q.get('w') !== '1') { const at = CELLS.map(([la, lo], i) => (america(la, lo) ? S.seen[i] : -1)).filter((t) => t >= 0); return out(200, { now: Date.now(), cells: at.filter((t) => t > Date.now() - 8 * 60000).length, of: at.length, source: 'adsb.fi', ac: rows(true).filter((r) => america(r[2], r[3])) }, 'public, max-age=5, s-maxage=12, stale-while-revalidate=900'); }
     return out(200, { ...pack(L, Date.now()), cells: S.seen.filter((t) => t > Date.now() - 8 * 60000).length, of: CELLS.length, source: 'adsb.fi' }, 'public, max-age=5, s-maxage=12, stale-while-revalidate=900');
   } catch { return out(502, { error: 'live feed unavailable' }, 'no-store'); }
 }

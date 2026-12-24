@@ -4,7 +4,7 @@
 // Cars keep the speed of their road at every zoom; trains seen from far off run up to three times faster, so that one can see them move.
 //   const T = traffic({ THREE, G, scene, card, coarse, reduce }); T.frame(camera, dt, { now, on: { cars, rail }, busy })   after G.frame
 //   T.pick(x, y, camera) the vehicle under a click or null: { id, kind, x, y (map units, y to the north), h (metres above the street), label }
-//   T.speedOf = (lat, lon, class) => km/h or null   a place to plug in a live feed · T.meshes what Finish.track should follow
+//   T.speedOf = (lat, lon, class, heading of a one-way road or -1) => km/h or null   a place to plug in a live feed · T.meshes what Finish.track should follow
 //   T.real = (x, y) => true where a live feed already shows the trains of the main lines: none are made up there
 //   T.stats() · T.stop()
 import { LINE as L, METRES } from './tiles.js';
@@ -369,7 +369,7 @@ export default function traffic({ THREE, G, scene, card, coarse = false, reduce 
     for (;;) { const r = job.g.next(), ms = performance.now() - t0; if (r.done) { const p = r.value; jobs.splice(jobs.indexOf(job), 1); parts.set(job.k, p); job = null; made++; born(p); p.live = true; p.used = clock; p.gx = near(p.X + p.s / 2, G.x) - p.s / 2 - G.org.x; p.gz = p.Y - G.org.z; for (const o of p.rail ? rails : roads) joined += link(p, o); (p.rail ? rails : roads).push(p); if (parts.size > 44) prune(); break; } if (ms > (coarse ? 2.4 : 1.6)) break; } slow = Math.max(slow, performance.now() - t0); }
   function prune() { const old = [...parts.entries()].filter(([, p]) => !p.live && clock - p.used > 3).sort((a, b) => a[1].used - b[1].used); for (const [k, p] of old.slice(0, Math.max(0, parts.size - 32))) { if (p.rail) { if (TR.some((t) => t.on && t.hp.includes(p))) continue; } else { for (let j = n - 1; j >= 0; j--) if (cP[list[j]] === p || fP[list[j]] === p || nP[list[j]] === p) gone(list[j]); } unlink(p); parts.delete(k); const l = p.rail ? rails : roads; l.splice(l.indexOf(p), 1); } }
   function feed(p) { // the speeds of a live feed, a few roads at a time
-    if (!T.speedOf) { if (p.fed) { p.lim.set(p.own); p.fed = false; } return; } p.fed = true; for (let c = 0; c < 24; c++) { p.at = (p.at + 1) % p.ne; const e = p.at, i = p.ea[e] + (p.en[e] >> 1), [la, lo] = unplaceXY(near(p.X, 0) + p.px[i] * p.k, -(p.Y + p.pz[i] * p.k)), v = T.speedOf(la, lo, p.ek[e]); p.lim[e] = v > 0 ? clamp(v, 4, 160) / 3.6 : p.own[e]; } }
+    if (!T.speedOf) { if (p.fed) { p.lim.set(p.own); p.fed = false; } return; } p.fed = true; for (let c = 0; c < 24; c++) { p.at = (p.at + 1) % p.ne; const e = p.at, i = p.ea[e] + (p.en[e] >> 1), [la, lo] = unplaceXY(near(p.X, 0) + p.px[i] * p.k, -(p.Y + p.pz[i] * p.k)), f = p.ef[e], a = p.ea[e] + Math.max(0, (p.en[e] >> 1) - 1), v = T.speedOf(la, lo, p.ek[e], f & 6 && p.en[e] > 1 ? (Math.atan2(p.px[a + 1] - p.px[a], p.pz[a] - p.pz[a + 1]) * 180 / Math.PI + (f & 4 ? 540 : 360)) % 360 : -1); p.lim[e] = v > 0 ? clamp(v, 4, 160) / 3.6 : p.own[e]; } }
 
   // ---------------------------------------------------------------- every frame
   const COST = new Float32Array(240); let costs = 0; const least = (a, b) => Math.sqrt(Math.sqrt(a ** 4 + b ** 4));

@@ -18,9 +18,10 @@ export const CELLS = [
   [34, 124, 1], [-22, 147.9, 1], [-32, 20.5, 1], [58, -112.1, 1], [28, 109.9, 1], [-32, -69.2, 1], [14, -62.5, 1], [36, -93.5, 1], [18, -22.3, 1], [-32, 136, 1],
   [24, -105.6, 1], [42, 113.3, 1], [42, -64.3, 1], [48, -105.3, 1], [38, 45.9, 1], [54, 82, 1], [34, -6.3, 1], [36, 10.4, 1], [-18, -51.7, 1], [-8, 112.8, 1],
 ];
-import { ahead } from '../packed.js';
+import { ahead, lasts } from '../packed.js';
 const AIRLINE = /^[A-Z]{3}\d[0-9A-Z]{0,4}$/, RAD = Math.PI / 180;
-export const OLD = 14 * 60000; // a flight nobody has heard for this long is dropped
+export const OLD = 14 * 60000; // a flight nobody has heard for this long is not counted on: for the alerts and for a flight somebody asks about
+export const lost = (r, now) => now - r[8] > lasts(r[4], r[5], r[10]); // on the map it is flown on a little longer (packed.js)
 const num = (v, dp = 0) => (typeof v === 'number' && Number.isFinite(v) ? +v.toFixed(dp) : null);
 // one aircraft of the feed as a row: [0 hex, 1 callsign, 2 lat, 3 lon, 4 feet (-1 on the ground), 5 knots, 6 track, 7 type, 8 ms of the position,
 // 9 registration, 10 climb rate ft/min, 11 squawk, 12 year built, 13 wind speed kt and 14 direction the aircraft measures, 15 outside air
@@ -34,7 +35,7 @@ export const km = (a, b, c, d) => { const s = Math.sin((c - a) * RAD / 2), t = M
 // what one circle says, worked into the sky: newer sightings win, and a flight that should be well inside it but is not there has landed
 export function merge(by, [la, lo], ac, now) {
   const here = new Set(); let n = 0; for (const a of ac) { const r = row(a, now); if (!r) { if (a.hex && a.alt_baro === 'ground') by.delete(a.hex); continue; } here.add(r[0]); const old = by.get(r[0]); if (!old || old[8] < r[8]) by.set(r[0], r); n++; }
-  for (const [hex, r] of by) { if (here.has(hex)) continue; if (now - r[8] > OLD) { by.delete(hex); continue; } if (now - r[8] < 45000 || Math.abs(r[2] - la) > 6) continue; const [a, b] = ahead(r, now); if (km(la, lo, a, b) < 420) by.delete(hex); }
+  for (const [hex, r] of by) { if (here.has(hex)) continue; if (lost(r, now)) { by.delete(hex); continue; } if (now - r[8] < 45000 || Math.abs(r[2] - la) > 6) continue; const [a, b] = ahead(r, now); if (km(la, lo, a, b) < 420) by.delete(hex); }
   return n;
 }
 // the circles to ask next, most urgent first

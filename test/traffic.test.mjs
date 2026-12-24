@@ -89,6 +89,8 @@ test('a pause and a jump of the clock move nobody, and leaving the streets empti
 
 test('a live feed can set the speeds, and the numbers follow the hour', () => {
   const w = world(city(), { px: M, pz: 880 }), P = () => w.I.roads[0]; w.T.speedOf = (lat, lon, k) => (k === L.primary ? 9 : null); w.step(120); const e = P().ek.indexOf(L.primary); assert.ok(Math.abs(P().lim[e] - 2.5) < 1e-6); assert.equal(P().lim[P().ek.indexOf(L.minor)], P().own[P().ek.indexOf(L.minor)]); w.T.speedOf = null; w.step(4); assert.equal(P().lim[e], P().own[e]);
+  // (a one-way road also says which way it runs, so that it takes the counter on its own side: east, west, north; a two-way road says -1)
+  const one = world([tile(AX, AY, [[L.primary, ONEWAY, 100, 500, 900, 500], [L.secondary, AGAINST, 100, 700, 900, 700], [L.motorway, ONEWAY, 1000, 1500, 1000, 1100], [L.tertiary, 0, 100, 900, 900, 900]])], { px: 500, pz: 700 }), ways = new Map(); one.T.speedOf = (lat, lon, k, way) => { ways.set(k, way); return null; }; one.step(60); assert.deepEqual([L.primary, L.secondary, L.motorway, L.tertiary].map((k) => Math.round(ways.get(k))), [90, 270, 0, -1]);
   assert.ok(hourly(8.5) > 0.9 && hourly(3) < 0.1 && hourly(24.5) === hourly(0.5) && Math.abs(hourly(23.999) - hourly(0)) < 0.01);
   const few = world(city(), { px: M, pz: 880, reduce: true }), many = world(city(), { px: M, pz: 880 }); few.busy = many.busy = 1; few.step(200); many.step(200); assert.ok(few.T.stats().cars < many.T.stats().cars * 0.75);
 });
