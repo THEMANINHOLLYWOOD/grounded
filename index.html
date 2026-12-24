@@ -41,9 +41,9 @@
   .x:hover { background: var(--faint); color: var(--ink); } .x svg { display: block; }
 
   #fade { position: fixed; inset: 0; background: #fff; pointer-events: none; z-index: 20; transition: opacity 1.2s ease; display: grid; place-items: center; }
-  #fade.gone { opacity: 0; }
-  #fade h1 { margin: 0; font: 300 clamp(22px, 4vw, 34px)/1 ui-sans-serif, system-ui, sans-serif; letter-spacing: .5em; padding-left: .5em; color: var(--ink); }
-  #fade p { margin: 14px 0 0; text-align: center; font-size: 10px; letter-spacing: .3em; text-transform: uppercase; color: var(--muted); }
+  #fade.gone { opacity: 0; } #fade.again { pointer-events: auto; cursor: pointer; }
+  #fade h1 { margin: 0; font: 300 clamp(22px, 4vw, 34px)/1 ui-sans-serif, system-ui, sans-serif; letter-spacing: .5em; padding-left: .5em; text-align: center; color: var(--ink); }
+  #fade p { margin: 14px 0 0; padding-left: .3em; text-align: center; font-size: 10px; letter-spacing: .3em; text-transform: uppercase; color: var(--muted); }
   #names { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; } .cinema #names, .cinema #foot, .og #names, .og #foot, .shot #names, .shot #foot { display: none; }
   #credit { position: fixed; right: 18px; bottom: calc(74px + env(safe-area-inset-bottom)); z-index: 5; font-size: 9.5px; color: rgba(22,25,29,.42); } #credit a { color: inherit; } .cinema #credit, body.cine #credit, body.rec #credit { display: none; } @media (max-width: 640px) { body.fv #credit { top: calc(env(safe-area-inset-top) + 97px); right: 12px; bottom: auto; } } /* (a phone's flight card covers the usual place) */
   #foot { position: fixed; left: 0; right: 0; bottom: 0; height: calc(150px + env(safe-area-inset-bottom)); z-index: 3; pointer-events: none; background: linear-gradient(to top, rgba(255,255,255,.95) 0, rgba(255,255,255,.9) 38%, rgba(255,255,255,.55) 68%, rgba(255,255,255,0) 100%); }
@@ -390,7 +390,14 @@
 </style>
 </head>
 <body>
-<div id="fade"><div><h1>GROUNDED</h1><p id="loadMsg">loading every flight</p></div></div>
+<div id="fade"><div><h1>GROUNDED</h1><p id="loadMsg" role="status">loading every flight</p></div></div>
+<script>{ // a start that fails (no connection, or a file that did not come) says so and tries again: at a tap, the moment the connection is back, and up to three times by itself. The page is only left once the site answers
+  const f = document.getElementById('fade'), m = document.getElementById('loadMsg'), K = 'grounded.again', say = (t) => { m.textContent = t; f.classList.add('again'); f.onclick = go; }; let over = false, open = false, asks = 0, due = 0;
+  const go = () => { clearTimeout(due); fetch('/manifest.webmanifest', { cache: 'no-store' }).then(() => { if (!open) location.reload(); }, () => { if (open) return; say('no connection · tap to try again'); clearTimeout(due); due = setTimeout(go, Math.min(30000, 3000 * 2 ** asks++)); }); };
+  const slow = setTimeout(() => { if (!over) say('slow connection · tap to restart'); }, 20000); // (it goes on loading; what has come is kept by the browser)
+  window.again = () => { if (over) return; over = true; clearTimeout(slow); let n = 3; try { n = +(sessionStorage.getItem(K) || 0); sessionStorage.setItem(K, n + 1); } catch { n = 3; /* it cannot count, so only by hand */ } say('did not load · tap to try again'); addEventListener('online', go); if (n < 3) due = setTimeout(go, [1500, 4000, 10000][n]); };
+  window.started = () => { over = open = true; clearTimeout(slow); clearTimeout(due); // (open: a restart that was asked for a moment ago must not take it away again)
+    f.classList.remove('again'); f.onclick = null; try { sessionStorage.removeItem(K); } catch { /* */ } }; }</script>
 <div id="veil"></div><canvas id="names" aria-hidden="true"></canvas><div id="foot"></div><div id="credit" hidden>© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> · <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a></div>
 <div id="hud">
   <div class="mark">GROUNDED</div>
@@ -469,7 +476,7 @@
 <link rel="modulepreload" href="vendor/three/build/three.module.min.js">
 <link rel="modulepreload" href="vendor/three/examples/jsm/controls/OrbitControls.js">
 <link rel="modulepreload" href="vendor/three/examples/jsm/utils/BufferGeometryUtils.js">
-<script type="module">
+<script type="module" onerror="again()">
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -4444,7 +4451,7 @@ load().then(async () => {
     get D() { return D; }, time, net, seek, setPlaying, setClock, clockT, selectFlight, selectAirport, flyTo, wide, camera, controls, act, scene, renderer, FL, fling, story: () => ({ STOP_T, LIFT_T, QUIET, LOW }), groundAt, pick, LIVE, setLive, openPop, closePop, me: () => ME, myColor: () => shownColor(), PALETTE,
     streakCount: () => streaks.geometry.drawRange.count, pace: () => FIN && { step: FIN.pace.i, share: FIN.k, level: FIN.level } };
   const plainLive = !(['replay', 'at', 'event', 't', 'paused', 'og', 'shot', 'cine', 'd', 'solo', 'qa', 'map', 'apt', 'trip'].some((k) => Q.has(k))) && location.pathname === '/' && !SEE, opens = (plainLive || Q.has('opening')) && !NOGL && !calmMotion;
-  const uncover = () => $('fade').classList.add('gone'), cameFor = ['see', 'mark', 'at'].some((k) => Q.has(k)), tourSoon = (ms) => { if (tourOK && (!(Q.has('qa') || cameFor) || Q.has('tour')) && !store.get('grounded.tour')) setTimeout(startTour, ms); }; // first visit; not over a place or a moment someone was sent to (then on the next one); test pages only when they ask for it
+  const uncover = () => { window.started(); $('fade').classList.add('gone'); }, cameFor = ['see', 'mark', 'at'].some((k) => Q.has(k)), tourSoon = (ms) => { if (tourOK && (!(Q.has('qa') || cameFor) || Q.has('tour')) && !store.get('grounded.tour')) setTimeout(startTour, ms); }; // first visit; not over a place or a moment someone was sent to (then on the next one); test pages only when they ask for it
   if (opens) document.body.classList.add('opening'); // (nothing on screen but the map: opening.js takes this off again)
   if (opens) Promise.all([import('/opening.js'), OPEN_AT]).then(([m, at]) => { if (JR.on || FV.on || !LIVE.on) { document.body.classList.remove('opening'); uncover(); return; } OPEN = m.default({ THREE, scene, camera, controls, HOME, LIVE, coarse, esc, tall: TALL, warm: (g) => { if (FIN) FIN.warm(g, camera, scene).catch(() => {}); }, done: () => tourSoon(900) }); OPEN.aim(at); uncover(); loadSchedule().catch(() => {}); OPEN.sky((o) => off('lines', null, o)).catch(() => {}); /* (the day first, then its flights as lines: both in the background, in that order) */ }).catch((e) => { console.warn('opening', e); document.body.classList.remove('opening'); uncover(); tourSoon(1400); });
   else uncover();
@@ -4457,7 +4464,7 @@ load().then(async () => {
   if (Q.has('live') || !(['replay', 'at', 'event', 't', 'paused', 'og', 'shot', 'cine', 'd', 'solo', 'qa'].some((k) => Q.has(k)))) setLive(true); else { setTimeout(livePrefetch, 2500); if (!cine && !Q.has('og') && !Q.has('shot')) histIndex(true); }
   if (!cine && !Q.has('og') && !Q.has('shot')) setTimeout(() => { evLoad(); if (!SKYR.has('day')) skyOf('day', null, moment()).catch(() => {}); }, isDay() ? 9000 : 2500);
   if (!opens) tourSoon(1400);
-}).catch((err) => { console.error(err); $('loadMsg').textContent = 'could not load the flight data'; });
+}).catch((err) => { console.error(err); window.again(); });
 </script>
 </body>
 </html>

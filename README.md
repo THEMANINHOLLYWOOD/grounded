@@ -61,6 +61,8 @@ Heights above the ground are drawn some twenty times too large from afar, so tha
 
 The map opens on the whole world, plays the day so far in three seconds, and coasts down to the visitor's side of it as the live planes take over (`opening.js`). A touch, a key or the wheel hurries it along; with reduced motion, or on any address that asks for something particular, it does not play. The place is the city of the network address (`/api/where`: rounded to about 10 km, never stored, no permission asked), or else the time zone. The three seconds are the typical day's schedule, and are labelled as modeled.
 
+When something the page is made of does not arrive, the white start screen says so and the page tries again: at a tap, the moment the connection is back, and up to three times by itself. It only leaves the page once the site answers, so nobody ends on the browser's own error page. That is the small script before the big one in `index.html`; `/2026` has the same (`test/start.test.mjs`).
+
 ## Tools
 
 - `tools/dev.mjs`: the site on your own machine, with the API and the shared room.

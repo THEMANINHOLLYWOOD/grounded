@@ -233,8 +233,11 @@ function record(on) { // played once into a hidden canvas, in real time
 }
 
 // ---- begin
+try { sessionStorage.removeItem('grounded.again'); } catch { /* */ } // (it is here: year.html counts failed starts)
 addEventListener('resize', size); size(); cam = rig(idle()); list_(); if (TOKEN) { $('add').classList.add('off'); $('title').classList.add('off'); $('home').classList.add('off'); }
+// what the page cannot do without is asked for until it comes
+const keepAt = (f, n = 0) => f().catch(() => new Promise((go) => setTimeout(go, [1500, 5000, 12000, 30000][Math.min(n, 3)])).then(() => keepAt(f, n + 1))), until = (url) => keepAt(() => fetch(url).then((r) => { if (!r.ok) throw new Error(`${url} ${r.status}`); return r.json(); }));
 // the paper land, once the page is up: not on a browser without WebGL 2, nor where data is being saved
 function paper() { const c = navigator.connection; if ((c && c.saveData) || !window.WebGL2RenderingContext) return; const go = () => { eP = paperWorld($('land'), { coarse }).then((e) => { E = e; if (!held) E.size(W, H, landDpr()); setTimeout(() => { if (!E.lost) E.warm(); }, 1500); }).catch((e) => { console.warn('land', e.message); eP = null; }); }; if (TOKEN) go(); else (window.requestIdleCallback || setTimeout)(go, { timeout: 700 }); }
-fetch('/world.json').then((r) => r.json()).then((w) => { WORLD = unpackWorld(w); paper(); }).catch((e) => console.warn('world', e)); requestAnimationFrame(tick);
-airports().then(() => { if (TOKEN) { const l = unpack(TOKEN).filter((f) => ap(f.o) && ap(f.d)); if (l.length) play(l, 'link'); else { home(); note('That link has no flights in it. You can start your own here.'); } } else list_(); }).catch(() => note('The airports could not be loaded. Check your connection and reload.'));
+until('/world.json').then((w) => { WORLD = unpackWorld(w); paper(); }).catch((e) => console.warn('world', e)); requestAnimationFrame(tick);
+const LATE = 'The airports have not come yet. Trying again.'; keepAt(() => airports().catch((e) => { note(LATE); throw e; })).then(() => { if ($('note').textContent === LATE) note(''); if (TOKEN) { const l = unpack(TOKEN).filter((f) => ap(f.o) && ap(f.d)); if (l.length) play(l, 'link'); else { home(); note('That link has no flights in it. You can start your own here.'); } } else list_(); }).catch((e) => console.warn('start', e));
