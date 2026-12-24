@@ -1,1 +1,1 @@
-export default ["new-york","london","paris","tokyo","hong-kong","singapore","seoul","shanghai","beijing","mumbai","bangkok","istanbul","moscow","berlin","madrid"];
+export default ["new-york","london","paris","tokyo","hong-kong","singapore","seoul","shanghai","beijing","delhi","mumbai","bangkok","istanbul","moscow","berlin","madrid","barcelona","rome","lisbon","amsterdam","vienna","prague","cairo","mexico-city","sao-paulo","la-paz","chicago","san-francisco","los-angeles","mykonos","santorini","dubai","interlaken"];
