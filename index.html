@@ -475,7 +475,7 @@ import ground, { ramp } from './ground.js';
 import relief from './relief.js';
 import * as GEO from './geo.js';
 import { unpackDay, building, openingRec, warming, softly } from './days.js'; import { off } from './off.js';
-import strip from './strip.js'; import hands from './hands.js';
+import strip, { curve } from './strip.js'; import hands from './hands.js';
 import { unpack, ahead, lasts } from './packed.js';
 import names from './names.js';
 import { makeReader, AIRLINE_NAME } from './read.js';
@@ -2096,10 +2096,13 @@ let usK = 0; // 1 while the ground stop is up, whose story is told over the US a
 const minuteOf = (s, t) => clamp(Math.round((t - s.t0) / 60), 0, s.ns - 1);
 function airAt(t) {
   const id = recId(t), day = SKYR.get('day'), of = (s, m) => [s.cnt[m], s.home[m]]; if (id && SKYR.has(id)) { const s = SKYR.get(id); return { v: of(s, minuteOf(s, t)), rec: true }; } if (EVT && SKYD.id === EVT.ev.id && t >= SKYD.t0 && t < SKYD.t0 + TMAX) return { v: of(SKYD, minuteOf(SKYD, t)), rec: false };
-  if (!id && histIn(t)) { const [a, b] = snapPair(t), I = LIVE.hidx, i = I.findIndex(([q]) => q === a), na = I[i][1], nb = b ? I[i + 1][1] : (LIVE.real || LIVE).list.length || na, tb = b || Date.now() / 1000; const n = lerp(na, nb, clamp((t - a) / Math.max(1, tb - a), 0, 1)); return { v: [n, n], rec: true }; }
-  if (!day) return { v: [0, 0], rec: false }; const m = ((Math.floor((t - day.t0) / 60) % 1440) + 1440) % 1440; return { v: of(day, m), rec: false };
+  if (!id && histIn(t)) { const [a, b] = snapPair(t), I = LIVE.hidx, i = I.findIndex(([q]) => q === a), na = I[i][1], nb = b ? I[i + 1][1] : (LIVE.real || LIVE).list.length || na, tb = b || Date.now() / 1000; const n = lerp(na, nb, clamp((t - a) / Math.max(1, tb - a), 0, 1)); return { v: [n, n], rec: true, last: true }; }
+  if (!day) return { v: [0, 0], rec: false }; return { v: of(day, dayMinute(day, t)), rec: false, day: true };
 }
-const levelAt = (t) => { const s = SKYR.get('day') || SKYD, a = airAt(t).v; return s ? lerp(a[0] / (s.max * 1.06), a[1] / (s.maxHome * 1.06), usK) : 0; };
+// how high the curve is: over the last day and its like one calm line through all that was counted (strip.js, curve), while airAt has the numbers as they are
+const dayMinute = (day, t) => ((Math.floor((t - day.t0) / 60) % 1440) + 1440) % 1440, TLC = { key: '', f: null };
+function lineAt(day, t) { const I = LIVE.hidx, n = (LIVE.real || LIVE).list.length, now = Date.now() / 1000, k = [I.length && I[0][0], I.length && I[I.length - 1][0], n >> 4, Math.floor(now / 60), day.t0].join(); if (TLC.key !== k) { TLC.key = k; TLC.f = curve(I.length && n ? [...I, [now, n]] : I, (q) => day.cnt[dayMinute(day, q)]); } return TLC.f(t); }
+const levelAt = (t) => { const s = SKYR.get('day') || SKYD; if (!s) return 0; const a = airAt(t), all = (a.day || a.last) && SKYR.has('day') ? lineAt(SKYR.get('day'), t) : a.v[0]; return lerp(all / (s.max * 1.06), a.v[1] / (s.maxHome * 1.06), usK); };
 let tlBands = null, tlEvents = [];
 const TS = strip({ el: tl, canvas: tlc, read: $('tlRead'), coarse, reduce: REDUCE, A: {
   busy: () => fvTl(), now: () => Date.now() / 1000, moment, live: () => LIVE.on && LIVE.at == null && !RUN, loop: () => (LOOP && LOOP.on ? { t: LOOP.C.shown } : null), off: (t) => tzOff(t, ZONE), level: levelAt,
@@ -2330,7 +2333,7 @@ async function histIndex(force) {
   if (!force && Date.now() - LIVE.hidxAt < 120000) return; LIVE.hidxAt = Date.now();
   try { const r = await fetch('/api/history?w=1'), d = await r.json(); if (d && Array.isArray(d.idx)) { LIVE.hidx = d.idx; LIVE.every = d.every || 300; } } catch { /* the bar stays modeled */ }
 }
-const histGap = () => Math.max(LIVE.every * 2.4, 1140); // snapshots further apart than this are not joined: the gap is modeled
+const histGap = () => Math.max(LIVE.every * 2.4, 2400); // snapshots further apart than this are not joined: the gap is modeled (in 40 minutes a plane flies straight on, as a rule; and the sky does not hop to the model and back)
 function histSegs() { // recorded stretches [t0, t1] (unix s); the last one runs on to now when the newest snapshot is recent
   const out = [], I = LIVE.hidx, nowS = Date.now() / 1000; let a = null, b = null;
   for (const [t] of I) { if (a != null && t - b <= histGap()) b = t; else { if (a != null) out.push([a, b]); a = b = t; } }

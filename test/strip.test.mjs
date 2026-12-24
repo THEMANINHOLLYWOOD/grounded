@@ -3,7 +3,7 @@
 //   node test/strip.test.mjs
 import assert from 'node:assert/strict'; const ok = (m) => console.log('ok  ' + m);
 globalThis.devicePixelRatio = 2; let clock = 0; Object.defineProperty(globalThis, 'performance', { value: { now: () => clock }, configurable: true });
-const { default: strip, ticks, MINK, MAXK } = await import('../strip.js'), W = 238, NOW = 1798000000;
+const { default: strip, ticks, curve, MINK, MAXK } = await import('../strip.js'), W = 238, NOW = 1798000000;
 const ink = () => new Proxy({ measureText: (s) => ({ width: String(s).length * 5 }) }, { get: (t, k) => (k in t ? t[k] : () => {}), set: () => true }); globalThis.Path2D = class { moveTo() {} lineTo() {} closePath() {} };
 function bench() {
   const L = {}, el = { clientWidth: W, clientHeight: 56, style: {}, getBoundingClientRect: () => ({ left: 52 }), setPointerCapture() {}, setAttribute() {}, addEventListener: (k, f) => (L[k] = L[k] || []).push(f) }, none = { add() {}, remove() {} };
@@ -37,4 +37,14 @@ const hour = 3600 / 15; // seconds to a dot at rest on a phone
     if (k * 24 >= 26) for (let d = Date.UTC(2026, 11, 21, 5) / 1000; d < t0 + span; d += 86400) { const a = ticks(d - 10, d + 10, k, off).reduce((s, m) => Math.max(s, m.a), 0); assert.ok(a > 0.2, `the day keeps its mark (${a} at ${(k * 24).toFixed(1)} px)`); }
     for (let i = 1; i < L.length; i++) for (let j = Math.max(0, i - 3); j < i; j++) { const gap = L[i].x - L[j].x - (L[i].w + L[j].w) / 2; if (gap < 1 && (!worst || gap < worst.gap)) worst = { gap, dp: k * 24, a: L[j].s, b: L[i].s, la: L[j].l, lb: L[i].l }; } }
   assert.equal(worst, null, 'labels touch: ' + JSON.stringify(worst)); assert.ok(bare / n < 0.05, `there is nearly always something to read (${bare} of ${n})`); ok('no two labels under the line ever touch'); }
+// ---- the curve over the line. The feeds count what they see, the model what there is, and the counts come 5 to 30 minutes apart (these are 24 December
+// 2026's, minute:planes): one calm line all the same, that never hops from the one measure to the other
+{ const T0 = 1798049182, I = '0:6546,7:7189,29:6822,40:6764,46:7060,62:6681,77:6288,92:5804,107:6115,122:6258,137:5960,143:6903,148:6885,153:6896,159:6913,164:6896,169:6898,175:6853,180:6835,186:6768,191:6724,196:6757,202:6672,207:6648,212:6629,218:6510,223:6473,229:6451,234:6409,239:6346,245:6316,250:6300,256:6285,261:6279,266:6234,272:6214,277:6249,283:6227,288:6201,293:6200,299:6170,304:6196,310:6180,315:6155,320:6128,326:6127,332:6059,337:6045,343:6032,348:5993,365:5425,380:4959,410:4758,425:5023,440:4612,455:4641,476:4924,491:4485,506:4603,521:4579,542:5124,557:5127,581:5046,596:4781,610:4856,624:4766,638:4979,644:5011,656:4938,668:5016,686:5025,692:5122,697:5047,710:5067,722:4864,734:4843,746:4892,754:4853,764:4801,776:4842,788:4877,800:4888,812:4829,824:4788,836:4774,848:4750,860:4686,872:4737'.split(',').map((q) => { const [m, n] = q.split(':'); return [T0 + m * 60, +n]; }), model = (t) => 7200 - 1300 * Math.cos((t - T0 + 5 * 3600) / 86400 * Math.PI * 2), top = 8500;
+  const calm = (f, a, b, k, why) => { let v = f(a); for (let t = a + 60; t <= b; t += 60) { const w = f(t); assert.ok(Math.abs(w - v) / top < k, `${why}: ${v.toFixed(0)} to ${w.toFixed(0)} within a minute, ${((t - T0) / 3600).toFixed(1)} h in`); v = w; } };
+  const f = curve(I, model), last = I[I.length - 1][0]; calm(f, T0 - 86400, last + 86400, 0.006, 'the last day');
+  const hole = I.filter(([t]) => t < T0 + 3 * 3600 || t > T0 + 9 * 3600); calm(curve(hole, model), T0 - 86400, last + 86400, 0.006, 'nothing recorded for six hours');
+  // it is still the day that was counted: as high as the counts say, against each other, within what half an hour evens out
+  const k = I.reduce((a, [t, n]) => a + f(t) / n, 0) / I.length; for (const [t, n] of I) assert.ok(Math.abs(f(t) / k / n - 1) < 0.11, `${n} planes drawn as ${(f(t) / k).toFixed(0)}`);
+  // far from any count it is the model, and with no counts nothing else
+  for (const t of [T0 - 40 * 3600, last + 30 * 3600]) assert.ok(Math.abs(f(t) / model(t) - 1) < 1e-9); assert.equal(curve([], model)(T0), model(T0)); assert.ok(Number.isFinite(curve([[T0, 0]], model)(T0))); ok('the curve is one calm line, however the day was counted'); }
 console.log('strip: all good');

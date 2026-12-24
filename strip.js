@@ -37,6 +37,18 @@ export function ticks(t0, t1, k, off) {
   return out;
 }
 
+// how full the sky was, for the curve over the line. Planes that were counted (I: [t, n], oldest first) and planes that are modeled (m(t)) are two measures:
+// the feeds do not see all there is. And the counts waver, and stand minutes apart, now and then hours. Drawn as they are, the line would hop. So it runs
+// through the counts, evened out over half an hour to either side, straight on over a gap, and from their ends it leans over to the model
+export function curve(I, m, { even = 1800, gap = 3 * HOUR, lean = 3 * HOUR } = {}) {
+  const n = I.length; if (!n) return m;
+  const E = I.map(([t, c], i) => { let s = c, w = 1; for (const d of [-1, 1]) for (let j = i + d; I[j] && Math.abs(I[j][0] - t) < even; j += d) { const q = 1 - Math.abs(I[j][0] - t) / even; s += I[j][1] * q; w += q; } return s / w; });
+  const r = E.map((e, i) => e / Math.max(1, m(I[i][0]))), R = Math.max(0.05, r.reduce((a, b) => a + b, 0) / n); // the share of them all that is counted, on the whole
+  return (t) => { let lo = 0, b = n; while (lo < b) { const q = (lo + b) >> 1; if (I[q][0] <= t) lo = q + 1; else b = q; } const a = b - 1;
+    if (a >= 0 && b < n && I[b][0] - I[a][0] <= gap) return lerp(E[a], E[b], (t - I[a][0]) / (I[b][0] - I[a][0])) / R;
+    const pull = (i) => (i >= 0 && i < n ? (r[i] / R - 1) * (1 - smooth(0, lean, Math.abs(t - I[i][0]))) : 0); return m(t) * (1 + pull(a) + pull(b)); };
+}
+
 export default function strip({ el, canvas, read, A, coarse = false, reduce = false }) {
   const g = canvas.getContext('2d'), P = new Map(), S = { t: 0, k: 0, kw: 0, h: null, v: 0, want: null, held: false, hover: null, glide: null, last: '', wheel: 0, tap: null, pinch: 0, trail: [], grip: null, walk: 0, edge: REST, fit: false }; // walk: how far behind now the mark is while the day goes round; edge: where now stands meanwhile
   const width = () => el.clientWidth || 1, hx = () => width() * (S.h ?? REST), pps = () => (S.k || restK(width())) / HOUR, at = (x) => S.t + (x - hx()) / pps(), xOf = (t) => hx() + (t - S.t) * pps();
@@ -99,7 +111,7 @@ export default function strip({ el, canvas, read, A, coarse = false, reduce = fa
     const rec = A.recorded().map(([a, b]) => [Math.max(-4, X(a)), Math.min(W + 4, X(b))]).filter(([a, b]) => b > a);
     if (full > 0.01) { const ds = Math.max(60, 2.5 / p), n = Math.ceil((tR - tL) / ds) + 3, s0 = Math.floor(tL / ds) * ds, line = new Path2D(), area = new Path2D(); let x = 0; area.moveTo(X(s0), base); for (let i = 0; i < n; i++) { const t = s0 + i * ds, y = Y(t); x = X(t); i ? line.lineTo(x, y) : line.moveTo(x, y); area.lineTo(x, y); } area.lineTo(x, base); area.closePath();
       const part = (x0, x1, fa, la, lw) => { if (x1 <= x0) return; g.save(); g.beginPath(); g.rect(x0, 0, x1 - x0, base + 1); g.clip(); g.fillStyle = `rgba(${INK},${fa * full})`; g.fill(area); g.strokeStyle = `rgba(${INK},${la * full})`; g.lineWidth = lw; g.stroke(line); g.restore(); };
-      part(-4, h0, 0.055, 0.42, 1.1); part(h0, W + 4, 0.025, 0.2, 1); for (const [a, b] of rec) { part(a, Math.min(b, h0), 0.075, 0.5, 1.5); part(Math.max(a, h0), b, 0.035, 0.3, 1.3); } }
+      const end = live ? W + 4 : W - 12; /* (away from now the way back to it lies over the end of the line: the curve ends under it) */ part(-4, Math.min(h0, end), 0.055, 0.42, 1.1); part(h0, end, 0.025, 0.2, 1); for (const [a, b] of rec) { part(a, Math.min(b, h0, end), 0.075, 0.5, 1.5); part(Math.max(a, h0), Math.min(b, end), 0.035, 0.3, 1.3); } }
     else for (const [a, b] of rec) { g.fillStyle = `rgba(${INK},.5)`; g.fillRect(a, base - 3, Math.max(2, b - a), 3); }
     g.fillStyle = `rgba(${INK},.14)`; g.fillRect(0, base, W, 1);
     // hours, days, months, years
