@@ -118,16 +118,16 @@ export class Finish {
   pass(mat, target, keep = false) { this.quad.material = mat; this.r.setRenderTarget(target); const a = this.r.autoClear; this.r.autoClear = false; this.r.render(this.fsScene, this.fsCam); this.r.autoClear = a; void keep; }
   // ---- keep the pace: when pictures come too slowly, lighter ones, a step at a time (`steps`: how much is done to them, and at what share of the
   // screen's resolution, which costs the most). A step that did not help is taken back: the picture was not what was slow. After some good seconds
-  // at rest, one step up again. The canvas keeps its size (a new one makes the page wait for the graphics card): the picture is drawn smaller and
-  // brought up to it at the end. `share`: the screen has dots to spare
+  // at rest, one step up again (`up`: not while something plays, since trying it may cost some late pictures). The canvas keeps its size (a new one
+  // makes the page wait for the graphics card): the picture is drawn smaller and brought up to it at the end. `share`: the screen has dots to spare
   go(i) { const p = this.pace, [level, k] = this.steps[i]; p.i = i; p.t.length = p.good = 0; p.skip = 12; this.k = k; this.level = level; this.fresh = true; }
   get dots() { return this.r.getPixelRatio() * this.k; } // how many of the picture's own dots make one of the page's
-  tick(dt) {
+  tick(dt, up = true) {
     const p = this.pace; if (p.locked || !(dt > 0) || dt > 0.25) return; if (p.skip > 0) { p.skip--; return; } if (p.t.push(dt) < 30) return;
     const avg = p.t.sort((a, b) => a - b).slice(0, 26).reduce((a, b) => a + b, 0) / 26, slow = avg > 0.0195, from = p.from; p.t.length = 0; p.from = -1; // (without the four longest: in those, something was being made ready)
     if (from >= 0 && slow && (from > p.i || avg > p.was * 0.92)) { if (from > p.i) p.up++; else if (++p.no > 1) p.locked = true; this.go(from); p.skip = 240; return; }
     if (slow) { p.good = 0; if (p.i < this.steps.length - 1) { p.from = p.i; p.was = avg; this.go(Math.min(this.steps.length - 1, p.i + (avg > 0.028 ? 2 : 1))); } return; }
-    p.good = avg < 0.0176 ? p.good + 1 : 0; if (p.i > 0 && p.up < 2 && p.good >= 12 << (2 * p.up) && this.calm > 30) { p.from = p.i; p.was = avg; this.go(p.i - 1); }
+    p.good = up && avg < 0.0176 ? p.good + 1 : 0; if (p.i > 0 && p.up < 2 && p.good >= 12 << (2 * p.up) && this.calm > 30) { p.from = p.i; p.was = avg; this.go(p.i - 1); }
   }
   // shaders made before they are needed, side by side where the browser can: the passes' own (once), and those of all there is in `what`, seen
   // yet or not, as `scene` will have them drawn. Resolves when they are there; without this, each thing would hold the picture up as it first appears
@@ -149,8 +149,8 @@ export class Finish {
   // the point that places are counted from has moved by this much: so has where everything was a frame ago
   shift(x, y, z) { this.prevVP.multiply(this.keep.makeTranslation(x, y, z)); }
   // ---- one frame. `focus` is how far the thing being looked at is; `film` gives the film camera's contrast
-  render(scene, cam, { focus = 0, film = false, sun = null, dt = 0, tick = true } = {}) {
-    const r = this.r, L = this.level; cam.updateMatrixWorld(); this.VP.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); this.calm = this.VP.equals(this.lastVP) ? this.calm + 1 : 0; this.lastVP.copy(this.VP); if (tick) this.tick(dt); if (!L && this.k === 1) { this.free(); r.setRenderTarget(null); r.render(scene, cam); return; }
+  render(scene, cam, { focus = 0, film = false, sun = null, dt = 0, tick = true, up = true } = {}) {
+    const r = this.r, L = this.level; cam.updateMatrixWorld(); this.VP.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); this.calm = this.VP.equals(this.lastVP) ? this.calm + 1 : 0; this.lastVP.copy(this.VP); if (tick) this.tick(dt, up); if (!L && this.k === 1) { this.free(); r.setRenderTarget(null); r.render(scene, cam); return; }
     r.getDrawingBufferSize(this.size); const w = Math.round(this.size.x * this.k), h = Math.round(this.size.y * this.k); if (w !== this.w || h !== this.h || !this.rS) this.alloc(w, h);
     if (!L) { r.setRenderTarget(this.rS); r.clear(); r.render(scene, cam); this.mCopy.uniforms.tC.value = this.rS.texture; this.pass(this.mCopy, null); this.fresh = true; return; }
     if (scene !== this.lastScene || cam !== this.lastCam) { this.fresh = true; this.lastScene = scene; this.lastCam = cam; }

@@ -603,7 +603,7 @@ function draw(sc, cam, dt = 0) {
   if (cam.isPerspectiveCamera) { if (own) wideFrame(dt, cam); const f = Math.max(0.02, cam.position.distanceTo(_ca)); aimSun(_ca, clamp(f * 3, 0.4, 22), 0.85); FIN.render(sc, cam, { focus: f, film: true, sun: SUN_AT, dt, tick: !REC.on }); return; }
   const z = camera.zoom, h = (camera.top - camera.bottom) / 2 / z, O = G.org; if (own) { G.frame(camera, controls.target, dt, { kept: true }); RELIEF.pr = dotsNow(); RELIEF.frame(camera, dt, { on: TERR.k.terrain }); moveFrame(dt); if (G.moved) { FIN.shift(G.moved[0], 0, G.moved[1]); G.moved = null; } }
   aimSun(controls.target, Math.min(110, h * Math.max(1, innerWidth / innerHeight) * 1.25 + 0.5 / z), 0.2 + 0.6 * smooth(1.2, 7, z), z);
-  if (own) { scene.position.set(-O.x, 0, -O.z); camera.position.sub(O); camera.updateMatrixWorld(); } FIN.render(sc, cam, { focus: HOME.dist / z, sun: SUN_AT, dt, tick: !REC.on }); if (own) { camera.position.add(O); scene.position.set(0, 0, 0); camera.updateMatrixWorld(); scene.updateMatrixWorld(true); }
+  if (own) { scene.position.set(-O.x, 0, -O.z); camera.position.sub(O); camera.updateMatrixWorld(); } FIN.render(sc, cam, { focus: HOME.dist / z, sun: SUN_AT, dt, tick: !REC.on, up: !(OPEN && OPEN.on) && !(TOUR && TOUR.on) }); if (own) { camera.position.add(O); scene.position.set(0, 0, 0); camera.updateMatrixWorld(); scene.updateMatrixWorld(true); }
 }
 
 // ---------- the world: one lean slab of land, floating on white; close up, its streets, water and buildings (ground.js, tiles.js) ----------
