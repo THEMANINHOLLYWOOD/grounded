@@ -6,8 +6,15 @@
 //   k=fire&t=UNIX            wildfires of 100+ acres burning at t (NIFC WFIGS, this year)            -> [lat, lon, acres, name, contained%]
 //   k=volc                   US volcanoes above normal right now (USGS HANS)                         -> [lat, lon, name, colour, level]
 //   k=radar&t=UNIX           the NEXRAD base reflectivity mosaic at t (IEM WMS-T), a 1600 x 708 PNG over lon -126..-65, lat 23..50
+// and for the whole world (_weather.js):
+//   k=rain&h=HOUR            how hard it rained in that hour (unix time / 3600), from radars and satellites, a byte a pixel; without h: now
+//   k=fires&day=2026-11-13   the places that burned that UTC day                                    -> [lat, lon, megawatts, unixSec]
+//   k=volc&w=1               the volcanoes that are active, with the US ones' alert levels          -> [lat, lon, name, colour, level, country, 1 new]
+//   k=storms&t=UNIX          hurricanes, typhoons and cyclones around t                             -> [name, [[unixSec, lat, lon, knots], ...]]
 // &debug=1 returns what the upstream answered instead of the parsed result.
-const UA = { 'user-agent': 'grounded-viewer (non-commercial; grounded.inchipala.com)', accept: '*/*' };
+import * as W from './_weather.js';
+import { keep } from './_keep.js';
+const UA = { 'user-agent': 'grounded-viewer (non-commercial)', accept: '*/*' };
 const DAY = 86400;
 const iso = (s) => new Date(s * 1000).toISOString().slice(0, 19);
 const r3 = (v) => Math.round(v * 1000) / 1000;
@@ -104,6 +111,14 @@ async function volc() {
   }
   return { n: out.length, v: out, ttl: 1800, raw: { listed: list.length, miss } };
 }
+// the whole world's: the weekly report, and for the American ones the level their observatory gives today. One source alone is better than none
+async function volcWorld(patience = 2500) { // (once one of the two lists is there, the other one gets this many ms more)
+  const both = [keep('w:volc:us', 1800000, 3 * DAY * 1000, async () => ({ v: (await volc()).v })), W.volcanoes()], one = Promise.any(both).catch(() => {}).then(() => new Promise((r) => setTimeout(r, patience)));
+  const [us, all] = await Promise.allSettled(both.map((p) => Promise.race([p, one.then(() => { throw new Error('slow'); })]))); if (all.status !== 'fulfilled' && us.status !== 'fulfilled') throw all.reason;
+  const v = us.status === 'fulfilled' ? us.value.v.map((r) => [...r, 'United States', 0]) : [];
+  for (const [la, lo, nm, cc, fresh] of all.status === 'fulfilled' ? all.value : []) { const had = v.find((r) => Math.abs(r[0] - la) < 0.3 && Math.abs(r[1] - lo) < 0.4); if (had) { had[6] = fresh; continue; } v.push([la, lo, nm, fresh ? 'ORANGE' : 'YELLOW', '', cc, fresh]); }
+  return { n: v.length, v, ttl: us.status === all.status ? 1800 : 300 };
+}
 
 export const RADAR = { w: 1600, h: 708, west: -126, east: -65, south: 23, north: 50 };
 async function radar(t) {
@@ -124,12 +139,20 @@ export default async function handler(req, res) {
       res.setHeader('access-control-allow-origin', '*');
       return res.status(200).send(png);
     }
+    if (k === 'rain') {
+      const h = Math.floor(+q.h || 0), f = await W.rain(h); if (!f) { res.setHeader('cache-control', 'public, s-maxage=120'); return res.status(404).json({ error: 'no rain picture for that hour' }); }
+      res.setHeader('content-type', 'application/octet-stream'); res.setHeader('content-encoding', 'gzip');
+      res.setHeader('cache-control', h && past(h * 3600, 4 * 3600) ? 'public, max-age=86400, s-maxage=31536000, immutable' : 'public, max-age=120, s-maxage=300, stale-while-revalidate=3600');
+      return res.status(200).send(f);
+    }
     let out;
     if (k === 'quakes') out = await quakes(String(q.day || new Date().toISOString().slice(0, 10)).slice(0, 10), q.w === '1');
     else if (k === 'warn') out = await warn(Math.floor(tq / 600) * 600);
     else if (k === 'fire') out = await fire(Math.floor(tq / DAY) * DAY + DAY / 2);
-    else if (k === 'volc') out = await volc();
-    else return res.status(400).json({ error: 'k must be quakes, warn, fire, volc or radar' });
+    else if (k === 'volc') out = q.w === '1' ? await volcWorld() : await volc();
+    else if (k === 'fires') { const day = String(q.day || '').slice(0, 10), t0 = Date.parse(day + 'T00:00:00Z') / 1000; if (!Number.isFinite(t0)) throw new Error('bad day'); const f = await W.fires(day); out = { day, n: f.length, f, ttl: past(t0 + DAY, DAY) ? 31536000 : 1200 }; }
+    else if (k === 'storms') { const t = Math.floor(tq / 3600) * 3600, s = await W.storms(t); out = { t, n: s.length, s, ttl: past(t, 14 * DAY) ? 31536000 : 1200 }; }
+    else return res.status(400).json({ error: 'k must be quakes, warn, fire, fires, volc, storms, rain or radar' });
     const { ttl, raw, ...body } = out;
     res.setHeader('cache-control', `public, max-age=60, s-maxage=${ttl}, stale-while-revalidate=3600`);
     if (debug) body.debug = { ttl, raw };
