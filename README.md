@@ -50,7 +50,7 @@ Heights above the ground are drawn some twenty times too large from afar, so tha
 - **Ships** are real, from their own AIS reports. Coasts and harbours are covered well, the open ocean hardly.
 - **Trains** are real in Finland, Norway, Spain and Ireland, and for Amtrak, Brightline and VIA Rail (`api/_rail.js`). **Buses and trams** are real in the cities that publish them.
 - **Cars and city trains are modeled**: real streets, tracks and one-way signs, with as many vehicles as is usual there at that hour. In the Netherlands, Flanders, Luxembourg, France, Finland, Lithuania, Taiwan, Hong Kong, Minnesota, Cologne, Madrid, València and Vigo the roads' own counters set the speed (`api/_roads.js`), each on its own side of the road.
-- **Going back**: the solid part of the timeline was recorded here every five to fifteen minutes (`api/_hist.js`, `api/tick.js`). Anywhere else the sky is one typical day of the world's airline flights, 94,707 of them, made from two days of real tracks. Ships, trains and streets are for now only.
+- **Going back**: the solid part of the timeline was recorded here every five to twelve minutes (`api/_hist.js`, `api/tick.js`). Anywhere else the sky is one typical day of the world's airline flights, 94,707 of them, made from two days of real tracks. Ships, trains and streets are for now only.
 - **Weather** is worldwide (`api/_weather.js`): rain from the radars where there are any, from satellites everywhere else between 60° north and south; hurricanes and typhoons with the way they came; fires as a satellite saw them that day; this week's volcanoes. Two things are not: storm warnings are the United States' own, and lightning is what NOAA's satellites see over the Americas.
 
 ## Rendering

@@ -46,7 +46,10 @@ export async function snapshot() { await load().catch(() => {}); if (!S.by.size 
 export async function known() { await load().catch(() => {}); return new Map(rows(true).map((r) => [r[1], r])); }
 export const walking = () => !!running;
 // for the schedule (tick.js): when nobody has watched for a while, look around once, so that the last day has no holes and the next visitor finds a sky
-export async function keepUp(ms = 12.5 * 60000, n = 80) { if (!kvOn()) return false; await load(); if (Date.now() - S.t < ms) return false; await go(n); return true; }
+// (soon enough that no flight on its way up or down, kept 14 minutes, falls out in between: the clock strikes every three minutes, up to one late, and
+// a look takes about two, so 8.5 minutes after the last one makes it one every twelve)
+export const QUIET = 8.5 * 60000;
+export async function keepUp(ms = QUIET, n = 80) { if (!kvOn()) return false; await load(); if (Date.now() - S.t < ms) return false; await go(n); return true; }
 export const _tune = (o = {}) => { if (o.gap != null) GAP = o.gap; if (o.backoff != null) BACKOFF = o.backoff; if (o.go != null) GO = o.go; if (o.forget) { S.t = 0; S.by.clear(); S.seen.fill(0); looked = saved = nextAt = 0; AREA.clear(); lolAt = 0; } return { gap: GAP, backoff: BACKOFF, go: GO }; };
 
 // ---- one place

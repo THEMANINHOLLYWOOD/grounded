@@ -1,5 +1,5 @@
 // The live sky over the last day: a snapshot of every airline flight in the world, at most every 5 minutes, taken as the sky is walked
-// (live.js: while anyone watches, and every quarter of an hour when nobody does), kept for 25 hours in the small store (_kv.js).
+// (live.js: while anyone watches, and every twelve minutes when nobody does), kept for 25 hours in the small store (_kv.js).
 // Without the store nothing is recorded and the history is empty. A snapshot is in columns (packed.js), every flight moved to its moment.
 import zlib from 'node:zlib';
 import { kv, kvOn } from './_kv.js';
