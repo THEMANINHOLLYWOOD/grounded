@@ -11,7 +11,7 @@ it began as a replay of november 13 2026, the afternoon the faa stopped every de
 - drag the timeline: the same map glides to that moment. what was recorded is shown as it was, anything else is a typical day and says so
 - zoom from the whole planet down to one street: mountains, rivers, bridges, buildings, metro lines, little cars
 - find 122 famous landmarks where they really stand, at their real height among the streets: the eiffel tower, giza, the golden gate. tap one, search for it, send a link to it
-- type your flight and follow it, on the map, as a film or from the plane. share the link, a picture or a video, plan a trip with a group, get told when it takes off and lands
+- type your flight number and follow it, on the map, as a film or from the plane. the number is enough: it works out the day, and one tap changes it. a confirmation code opens your flights once you have pasted the email it came in, on that device. share the link, a picture or a video, plan a trip with a group, get told when it takes off and lands
 - open an airport and watch the planes on the ground
 - explore any town: its metro and tram lines, where to rent a car, a van or a scooter, skydive, zipline or drive a buggy, where to stay and eat, and the ride from the airport
 - switch on more, one layer at a time: ships, trains and buses, where it rains all over the world, hurricanes and typhoons turning on their way, lightning, rough air, quakes, fires, volcanoes or every starlink satellite

@@ -1,6 +1,8 @@
 // Grounded: reading flights out of a boarding pass, ticket, email, calendar, Wallet pass or a flight app's export. Everything here runs
-// on the device: nothing is uploaded, and names, booking references and seats are never kept. Used by the map (index.html) and by
+// on the device: nothing is uploaded, and names and seats are never kept (the booking code goes along as `pnr`: the map keeps it on the
+// device with its flights, so that typing it opens them again: code.js). Used by the map (index.html) and by
 // the year page (year.html). makeReader({ loadAirports, apByIata, IATA_ICAO, year }): with `year`, a date printed without one is in it.
+import { bookingsIn } from './code.js';
 const MONTHS = 'JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC';
 export const AIRLINE_NAME = [['UNITED', 'UA'], ['AMERICAN', 'AA'], ['DELTA', 'DL'], ['SOUTHWEST', 'WN'], ['JETBLUE', 'B6'], ['JET BLUE', 'B6'], ['ALASKA', 'AS'], ['SPIRIT', 'NK'], ['FRONTIER', 'F9'], ['ALLEGIANT', 'G4'], ['HAWAIIAN', 'HA'], ['SUN COUNTRY', 'SY'], ['BREEZE', 'MX'], ['AVELO', 'XP'], ['SKYWEST', 'OO'], ['REPUBLIC', 'YX'], ['ENVOY', 'MQ'], ['ENDEAVOR', '9E'], ['PIEDMONT', 'PT'], ['HORIZON', 'QX'], ['MESA', 'YV'], ['AIR CANADA', 'AC'], ['WESTJET', 'WS'], ['AEROMEXICO', 'AM'], ['BRITISH AIRWAYS', 'BA'], ['VIRGIN ATLANTIC', 'VS'], ['LUFTHANSA', 'LH'], ['AIR FRANCE', 'AF'], ['KLM', 'KL'], ['AER LINGUS', 'EI'], ['IBERIA', 'IB'], ['TURKISH', 'TK'], ['EMIRATES', 'EK'], ['QATAR', 'QR'], ['ALL NIPPON', 'NH'], ['JAPAN AIRLINES', 'JL'], ['KOREAN AIR', 'KE'], ['CATHAY', 'CX'], ['SINGAPORE', 'SQ'], ['QANTAS', 'QF'], ['AIR NEW ZEALAND', 'NZ']];
 
@@ -57,7 +59,7 @@ export async function unzipOne(b, name) {
 
 export function makeReader({ loadAirports, apByIata, IATA_ICAO, year = 0 }) {
 // ---- reading a boarding pass, on this device only
-// IATA BCBP (Resolution 792), first leg: only these characters are read; the rest (name, booking reference, seat, sequence, the
+// IATA BCBP (Resolution 792), first leg: only these characters are read, and the booking code; the rest (name, seat, sequence, the
 // airline's own fields) is never looked at, stored or shown.
 function readBCBP(s) {
   if (!s || s[0] !== 'M' || s.length < 58) return null;
@@ -66,13 +68,13 @@ function readBCBP(s) {
   // the year is not in the barcode: take the one that puts the date nearest to today
   const now = new Date(), y0 = now.getFullYear(); let best = null;
   for (const y of year ? [year] : [y0 - 1, y0, y0 + 1]) { const d = new Date(Date.UTC(y, 0, jd)); const dist = Math.abs(d - now); if (!best || dist < best.dist) best = { d, dist }; }
-  return { code: al + num, date: best.d.toISOString().slice(0, 10), o: from, d: to };
+  const pnr = s.slice(23, 30).trim(); return { code: al + num, date: best.d.toISOString().slice(0, 10), o: from, d: to, ...(/^[A-Z0-9]{5,7}$/.test(pnr) ? { pnr } : {}) };
 }
 // every leg in one barcode (a connecting itinerary): the first leg's fixed part is 60 characters plus its own variable part, and each
 // later leg's fixed part is 37 characters (booking reference, from, to, carrier, flight, day, class, seat, sequence, status, size)
 function readBCBPAll(s) {
   const first = readBCBP(s); if (!first) return []; const out = [first], n = +s[1] || 1; let off = 60 + (parseInt(s.slice(58, 60), 16) || 0);
-  for (let leg = 2; leg <= n && off + 37 <= s.length; leg++) { const fake = 'M1' + ' '.repeat(28) + s.slice(off + 7, off + 24) + ' '.repeat(14); const f = readBCBP(fake); if (f) out.push(f); off += 37 + (parseInt(s.slice(off + 35, off + 37), 16) || 0); }
+  for (let leg = 2; leg <= n && off + 37 <= s.length; leg++) { const fake = 'M1' + ' '.repeat(21) + s.slice(off, off + 7) + s.slice(off + 7, off + 24) + ' '.repeat(14); const f = readBCBP(fake); if (f) out.push(f); off += 37 + (parseInt(s.slice(off + 35, off + 37), 16) || 0); }
   return out;
 }
 let zxingP = null;
@@ -123,9 +125,10 @@ async function readTextAll(text) {
   const turns = (() => { if (list.length < 2 || raw.length > 600) return null; const D = dates.filter((q, n) => dates.findIndex((p) => p.i === q.i) === n).sort((a, b) => a.i - b.i); if (D.length !== list.length) return null; const all = [...list.map((c) => [c.i, 0]), ...D.map((q) => [q.i, 1])].sort((a, b) => a[0] - b[0]); return all.every((q, n) => !n || q[1] !== all[n - 1][1]) ? D : null; })();
   if (list.length > 1 && !turns) list = list.filter((c) => c.s >= 3 || nearest(pairs, c.i, 400)); // several: only the ones that read like flights
   if (!list.length) list = [[...by.values()].sort((a, b) => b.s - a.s || a.i - b.i)[0]];
+  const pnr = bookingsIn(raw), booked = pnr.length === 1 ? { pnr: pnr[0] } : {}; // (one booking in the text: all its flights are of it)
   return list.map((c, n) => { const dt = turns ? turns[n] : nearest(dates, c.i), pr = nearest(pairs, c.i, list.length > 1 ? 400 : 1e9);
     const o = pr ? pr.o : list.length === 1 && loose.length >= 2 ? loose[0] : '', d = pr ? pr.d : list.length === 1 && loose.length >= 2 ? loose[1] : '';
-    return { code: c.code, date: dt ? dt.v : '', o, d, weak: !pr && !!o }; });
+    return { code: c.code, date: dt ? dt.v : '', o, d, weak: !pr && !!o, ...booked }; });
 }
 async function readText(text) { const a = await readTextAll(text); return a[0] || null; }
 // ---- reading a picture or a PDF: its barcodes first (several passes, and every leg of each), then its printed text; drawn to a canvas

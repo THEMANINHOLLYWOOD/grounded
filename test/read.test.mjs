@@ -13,6 +13,11 @@ assert.deepEqual(await get('UA 1 dec 28'), ['?-? 2026-12-28 UA1']); ok('several 
 assert.deepEqual(await get('my pass: ' + 'M1' + 'DOE/JANE'.padEnd(20) + 'EABC123 SFOJFKUA 0523 062Y012A0001 100'), ['SFO-JFK 2026-03-03 UA523']); ok('a barcode pasted inside a line');
 const pass = (o, d, al, n, day) => 'M1' + 'DOE/JANE'.padEnd(20) + 'E' + 'ABC123 ' + o + d + al.padEnd(3) + String(n).padStart(4, '0') + ' ' + String(day).padStart(3, '0') + 'Y012A0001 100';
 assert.deepEqual(await get(pass('SFO', 'JFK', 'UA', 523, 5)), ['SFO-JFK 2026-01-05 UA523']); ok('a boarding pass barcode');
+// the airline's booking code goes along with its flights (kept on the device only: code.js), from a pass, from every leg of one, and from an email with one code
+{ const codes = async (f) => { const r = await R.readOne(f); return r.found.map((x) => `${x.code} ${x.pnr || '-'}`); }; assert.deepEqual(await codes(pass('SFO', 'JFK', 'UA', 523, 5)), ['UA523 ABC123']);
+  const two = 'M2' + 'DOE/JANE'.padEnd(20) + 'E' + 'ABC123 ' + 'SFOJFKUA 0523 062Y012A0001 100' + 'K7M2QX ' + 'JFKLHRBA 0112 062Y014C0002 100'; assert.deepEqual(await codes(two), ['UA523 ABC123', 'BA112 K7M2QX'], 'each leg has its own');
+  assert.deepEqual(await codes('Confirmation number: K7M2QX\nUA 523 San Francisco (SFO) to New York (JFK) Mar 3, 2026\nUA 524 New York (JFK) to San Francisco (SFO) Mar 9, 2026'), ['UA523 K7M2QX', 'UA524 K7M2QX']);
+  assert.deepEqual(await codes('Confirmation K7M2QX: UA523 SFO-JFK Mar 3, 2026. Confirmation GZK4QX: UA524 JFK-SFO Mar 9, 2026'), ['UA523 -', 'UA524 -'], 'two bookings in one text: nobody can say which is whose'); assert.deepEqual(await codes('UA 1880 SFO to EWR Jan 5'), ['UA1880 -']); ok('the booking code goes along'); }
 
 // myFlightradar24's own layout, a Flighty-like one, OpenFlights'
 assert.deepEqual(await get(file('Date,Flight number,From,To,Dep time,Arr time,Duration,Airline,Aircraft,Registration\n2026-03-03,UA523,"San Francisco / San Francisco International (SFO/KSFO)","New York / John F. Kennedy (JFK/KJFK)",08:00,16:30,05:30,"United Airlines (UA/UAL)",,\n', 'fr24.csv', 'text/csv')), ['SFO-JFK 2026-03-03 UA523']);

@@ -232,7 +232,7 @@
   body.fv #flight:not(.more) #flRide .more1 { display: none; }
   #flForm { display: flex; gap: 6px; align-items: center; margin-top: 10px; }
   #flForm input { min-width: 0; padding: 5px 0; border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--ink); font: 600 15px/1.2 ui-sans-serif, system-ui, sans-serif; outline: none; border-radius: 0; }
-  #flCode { flex: 1; letter-spacing: .01em; } #flCode::placeholder { font-weight: 500; letter-spacing: 0; color: var(--muted); opacity: .8; } #flDate { width: 118px; font-weight: 500 !important; font-size: 12px !important; }
+  #flCode { flex: 1; letter-spacing: .01em; } #flCode::placeholder { font-weight: 500; letter-spacing: 0; color: var(--muted); opacity: .8; }
   #flGo { padding: 5px 12px; border-radius: 14px; background: var(--ink); color: #fff; font-weight: 600; }
   .flUp { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; margin-top: 10px; font-size: 11.5px; } #flUpBtn { cursor: pointer; color: var(--ink); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
   .quiet { color: var(--muted); font-size: 10.5px; } #flNote { margin-top: 8px; color: var(--mid); font-size: 11.5px; line-height: 1.45; } #flNote:empty { display: none; }
@@ -244,7 +244,11 @@
   #apList li { display: flex; gap: 8px; align-items: baseline; padding: 6px 7px; border-radius: 7px; cursor: pointer; color: var(--mid); font-size: 11.5px; line-height: 1.25; } #apList li b { flex: none; width: 30px; color: var(--ink); font-weight: 700; } #apList li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #apList li.on, #apList li:hover { background: var(--faint); color: var(--ink); }
   #flLegs, #flNear { display: flex; flex-wrap: wrap; gap: 4px 5px; align-items: center; margin-top: 8px; font-size: 11px; color: var(--muted); } #flLegs button, #flNear button { padding: 3px 9px; border-radius: 11px; background: var(--faint); color: var(--ink); font-size: 11px; font-weight: 600; } #flLegs button:hover, #flNear button:hover { background: var(--line); } #flLegs button.on { background: var(--ink); color: #fff; } #flLegs button.link { background: none; padding: 3px 2px; font-weight: 500; color: var(--mid); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; } #flLegs button small { font-weight: 500; color: var(--muted); margin-left: 4px; } #flLegs button.on small { color: rgba(255,255,255,.7); }
   @media (pointer: coarse) { #addBtn { height: 34px; border-radius: 17px; padding: 0 15px 0 13px; font-size: 13px; } #flPick button { padding: 11px 7px; } .flUp :is(button, label) { padding: 6px 0; } }
-  #flight #flForm { flex-wrap: wrap; row-gap: 8px; } #flight #flCode { flex: 1 0 100%; padding: 7px 0; } #flight #flDate { flex: 1; } /* (the words have a row of their own: a whole sentence fits) */
+  #flight #flForm { gap: 10px; } #flight #flCode { flex: 1; padding: 7px 0; } #flight #flGo { flex: none; }
+  #flDay { padding: 4px 3px 4px 6px; margin: -4px 0 -4px -4px; color: var(--mid); font-size: 12.5px; font-weight: 500; white-space: nowrap; } #flDay::after { content: ''; display: inline-block; width: 4.5px; height: 4.5px; margin: 0 1px 2.5px 6px; border: solid currentColor; border-width: 0 1.4px 1.4px 0; transform: rotate(45deg); opacity: .6; } #flDay:hover { color: var(--ink); } #flDay[hidden], #flDays[hidden] { display: none; }
+  #flDays { display: flex; align-items: center; gap: 4px; margin-top: 9px; } #flDays > div { display: flex; flex: 1; gap: 2px; min-width: 0; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; -webkit-mask: linear-gradient(90deg, #000 calc(100% - 18px), transparent); mask: linear-gradient(90deg, #000 calc(100% - 18px), transparent); } #flDays > div::-webkit-scrollbar { display: none; } #flDays > div::after { content: ''; flex: 0 0 14px; }
+  #flDays button { flex: none; padding: 5px 10px; border-radius: 14px; color: var(--mid); font-size: 12px; font-weight: 500; white-space: nowrap; transition: background .25s, color .25s; } #flDays button:hover { background: var(--faint); color: var(--ink); } #flDays button.on { background: var(--ink); color: #fff; }
+  #flDays label { position: relative; flex: none; display: grid; place-items: center; width: 30px; height: 28px; border-radius: 14px; color: var(--mid); cursor: pointer; } #flDays label:hover { background: var(--faint); color: var(--ink); } #flDays label:focus-within { box-shadow: 0 0 0 2px var(--ink); } #flDate { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; opacity: 0; font-size: 16px; cursor: pointer; } #flDate::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; cursor: pointer; }
   @media (max-width: 360px) { #addBtn span { font-size: 0; } #addBtn span::after { content: 'Add'; font-size: 13px; } }
   @media (pointer: coarse) { #flForm input, #flManual input { font-size: 16px !important; } } /* below 16px a phone zooms the page in on focus */
   #flSet { margin-left: 4px; padding: 3px 10px; border-radius: 12px; background: var(--faint); font-weight: 600; }
@@ -269,8 +273,8 @@
   #flPick { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 1px; } #flPick[hidden] { display: none; } #flPick li.note { padding: 5px 0; font-size: 11.5px; color: var(--mid); }
   #flPick button { display: flex; width: 100%; align-items: baseline; gap: 8px; padding: 6px 7px; border-radius: 8px; color: var(--mid); font-size: 12px; white-space: nowrap; } #flPick button:hover { background: var(--faint); color: var(--ink); } #flPick b { color: var(--ink); font-weight: 600; } #flPick em { margin-left: auto; font-style: normal; color: var(--muted); font-size: 11px; }
   :is(#flGroup, #flFind) { color: var(--ink); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
-  body.fv #flight.adding { max-height: min(70dvh, 560px); } body.fv #flight.adding #flForm { display: flex; } body.fv #flight.adding .flUp { display: flex; } body.fv #flight.adding #flOut { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--faint); }
-  #flPaste { color: var(--ink); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
+  body.fv #flight.adding { max-height: min(70dvh, 560px); } body.fv #flight.adding #flForm { display: flex; margin-top: 2px; padding-right: 26px; } body.fv #flight.adding .flUp { display: flex; } body.fv #flight.adding #flOut { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--faint); }
+  :is(#flPaste, #flNote button) { color: var(--ink); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
   @media (hover: none) { .dropTip { display: none; } }
   /* drop a boarding pass, ticket or email anywhere: a soft full-screen hint while something is dragged over the page */
   #drop { position: fixed; inset: 0; z-index: 40; pointer-events: none; display: grid; place-items: center; background: rgba(255,255,255,.72); opacity: 0; transition: opacity .18s ease; -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
@@ -309,7 +313,7 @@
   #aptLine { margin-top: 7px; font-size: 12.5px; line-height: 1.5; color: var(--ink); } #aptLine b { font-weight: 600; } #aptLine i { font-style: normal; color: var(--go); }
   #aptSay { margin-top: 4px; font-size: 12px; line-height: 1.45; color: var(--mid); transition: opacity .6s ease; } #aptSay:empty { display: none; } #aptFoot { display: flex; align-items: flex-end; gap: 12px; margin-top: 10px; } #aptSrc { flex: 1; font-size: 10.5px; line-height: 1.4; } #aptShare { flex: none; padding: 5px 11px; border-radius: 14px; background: var(--faint); font-weight: 500; transition: background .15s; } #aptShare:hover { background: rgba(22,25,29,.12); }
   .aptGo { margin: 8px 0 0; padding: 5px 11px; border-radius: 12px; background: var(--faint); color: var(--ink); font-size: 11.5px; font-weight: 600; } #flInfo .aptGo { margin: 0 0 0 6px; padding: 2px 8px; font-size: 10.5px; }
-  body.cine #flight :is(#flInfo, #flCities, #flSrc, #flNear, #flLegs, #flManual, #flScrubRow, #flAct, #flFacts, #flRide, #flCity, #flLog, #plList, #plRole) { display: none !important; } /* in the film the card is a caption: the flight and where it is, nothing else */
+  body.cine #flight :is(#flInfo, #flDay, #flDays, #flCities, #flSrc, #flNear, #flLegs, #flManual, #flScrubRow, #flAct, #flFacts, #flRide, #flCity, #flLog, #plList, #plRole) { display: none !important; } /* in the film the card is a caption: the flight and where it is, nothing else */
   #flInfo { margin-top: 10px; font-size: 11.5px; line-height: 1.5; color: var(--mid); } #flInfo:empty { display: none; } #flInfo .iK { margin: 12px 0 4px; font-size: 9.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); } #flInfo .iK:first-child { margin-top: 0; }
   #flInfo b { color: var(--ink); font-weight: 600; } #flInfo .iPh { display: block; margin: 2px 0 6px; color: var(--muted); font-size: 10px; text-decoration: none; } #flInfo .iPh img { display: block; width: 100%; aspect-ratio: 3 / 2; object-fit: cover; border-radius: 8px; background: var(--faint); margin-bottom: 3px; }
   #flInfo ol { list-style: none; margin: 0; padding: 0; } #flInfo ol li { display: grid; grid-template-columns: 62px 1fr; gap: 8px; padding: 2px 0; } #flInfo ol li time { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; } #flInfo ol li.on span { color: var(--ink); font-weight: 600; }
@@ -366,7 +370,7 @@
     #layerList button { padding: 10px 6px; } #lySrc { padding: 8px 0; } #statList ol button { padding: 9px 8px; } #statList > li > button { padding: 10px 8px; } #histList button { padding: 10px 8px; } #hist .hBack { padding: 8px; } #hist ol li.seek { padding: 7px 0; }
     #apList li { padding: 10px 8px; }
     #flLog .go { padding: 9px 6px; } #flLog .rm { width: 32px; height: 32px; } #flLog .dot { width: 28px; height: 28px; } .sw { width: 28px; height: 28px; } #sws { gap: 10px; }
-    #q, #you input, #goto input { font-size: 16px; } #flDate { width: 132px; } /* below 16px a phone zooms the page in on focus */
+    #q, #you input, #goto input { font-size: 16px; } #flDays button { padding: 8px 12px; border-radius: 17px; font-size: 13px; } #flDays label { width: 36px; height: 34px; } /* below 16px a phone zooms the page in on focus */
   }
   @media (pointer: coarse) and (max-width: 640px) { #find, #you, #people { top: 50px; } }
   /* on a phone the menu is one small sheet: the options, then a foot that holds Close (and, in a flight, the way out) */
@@ -419,12 +423,13 @@
 <ul id="apList" role="listbox" aria-label="Airports" hidden></ul>
 <div id="flight" class="panel" role="dialog" aria-label="Your flight"><button type="button" id="flightX" class="x" aria-label="Close"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button>
   <div class="k">Your flight</div>
-  <form id="flForm" autocomplete="off"><input id="flCode" placeholder="UA1880, or Atlanta to LA Friday" maxlength="160" spellcheck="false" autocapitalize="off" autocorrect="off" enterkeyhint="go" aria-label="Flight number, or say it in plain words"><input id="flDate" type="date" aria-label="Date"><button id="flGo" type="submit">Add</button></form>
+  <form id="flForm" autocomplete="off"><input id="flCode" placeholder="UA1880, or Atlanta to LA Friday" maxlength="160" spellcheck="false" autocapitalize="off" autocorrect="off" enterkeyhint="go" aria-label="Flight number, or say it in plain words"><button id="flGo" type="submit">Add</button></form>
   <ul id="flPick" hidden aria-label="Flights to choose from"></ul>
   <div class="flUp"><label id="flUpBtn">boarding pass or ticket<input id="flFile" type="file" accept="image/*,.heic,.heif,application/pdf,.pdf,text/plain,.txt,.eml,.mbox,.ics,.csv,.pkpass" multiple hidden></label><button type="button" id="flPaste">paste</button><button type="button" id="flGroup">group trip</button><button type="button" id="flFind">find a ticket</button><span class="quiet"><span class="dropTip">or drop one anywhere · </span>read on your device, never uploaded</span></div>
   <div id="flNote" aria-live="polite"></div>
   <div id="flOut" hidden>
-    <div class="flHead"><span id="flNum"></span><span id="flRoute"></span></div><div id="flCities"></div>
+    <div class="flHead"><span id="flNum"></span><span id="flRoute"></span><button type="button" id="flDay" aria-expanded="false" aria-controls="flDays" title="Another day"></button></div>
+    <div id="flDays" role="group" aria-label="Which day" hidden><div></div><label title="Another day"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><rect x="2" y="3.2" width="12" height="10.8" rx="2.4"/><path d="M2 6.8h12M5.3 1.6v3M10.7 1.6v3"/></svg><input id="flDate" type="date" aria-label="Another day"></label></div><div id="flCities"></div>
     <div id="flStatus" aria-live="polite"></div><div id="flFacts" class="quiet" hidden></div><div id="flRide" hidden></div><div id="flCity" hidden></div><div id="flSrc" class="quiet"></div><div id="flInfo"></div>
     <div id="flLegs" hidden></div>
     <div id="flManual" hidden><div class="row">from <span class="ap"><input id="flO" placeholder="city or code" maxlength="40" spellcheck="false" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="apList" aria-label="From airport"></span> to <span class="ap"><input id="flD" placeholder="city or code" maxlength="40" spellcheck="false" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="apList" aria-label="To airport"></span><button type="button" id="flSet">Map it</button></div><div id="flNear" hidden></div></div>
@@ -478,7 +483,7 @@ import { unpackDay, building, openingRec, warming, softly } from './days.js'; im
 import strip, { curve } from './strip.js'; import hands from './hands.js';
 import { unpack, ahead, lasts, between } from './packed.js';
 import names from './names.js';
-import { makeReader, AIRLINE_NAME } from './read.js';
+import { makeReader, AIRLINE_NAME } from './read.js'; import * as CODE from './code.js';
 import { apZone, offMin, REC_DAY, leftOn } from './tz.js';
 const LANDP = off('land', '/d/w1/world.json'); LANDP.catch(() => {}); // the land's shapes: asked for first, made in the background while everything else gets ready
 
@@ -2201,9 +2206,9 @@ const hiResult = () => $('res').querySelectorAll('button').forEach((b, i) => b.c
 function goResult(r) {
   if (!r || r.kind === 'note') return false;
   if (r.kind === 'q') return doAsk(r.q); if (r.kind === 't') { closePop('find'); exTake(r.p); return true; } if (r.kind === 'w') { closePop('find'); fx('press'); if (EX.on) exShow(false); lmGo(r.w.id); return true; }
-  if (r.kind === 'rf') { closePop('find'); fx('press'); flToggle(true, true); flEl('flCode').value = r.code; flEl('flDate').value = r.date; flOpen(r.code, r.date, { o: r.o, d: r.d, src: 'leg' }); return true; }
+  if (r.kind === 'rf') { closePop('find'); fx('press'); flToggle(true, true); flEl('flCode').value = r.code; flOpen(r.code, r.date, { o: r.o, d: r.d, src: 'leg' }); return true; }
   if (r.kind === 'a') { const A = D.airports[r.id]; selectAirport(r.id); flyTo(A[4], -A[5], Math.max(camera.zoom, 6)); }
-  else if (r.kind === 'j') { closePop('find'); fx('press'); flToggle(true, true); flEl('flCode').value = r.code; flEl('flDate').value = todayISO(); flOpen(r.code, todayISO()); return true; }
+  else if (r.kind === 'j') { closePop('find'); fx('press'); flToggle(true, true); flEl('flCode').value = r.code; flOpen(r.code, ''); return true; }
   else if (r.kind === 'l') { const a = LIVE.byHex.get(r.hex) || LIVE.list[r.id]; if (a) { selectLive(a.hex); follow = true; const p = liveAt(a, lnow()); flyTo(p.x, p.z, Math.max(camera.zoom, 5)); } } // and the camera stays with it
   else { selectFlight(r.id, true); follow = true; const p = posAt(r.id, time.T, _a); flyTo(p.x, p.z, Math.max(camera.zoom, 4)); }
   closePop('find'); fx('press'); return true;
@@ -2219,7 +2224,7 @@ const fmtMin = (m) => { const h = Math.floor(m / 60) % 24; return `${((h + 11) %
 async function routeRows(q) {
   const u = new URLSearchParams({ o: q.o.slice(0, 5).join(','), d: q.d.slice(0, 5).join(',') }); if (q.al) u.set('al', q.al);
   const j = await fetch('/api/route?' + u).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-  const date = q.date || todayISO(), inTod = (m) => !q.tod || (q.tod.from <= q.tod.to ? m >= q.tod.from && m <= q.tod.to : m >= q.tod.from || m <= q.tod.to);
+  const date = q.date || '', inTod = (m) => !q.tod || (q.tod.from <= q.tod.to ? m >= q.tod.from && m <= q.tod.to : m >= q.tod.from || m <= q.tod.to);
   const rows = ((j && j.flights) || []).map((f) => { const o = apByIata(f.o), min = f.tods && f.tods.length && o ? (((f.tods[0] + offMin(apObj(o), REC_DAY)) % 1440) + 1440) % 1440 : null; return { kind: 'rf', code: f.code, o: f.o, d: f.d, date, min }; })
     .filter((r) => r.min == null || inTod(r.min)).sort((a, b) => (a.min == null) - (b.min == null) || a.min - b.min).slice(0, 12);
   return { ok: !!j, rows };
@@ -2227,12 +2232,14 @@ async function routeRows(q) {
 async function askRoute(q) {
   const v = $('q').value; askRows = { q: v, rows: [{ kind: 'note', text: 'Looking up the flights on that route.' }] }; runSearch();
   if (!q.o.length || !q.d.length) { askRows = { q: v, rows: [{ kind: 'note', text: 'Say both ends of the trip, like Dulles to San Diego.' }] }; runSearch(); return; }
-  const { ok: j, rows } = await routeRows(q); if ($('q').value !== v || !isOpen('find')) return;
+  const { ok: j, rows } = await routeRows({ ...q, date: saidDay(q.date, v) }); if ($('q').value !== v || !isOpen('find')) return;
   askRows = { q: v, rows: rows.length ? rows : [{ kind: 'note', text: j ? 'No nonstop flights found between those airports.' : 'Could not reach the route lookup. Try again in a moment.' }] }; runSearch();
 }
+// the day in the words, or '' when none was said (ask.js then says today); such a flight's day is worked out when it is opened
+const saidDay = (d, v) => (d && (d !== todayISO() || /\b(today|tonight|now|this (morning|afternoon|evening))\b/i.test(v)) ? d : '');
 function doAsk(q) {
   const done = () => { closePop('find'); fx('press'); return true; };
-  if (q.kind === 'flight') { done(); flToggle(true, true); flEl('flCode').value = q.code; flEl('flDate').value = q.date || todayISO(); flOpen(q.code, q.date || todayISO()); return true; }
+  if (q.kind === 'flight') { const d = saidDay(q.date, $('q').value); done(); flToggle(true, true); flEl('flCode').value = q.code; flOpen(q.code, d); return true; }
   if (q.kind === 'route') { askRoute(q); return true; }
   if (q.kind === 'plan') { const l = q.legs && q.legs[0]; if (l && l.o && l.d) askRoute({ al: l.al, o: l.o, d: l.d, date: l.date }); else { done(); flToggle(true); } return true; }
   if (q.kind === 'airport') { if (APT_ON && /\b(go in|goes in|into|inside|enter|gates?|taxi|ground|runways?)\b/i.test($('q').value)) { done(); aptEnter(q.code); return true; } const i = D.airports.findIndex((A) => A && A[0] === q.code); done(); if (i >= 0) { const A = D.airports[i]; selectAirport(i); flyTo(A[4], -A[5], Math.max(camera.zoom, 6)); } else { const a = apByIata(q.code); if (a) { const [x, y] = placeLL(a[4], a[5]); flyTo(x, -y, Math.max(camera.zoom, 5)); } } return true; }
@@ -3095,8 +3102,9 @@ function step(dt, nowS) {
 // The route comes from the recorded schedules (/api/route), from the live feed (/api/live, polled no faster than its cache), or
 // from what you type; it is always labelled with where it came from. A boarding pass is read here, in the browser: its barcode
 // (IATA BCBP) with zxing, or its printed text with tesseract, both loaded only when used. Only the flight number, the date and the
-// two airports are kept; the picture and everything else on it (name, booking reference, seat) are dropped on the spot and never
-// leave the device. The flight's own address, /f/<code>/<date>, holds nothing else.
+// two airports are kept; the picture and everything else on it (name, seat) are dropped on the spot. The airline's booking code stays on
+// this device with its flights (code.js), so that it opens them again. None of it leaves the device: the flight's own address,
+// /f/<code>/<date>, holds nothing else.
 const JR = { on: false, f: null, date: '', route: null, src: '', t0: 0, t1: 0, pts: null, cum: null, live: null, track: [], scrub: null, rec: -1, polled: 0, seenAt: 0, gone: false, why: '', delay: 0, t: 0 }; // scrub: null is now, else a fraction of departure..arrival (below 0 and above 1 are the taxi out and in)
 let AIRPORTS = null; // [iata, name, city, country, lat, lon, region], loaded when first needed
 const isTouch = matchMedia('(pointer: coarse)').matches;
@@ -3256,7 +3264,7 @@ function flStatus() {
     st = `<b>In the air</b>${where ? ': ' + where : ''}${eta ? `, ${fmtSpan(eta)} to go` : ''} <i>· live</i>`;
   } else if (JR.pts && statLine()) { const tl = JR.date === todayISO() && !(statLeg().dep.a) ? tailLine() : ''; st = statLine() + (tl ? `<br>${tl}` : '');
   } else if (!JR.pts) st = JR.why || 'Route not known yet. Pick the two airports below, or wait for it to show up live.';
-  else if (JR.date === todayISO() && tailFlown()) st = tailFlown();
+  else if (tailFlown()) st = tailFlown();
   else if (JR.gone && now > JR.t0 && (!JR.last || !r || now > JR.t1 || gcKm(JR.last.lat, JR.last.lon, r.d.lat, r.d.lon) < 180)) st = `<b>Landed</b> <i>· last seen live near ${esc(r ? r.d.code : '')}</i>`;
   else if (JR.gone && now > JR.t0) st = `<b>In the air</b>, out of reach of the receivers just now. <span class="st2">Last heard ${esc(overWhat(JR.last.lat, JR.last.lon) || 'on the way')}.</span>`;
   else if (JR.noTime) { const today = JR.date === todayISO(), tl = today ? tailLine() : '';
@@ -3264,7 +3272,7 @@ function flStatus() {
       : `<b>${today ? 'Not in the air yet' : esc(new Date(JR.date + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }))}</b>. About ${fmtSpan(JR.t1 - JR.t0)} gate to gate<span class="st2">. ${today ? 'It shows live once it moves.' : 'Its times are not in the public data yet: it shows here live on the day.'}</span>`; }
   else if (now < JR.t0) { const b = boardLead(), bt = b ? JR.t0 - b * 60000 : 0, day = JR.date === todayISO() ? {} : { month: 'short', day: 'numeric' };
     st = bt && now >= bt ? `<b>Boarding about now</b>: departs about ${esc(fmtAt(JR.t0, r.o))} <i>· usual times</i>` : `<b>Departs about ${esc(fmtAt(JR.t0, r.o, JR.date === todayISO() ? {} : { weekday: 'short', ...day }))}</b>, in ${fmtSpan(JR.t0 - now)}${bt ? `. Boards about ${esc(fmtAt(bt, r.o))}` : ''} <i>· usual times</i>`; { const tl = JR.date === todayISO() ? tailLine() : ''; if (tl) st += `<br>${tl}`; } }
-  else if (JR.date === todayISO() && tailFlown()) st = tailFlown();
+  else if (tailFlown()) st = tailFlown();
   else if (now < JR.t1) st = `<b>Not in the air yet</b>: ${fmtSpan(now - JR.t0)} past its usual ${esc(fmtAt(JR.t0, r.o))} departure <i>· not on the live feed</i>`;
   else st = `<b>Should have landed</b> about ${esc(fmtAt(JR.t1, r.d))} <i>· by its usual times</i>`;
   if (flEl('flStatus').dataset.s !== st) { flEl('flStatus').dataset.s = st; flEl('flStatus').innerHTML = st; }
@@ -3291,8 +3299,26 @@ function flFacts() {
   }
   el.hidden = !h; el.title = tip; if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; }
 }
+// its day: one word beside the route. Touched, or when the day was worked out here, the next seven lie under it, and a calendar for any other
+function flDays() {
+  const L = CODE.chips(todayISO(), JR.date), on = L.find((c) => c.on), row = $('flDays'), k = L.map((c) => c.date + +c.on).join();
+  $('flDay').textContent = on ? on.say : JR.date; $('flDay').hidden = !!JR.days; $('flDay').setAttribute('aria-expanded', String(!!JR.days)); const was = row.hidden; row.hidden = !JR.days; flEl('flDate').value = JR.date;
+  if (row.dataset.k !== k) { row.dataset.k = k; row.firstElementChild.innerHTML = L.map((c) => `<button type="button" data-d="${c.date}"${c.on ? ' class="on" aria-pressed="true"' : ''}>${esc(c.say)}</button>`).join(''); }
+  if (was && JR.days) { const b = row.querySelector('.on'), S = row.firstElementChild; if (b) S.scrollLeft = Math.max(0, b.offsetLeft - S.offsetLeft - 60); }
+}
+// the same flight on another day; kept among your flights, it moves there (it is one flight, not two)
+async function flDayTo(d) {
+  if (!/^\d{4}-\d\d-\d\d$/.test(d || '') || !JR.on || !JR.f || d === JR.date) return; const code = JR.f.code, t = JR.t, from = JR.date, was = logFind(code, from, t), r = JR.route;
+  const hint = r && r.o.code && r.d.code && !/^(guess|recorded|live)$/.test(JR.src) ? { o: r.o.code, d: r.d.code, src: /^(pass|ticket|you)$/.test(JR.src) ? JR.src : 'saved' } : null;
+  if (await flOpen(code, d, hint, { t, days: true, fast: true, keep: was ? undefined : false }) && was && JR.date !== from) { if (LOG.list.includes(was)) logRemove(was); BOOK.put(CODE.moveBooked(BOOK.get(), code, from, d)); flUrl(); }
+}
+// an airline's booking code is known here once a pass or an email read on this device came with it, or once it was typed and its flight added: kept on the device, and never part of a link, a plan or a request
+const BOOK = { want: '', at: 0, get: () => { try { return JSON.parse(store.get('grounded.booked') || '{}') || {}; } catch { return {}; } }, put: (B) => store.set('grounded.booked', JSON.stringify(B)), add: (pnr, L) => BOOK.put(CODE.keepBooked(BOOK.get(), pnr, L, Date.now())) };
+function bookWanted() { // the flight just added belongs to the code typed before it
+  const p = BOOK.want; if (!p || !JR.on || !JR.f || !JR.route || Date.now() - BOOK.at > 600000) return; BOOK.want = ''; BOOK.add(p, [{ code: JR.f.code, date: JR.date, o: JR.route.o.code, d: JR.route.d.code }]); flEl('flNote').innerHTML = `<b>${esc(p)}</b> opens it from now on, on this device.`;
+}
 function flRender() {
-  flEl('flOut').hidden = !JR.on; if (!JR.on) return;
+  flEl('flOut').hidden = !JR.on; if (!JR.on) return; flDays();
   const r = JR.route; flEl('flNum').textContent = spacedCode(JR.f.code);
   flEl('flRoute').innerHTML = r ? `${esc(r.o.code)} <span>→</span> ${esc(r.d.code)}` : '';
   flEl('flCities').textContent = r ? `${r.o.city || r.o.name} to ${r.d.city || r.d.name}${JR.pts ? ` · ${Math.round(JR.D).toLocaleString()} km · ${fmtSpan(JR.t1 - JR.t0)}` : ''}` : '';
@@ -3321,6 +3347,7 @@ function tailLine() {
   if (!d || !d.found) return '';
   const who = [d.r, typeName(d.t, d.desc)].filter(Boolean).map(esc).join(', ');
   if (d.live && d.live.ground && (d.live.ap === r.o.code || gcKm(d.live.lat, d.live.lon, r.o.lat, r.o.lon) < 12)) return `<b>${d.live.gs >= 4 ? 'Taxiing at' : 'At the gate in'} ${esc(r.o.city || r.o.code)}</b>${d.live.gs >= 4 ? '' : ', powered up'} <i>· live</i>${who ? `<span class="tw"> · ${who}</span>` : ''}`;
+  if (d.seen && !itsDay(d.seen.at)) return ''; // (last heard on another day's flight: today's may well be another aircraft)
   const N = d.now, last = d.legs && d.legs.length ? d.legs[d.legs.length - 1] : null;
   if (N && N.ground && (N.ap === r.o.code || gcKm(N.lat, N.lon, r.o.lat, r.o.lon) < 12) && Date.now() - N.at * 1000 < 14 * 3600000)
     return `<b>Your plane is at ${esc(r.o.city || r.o.code)}</b>${last && last.to === r.o.code && last.from && last.t1 ? `: landed from ${esc(apCity(last.from))} at ${esc(fmtAt(last.t1 * 1000, r.o))}` : ''}${who ? `<span class="tw"> · ${who}</span>` : ''}`;
@@ -3353,9 +3380,11 @@ function statLine() {
   if (now >= dep) return `<b>Due out at ${esc(fmtAt(dep, r.o))}</b>, not off the ground yet${how}${gate(l.dep)}${src}`;
   return `<b>Departs ${esc(fmtAt(dep, r.o))}, in ${fmtSpan(dep - now)}</b>${how}${gate(l.dep)}${src}${bt && now < dep ? `<br>${now >= bt ? 'Boarding about now' : 'Boards about ' + esc(fmtAt(bt, r.o))} <i>· usual lead time</i>` : ''}`;
 }
+// what the receivers saw under this number is this flight only around its own hours: the number flies again every day
+const itsDay = (sec) => { const ms = sec * 1000, r = JR.route; return JR.pts && !JR.noTime ? Math.abs(ms - JR.t0) < 12 * 3600000 : new Date(ms + offMin(r.o, ms) * 60000).toISOString().slice(0, 10) === JR.date; };
 function tailFlown() {
   const r = JR.route, d = TAIL.key === (JR.f && JR.f.cs) + '|' + JR.date ? TAIL.d : null; if (!r || !r.o || !d || !d.found || !d.legs) return '';
-  const L = d.legs.filter((l) => l.cs === JR.f.cs && l.from === r.o.code && Date.now() - l.t0 * 1000 < 20 * 3600000).pop(); if (!L) return '';
+  const L = d.legs.filter((l) => l.cs === JR.f.cs && l.from === r.o.code && itsDay(l.t0)).pop(); if (!L) return '';
   const who = [d.r, typeName(d.t, d.desc)].filter(Boolean).map(esc).join(', '), tw = who ? `<span class="tw"> · ${who}</span>` : '', off = esc(fmtAt(L.t0 * 1000, r.o));
   if (L.t1 && L.to === r.d.code) return `<b>Landed in ${esc(r.d.city || r.d.code)} at ${esc(fmtAt(L.t1 * 1000, r.d))}</b>. Took off at ${off}, ${fmtSpan((L.t1 - L.t0) * 1000)} in the air${tw}`;
   if (L.t1 && L.to) return `<b>Landed in ${esc(apCity(L.to))} instead</b>, at ${esc(fmtAt(L.t1 * 1000, apObj(apByIata(L.to)) || r.d))}. Took off at ${off}${tw}`;
@@ -3364,7 +3393,7 @@ function tailFlown() {
 }
 const INFO = { key: '', at: 0, plane: null, trace: null, ap: null };
 // before it leaves: the airframe the receivers saw flying this number today, only when the card is already saying where it is
-const tailHex = () => (!JR.live && JR.f && JR.date === todayISO() && TAIL.key === JR.f.cs + '|' + JR.date && TAIL.d && TAIL.d.hex && (tailLine() || tailFlown()) ? TAIL.d.hex : '');
+const tailHex = () => (!JR.live && JR.f && TAIL.key === JR.f.cs + '|' + JR.date && TAIL.d && TAIL.d.hex && ((JR.date === todayISO() && tailLine()) || tailFlown()) ? TAIL.d.hex : '');
 async function infoLoad(force) {
   if (!JR.on || !JR.f) return; const hex = (JR.live && JR.live.hex) || tailHex(), r = JR.route, key = `${JR.f.code}:${JR.date}:${hex}:${r && r.o.code ? r.o.code + r.d.code : ''}`;
   if (INFO.key === key && Date.now() - INFO.at < (force ? 20000 : 150000)) { infoRender(); return; }
@@ -3469,6 +3498,14 @@ async function entryResolve(q) {
   if (route) e.plan = planFor(e.date, route);
   return e;
 }
+// the day, when none was said (code.js): the flight's own times on the days around today, the ones kept here, and whether it is heard in the air
+const dayPlus = (d, n) => new Date(Date.parse(d + 'T12:00:00Z') + n * 86400000).toISOString().slice(0, 10);
+async function dayFor(q) {
+  const today = todayISO(), P = {}; let f = null;
+  for (const n of [-1, 0, 1, 2]) { const e = await entryResolve({ ...q, date: dayPlus(today, n) }); if (!e || e.net) return { date: today, why: '' }; f = e.f; P[e.date] = e.plan; }
+  const heard = LIVE.on && LIVE.at == null && Date.now() - LIVE.got < 90000 && LIVE.byCs && callsOf(f).some((c) => { const A = LIVE.byCs.get(c); return A && !A.goneT && !A.gnd; });
+  return CODE.dayOf({ now: Date.now(), today, at: (d) => P[d] || null, up: !!(q.up || heard), mine: LOG.shared || q.up ? [] : LOG.list.filter((e) => e.code === f.code).map((e) => ({ date: e.date, t1: e.plan && !e.plan.noTime ? e.plan.t1 : 0 })) });
+}
 // which of a number's legs: on the day asked for, the one in the air at this moment by its usual times, else the next to leave, else
 // the first; a number with several legs and no way to tell is marked unsure, and the choice is put on the card
 function pickLeg(legs, date) {
@@ -3521,7 +3558,7 @@ function flPrefill() {
 }
 // a flight whose route could not be looked up just now: kept as it was stored, and looked up again later
 const logStub = (q) => { const code = canonCode(q.code); return { code, date: q.date, t: q.t | 0, f: { code, cs: code, iata: '', icao: '', as: '', op: '' }, route: null, src: 'saved', o: q.o || '', d: q.d || '', plan: null, legs: [], partners: [], def: '', known: true, vrs: false, unsure: false, later: true }; };
-const logEntry = (q) => entryResolve(q).then((e) => (e && e.net ? logStub(q) : e)).catch(() => logStub(q));
+const logEntry = async (q) => { if (!q.date) q = { ...q, date: (await dayFor(q).catch(() => ({ date: todayISO() }))).date }; return entryResolve(q).then((e) => (e && e.net ? logStub(q) : e)).catch(() => logStub(q)); };
 function logSave() { if (PLN.save && PLN.save()) return; if (LOG.loading) return; /* (what is stored is still being read) */ if (!LOG.shared) store.set(LOG_KEY, JSON.stringify(LOG.list.map(({ code, date, o, d, t }) => ({ code, date, o, d, t })))); }
 function logUpsert(e) { const i = LOG.list.findIndex((q) => sameFlight(q, e.code, e.date, e.t)); if (i >= 0) LOG.list[i] = e; else LOG.list.push(e); if (LOG.loading) LOG.added.push(e); LOG.ver++; logSave(); logRender(); return e; }
 function logRemove(e) { const i = LOG.list.indexOf(e); if (i >= 0) LOG.list.splice(i, 1); if (LOG.loading) LOG.added = LOG.added.filter((q) => q !== e); LOG.ver++; logSave(); logRender(); }
@@ -3569,10 +3606,10 @@ function flUrl() { if (PLN.url && PLN.url()) { homeLink(); return; } const q = n
 function homeLink() { const l = document.querySelector('link[rel="manifest"]'); if (!l) return; const m = /^\/(?:f\/[A-Za-z0-9]{2,8}(?:\/\d{4}-\d\d-\d\d)?|t\/[\w-]{6,80})$/.exec(location.pathname), h = '/manifest.webmanifest' + (m ? '?s=' + encodeURIComponent(m[0]) : ''); if (l.getAttribute('href') !== h) l.setAttribute('href', h); }
 homeLink();
 async function flOpen(code, date, hint, opt = {}) {
-  const e = await entryResolve({ code, date: date || todayISO(), o: hint && hint.o, d: hint && hint.d, src: hint && hint.src, weak: hint && hint.weak, t: opt.t ?? (hint && hint.t) ?? 0 });
+  const q = { code, o: hint && hint.o, d: hint && hint.d, src: hint && hint.src, weak: hint && hint.weak, t: opt.t ?? (hint && hint.t) ?? 0 }, day = date ? null : await dayFor(q), e = await entryResolve({ ...q, date: date || day.date });
   if (!e || e.net) { flEl('flNote').textContent = e ? 'Could not reach the route lookup just now. Try again in a moment.' : 'That does not look like a flight number. Try something like UA1880, UAL1880 or United 1880.'; return false; }
   await loadAirports().catch(() => {}); recCut(); if (APT.on) aptLeave(true);
-  Object.assign(JR, { on: true, f: e.f, e, date: e.date, t: e.t, route: e.route, src: e.src, pts: null, track: [], live: null, heard: 0, last: null, framed: null, scrub: null, rec: -1, gone: false, seenAt: 0, why: '', delay: 0, ph: null, editing: false, noTime: false, est: false, matched: false, base: null, realT0: 0 });
+  Object.assign(JR, { on: true, f: e.f, e, date: e.date, t: e.t, route: e.route, src: e.src, pts: null, track: [], live: null, heard: 0, last: null, framed: null, scrub: null, rec: -1, gone: false, seenAt: 0, why: '', delay: 0, ph: null, editing: false, noTime: false, est: false, matched: false, base: null, realT0: 0, auto: !!day && day.why !== 'mine', days: opt.days || (!!day && day.why !== 'mine') });
   flEl('flNote').textContent = ''; flEl('flManual').hidden = !!e.route; flPrefill(); apClose(); cabLoad(); $('flight').classList.remove('more'); $('flMore').setAttribute('aria-expanded', 'false'); $('flMore').textContent = 'details';
   if (e.route) jrPlan(); else JR.why = flWhy(e);
   jrRecorded();
@@ -3734,6 +3771,7 @@ async function jrPoll(force) {
   // the plane under this callsign right now is this flight only on its own day (a number flies again tomorrow): today, or inside the plan's own hours
   const yest = (() => { const y = new Date(now - 86400000); return `${y.getFullYear()}-${String(y.getMonth() + 1).padStart(2, '0')}-${String(y.getDate()).padStart(2, '0')}`; })();
   const oNow = JR.route && JR.route.o ? new Date(now + offMin(JR.route.o, now) * 60000).toISOString().slice(0, 10) : todayISO(), dayOk = JR.date === oNow || (JR.date === todayISO() && (!JR.pts || JR.noTime || now < JR.t1 + 3 * 3600000)) /* (where it leaves from it may be tomorrow already) */ || (JR.date === yest && new Date(now).getHours() < 6) || (!!JR.pts && !JR.noTime && now > JR.t0 - 3 * 3600000 && now < JR.t1 + 3 * 3600000);
+  if (JR.auto && !dayOk && JR.route && rowOf(L, f)) { JR.auto = false; const d = await dayFor({ code: f.code, o: JR.route.o.code, d: JR.route.d.code, src: 'saved', up: true }); if (JR.on && JR.f === f && d.date !== JR.date) { flDayTo(d.date); return; } } // (the day was worked out here as a later one, and the plane turns out to be in the air: late, or early)
   const row = dayOk ? rowOf(L, f) : null;
   { const inb = row && JR.pts && JR.rec < 0 && !JR.matched && JR.e && !JR.e.unsure ? jrInbound(row) : null, had = !!JR.inb; JR.inb = inb;
     if (inb) { if (JR.live) { JR.live = null; } flStatus(); return; } if (had) flStatus(); }
@@ -3774,6 +3812,16 @@ const { readBCBP, readBCBPAll, readTextAll, readText, readOne } = makeReader({ l
 // anything with flights in it (dropped, pasted or chosen; one file or many): read here, added to your flights, and the first one shown
 let readGen = 0;
 const canonCode = (c) => String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+// several flights at once (files, an email, a booking kept here): all of them into the log; then the first that has not landed yet (else
+// the first) is opened. A day that was not printed is worked out
+async function flAll(list, hintOf) {
+  for (const f of list) if (!f.date) { f.date = (await dayFor({ code: f.code, ...hintOf(f) })).date; f.auto = true; }
+  if (list.length > 1) { for (const f of list) { const e = await logEntry({ code: f.code, date: f.date, ...hintOf(f) }); if (e) logUpsert(e); } logLater(); }
+  const now = Date.now(), plans = list.map((f) => logFind(f.code, f.date, f.t)).filter(Boolean), next = plans.filter((e) => !e.plan || e.plan.t1 > now).sort((a, b) => (a.plan ? a.plan.t0 : 0) - (b.plan ? b.plan.t0 : 0))[0];
+  const focus = list.length > 1 && next ? list.find((f) => f.code === next.code && f.date === next.date && f.t === next.t) || list[0] : list[0], hint = hintOf(focus);
+  flEl('flCode').value = focus.code; JR.hint = hint.o ? hint : null; JR.hintFor = focus.code; FV.frameAll = list.length > 1;
+  return (await flOpen(focus.code, focus.date, hint, { t: focus.t, days: !!focus.auto })) ? focus : null;
+}
 async function readAny(...items) {
   items = items.flat().filter(Boolean); if (!items.length) return null;
   const my = ++readGen; if (!isOpen('flight')) flToggle(true, true);
@@ -3790,19 +3838,12 @@ async function readAny(...items) {
   const who = new Map(); for (const f of got) if (f.who && !who.has(f.who)) who.set(f.who, who.size);
   const list = []; for (const f of got) { const t = who.size > 1 && f.who ? who.get(f.who) : myT(); delete f.who; f.code = canonCode(f.code); f.t = t;
     if (!list.some((q) => q.code === f.code && q.date === f.date && q.t === t)) list.push(f); }
-  const date0 = flEl('flDate').value || todayISO();
-  for (const f of list) if (!f.date) f.date = date0;
+  const booked = list.filter((f) => f.pnr).map((f) => [f.pnr, f]); for (const f of list) delete f.pnr; // (the airline's booking code: kept on this device with its flights, and in nothing else)
   const hintOf = (f) => (f.o && f.d ? { o: f.o, d: f.d, src: f.how === 'barcode' || f.how === 'printed text' ? 'pass' : 'ticket', weak: !!f.weak, t: f.t } : { t: f.t });
-  // all of them into the log; then the first that has not landed yet (else the first) is shown
-  if (list.length > 1) { for (const f of list) { const e = await logEntry({ code: f.code, date: f.date, ...hintOf(f) }); if (e) logUpsert(e); } logLater(); }
-  const now = Date.now(), plans = list.map((f) => logFind(f.code, f.date, f.t)).filter(Boolean), next = plans.filter((e) => !e.plan || e.plan.t1 > now).sort((a, b) => (a.plan ? a.plan.t0 : 0) - (b.plan ? b.plan.t0 : 0))[0];
-  const focus = list.length > 1 && next ? list.find((f) => f.code === next.code && f.date === next.date && f.t === next.t) || list[0] : list[0];
-  flEl('flCode').value = focus.code; flEl('flDate').value = focus.date;
-  JR.hint = hintOf(focus).o ? hintOf(focus) : null; JR.hintFor = focus.code;
-  FV.frameAll = list.length > 1;
-  const ok = await flOpen(focus.code, focus.date, hintOf(focus), { t: focus.t });
+  const focus = await flAll(list, hintOf), ok = !!focus; for (const [p, f] of booked) { const e = logFind(f.code, f.date, f.t); BOOK.add(p, [e || f]); }
+  if (ok && !booked.length) bookWanted(); else if (booked.length) BOOK.want = '';
   if (ok && my === readGen) flEl('flNote').innerHTML = list.length > 1 ? `Read ${list.length} flights on your device: ${list.map((f) => `<b>${esc(spacedCode(f.code))}</b>`).join(', ')}`
-    : `Read from the ${esc(focus.how || how)}, on your device: <b>${esc(spacedCode(focus.code))}</b>${focus.o && focus.d && !(focus.weak && JR.src === 'schedule') ? ` · ${esc(focus.o)} → ${esc(focus.d)}` : ''} · ${esc(focus.date)}`;
+    : `Read from the ${esc(focus.how || how)}, on your device: <b>${esc(spacedCode(focus.code))}</b>${focus.o && focus.d && !(focus.weak && JR.src === 'schedule') ? ` · ${esc(focus.o)} → ${esc(focus.d)}` : ''}`;
   return ok ? focus : null;
 }
 
@@ -4076,7 +4117,7 @@ function fvReadout(t, x) {
 }
 
 // ---- wiring
-function flToggle(on, quiet) { if (on && matchMedia('(max-width: 640px)').matches) { closePops(); if (!quiet) clearSel(); } $('flight').classList.toggle('on', on); $('flightBtn').classList.toggle('on', on); if (on) { if (!flEl('flDate').value) flEl('flDate').value = todayISO(); if (!quiet) setTimeout(() => flEl('flCode').focus(), 30); } }
+function flToggle(on, quiet) { if (on && matchMedia('(max-width: 640px)').matches) { closePops(); if (!quiet) clearSel(); } $('flight').classList.toggle('on', on); $('flightBtn').classList.toggle('on', on); if (on && !quiet) setTimeout(() => flEl('flCode').focus(), 30); }
 function flClose() { recCut(); flAdding(false); if (PLN.close) PLN.close(); fvLeave(); flToggle(false); JR.on = false; if (jrDash) { jrDash.visible = jrSolid.visible = jrPlane.visible = jrDots.visible = jrGlass.visible = false; jrEnds.forEach((m) => { m.visible = false; }); } if (location.pathname.startsWith('/f/') || Q.has('trip') || location.search.includes('trip=')) flUrl(); if (LOG.shared) logLoad(); else logRender(); }
 $('flightBtn').onclick = () => (FV.on ? flToggle(!isOpen('flight'), true) : isOpen('flight') ? flClose() : flToggle(true)); // in the flight view it only folds the panel away
 $('flightX').onclick = flClose; $('yearBtn').onclick = () => { location.href = '/2026'; };
@@ -4087,22 +4128,30 @@ const myT = () => (PLN.me ? PLN.me() : 0);
 function flPicks(html) { const el = $('flPick'); el.innerHTML = html; el.hidden = !html; }
 function flAdding(on) { $('flight').classList.toggle('adding', on); $('flAdd').setAttribute('aria-expanded', String(on)); if (!on) flPicks(''); else { flEl('flCode').value = ''; if (!isTouch) flEl('flCode').focus(); try { $('flight').scrollTo({ top: 0 }); } catch { /* an old browser */ } } }
 let sayGen = 0;
+// words that came in whole (pasted, dropped): a message is read as one; a few words are taken as if they had been typed
+function flTake(s) { s = String(s || '').trim(); if (CODE.whole(s)) return readAny(s); if (!isOpen('flight')) flToggle(true, true); flEl('flCode').value = s; return flSay(s); }
 async function flSay(v) {
-  const my = ++sayGen, day = flEl('flDate').value || todayISO(), one = canonCode(v); flPicks(''); flEl('flNote').textContent = '';
-  const go = async (code, date, hint) => { const ok = await flOpen(code, date, hint, { t: myT() }); if (ok) flAdding(false); return ok; };
-  if (/^([A-Z]{3}|[A-Z][A-Z0-9]|[0-9][A-Z])\d{1,4}[A-Z]?$/.test(one) && !/\s\S+\s/.test(v)) return go(v, day, JR.hint && JR.hintFor === one ? JR.hint : null);
-  if (!(await askLoad())) return go(v, day, null);
+  if (CODE.whole(v)) return readAny(v); const my = ++sayGen; flPicks(''); flEl('flNote').textContent = '';
+  const go = async (code, date, hint) => { const ok = await flOpen(code, date, hint, { t: myT() }); if (ok) { flAdding(false); bookWanted(); } return ok; };
+  // an airline's booking code: opened here when this device has seen its flights; else it says who can open it, and is kept for the flight added next
+  const only = (p) => { BOOK.want = p; BOOK.at = Date.now(); flEl('flNote').innerHTML = `Only the airline can open <b>${esc(p)}</b>. <button type="button" data-a="paste">Paste the email</button> it came in, or type the flight number.`; };
+  const pnr = CODE.bookingCode(v); if (pnr) { const L = CODE.booked(BOOK.get(), pnr); if (L.length) { const f = await flAll(L.map((x) => ({ ...x, t: myT() })), (x) => (x.o && x.d ? { o: x.o, d: x.d, src: 'saved', t: x.t } : { t: x.t })); if (f) flAdding(false); return f; } if (!CODE.beside(v, pnr)) return only(pnr); BOOK.want = pnr; BOOK.at = Date.now(); v = v.replace(new RegExp(pnr, 'i'), ' ').replace(/\s+/g, ' ').trim(); }
+  const one = canonCode(v); if (/^([A-Z]{3}|[A-Z][A-Z0-9]|[0-9][A-Z])\d{1,4}[A-Z]?$/.test(one) && !/\s\S+\s/.test(v)) return go(v, '', JR.hint && JR.hintFor === one ? JR.hint : null);
+  if (!(await askLoad())) return go(v, '', null);
   let it = []; try { it = ASK.parseAsk(v, { ...askCtx(), events: [] }).intents; } catch { it = []; } if (my !== sayGen) return;
-  const said = (d) => (d && (d !== todayISO() || /\b(today|tonight|now)\b/i.test(v)) ? d : day); // no day in the words: the one in the date box
+  const said = (d) => saidDay(d, v);
   const fl = it.filter((q) => q.kind === 'flight');
   if (fl.length) { for (const q of fl.slice(1)) { const e = await logEntry({ code: q.code, date: said(q.date), t: myT() }); if (e) logUpsert(e); } logLater(); return go(fl[0].code, said(fl[0].date), null); }
   let q = it.find((x) => x.kind === 'route' && x.o.length && x.d.length); const l = it.find((x) => x.kind === 'plan'); if (!q && l && l.legs && l.legs[0] && l.legs[0].o && l.legs[0].d) q = l.legs[0];
-  if (!q) { if (v.length > 24) return readAny(v); flEl('flNote').textContent = 'Try a flight number like UA1880, or two cities and a day: Atlanta to LA on Friday.'; return; }
+  if (!q) { if (v.length > 24) return readAny(v); const w = it.length ? [] : v.split(/[\s,;]+/).map((x) => CODE.bookingCode(x, true)).filter(Boolean).sort((a, b) => /\d/.test(b) - /\d/.test(a)); if (pnr || w[0]) return only(pnr || w[0]); flEl('flNote').textContent = 'Try a flight number like UA1880, or two cities: Atlanta to LA.'; return; }
   flPicks('<li class="note">Looking up the flights on that route.</li>');
   const { ok, rows } = await routeRows({ ...q, date: said(q.date) }); if (my !== sayGen) return;
-  flPicks(rows.length ? rows.map((x) => `<li><button type="button" data-c="${esc(x.code)}" data-d="${x.date}" data-o="${esc(x.o)}" data-e="${esc(x.d)}"><b>${esc(spacedCode(x.code))}</b><span>${esc(x.o)} → ${esc(x.d)}</span><em>${x.min != null ? 'about ' + esc(fmtMin(x.min)) : 'time not public'}</em></button></li>`).join('') + `<li class="note">Usual times for ${esc(new Date(rows[0].date + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }))}. Tap yours.</li>` : `<li class="note">${ok ? 'No nonstop flights found between those airports. If you have the flight number, type it.' : 'Could not reach the route lookup. Try again in a moment.'}</li>`);
+  flPicks(rows.length ? rows.map((x) => `<li><button type="button" data-c="${esc(x.code)}" data-d="${x.date}" data-o="${esc(x.o)}" data-e="${esc(x.d)}"><b>${esc(spacedCode(x.code))}</b><span>${esc(x.o)} → ${esc(x.d)}</span><em>${x.min != null ? 'about ' + esc(fmtMin(x.min)) : 'time not public'}</em></button></li>`).join('') + `<li class="note">Usual times${rows[0].date ? ` for ${esc(new Date(rows[0].date + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }))}` : ''}. Tap yours.</li>` : `<li class="note">${ok ? 'No nonstop flights found between those airports. If you have the flight number, type it.' : 'Could not reach the route lookup. Try again in a moment.'}</li>`);
 }
-$('flPick').addEventListener('click', async (e) => { const b = e.target.closest('button[data-c]'); if (!b) return; fx('press'); flEl('flCode').value = b.dataset.c; flEl('flDate').value = b.dataset.d; if (await flOpen(b.dataset.c, b.dataset.d, { o: b.dataset.o, d: b.dataset.e, src: 'leg' }, { t: myT() })) flAdding(false); });
+$('flPick').addEventListener('click', async (e) => { const b = e.target.closest('button[data-c]'); if (!b) return; fx('press'); flEl('flCode').value = b.dataset.c; if (await flOpen(b.dataset.c, b.dataset.d, { o: b.dataset.o, d: b.dataset.e, src: 'leg' }, { t: myT() })) { flAdding(false); bookWanted(); } });
+$('flDay').onclick = () => { JR.days = true; flDays(); fx('press'); }; $('flDays').addEventListener('click', (e) => { const b = e.target.closest('button[data-d]'); if (b) { fx('press'); flDayTo(b.dataset.d); } });
+$('flDate').addEventListener('change', () => flDayTo($('flDate').value)); $('flDate').addEventListener('click', () => { try { $('flDate').showPicker(); } catch { /* it opens by itself, or cannot */ } });
+$('flNote').addEventListener('click', (e) => { if (e.target.closest('[data-a="paste"]')) $('flPaste').click(); });
 $('flAdd').onclick = () => { flAdding(!$('flight').classList.contains('adding')); fx('press'); };
 $('addBtn').onclick = () => { fx('press'); closePops(); flToggle(true); };
 $('flForm').addEventListener('submit', (e) => { e.preventDefault(); const v = flEl('flCode').value.trim(); if (v) { if (coarse) flEl('flCode').blur(); flSay(v); } });
@@ -4172,8 +4221,8 @@ flEl('flVid').onclick = async () => { flEl('flVid').textContent = 'recording…'
 // paste from the clipboard with a tap (phones: there is nothing to drop onto); the browser asks first
 $('flPaste').onclick = async () => {
   try { const C = navigator.clipboard;
-    if (C && C.read) { const items = await C.read(); for (const it of items) { const t = it.types.find((x) => x.startsWith('image/') || x === 'application/pdf'); if (t) { readAny(await it.getType(t)); return; } } for (const it of items) if (it.types.includes('text/plain')) { readAny(await (await it.getType('text/plain')).text()); return; } }
-    else if (C && C.readText) { const s = await C.readText(); if (s.trim()) { readAny(s); return; } }
+    if (C && C.read) { const items = await C.read(); for (const it of items) { const t = it.types.find((x) => x.startsWith('image/') || x === 'application/pdf'); if (t) { readAny(await it.getType(t)); return; } } for (const it of items) if (it.types.includes('text/plain')) { const s = await (await it.getType('text/plain')).text(); if (s.trim()) { flTake(s); return; } } }
+    else if (C && C.readText) { const s = await C.readText(); if (s.trim()) { flTake(s); return; } }
   } catch { /* not allowed, or nothing there */ }
   flEl('flNote').textContent = 'Nothing to paste. Copy your boarding pass, ticket or confirmation first, or paste it into the box above.'; flEl('flCode').focus();
 };
@@ -4185,7 +4234,7 @@ $('flPaste').onclick = async () => {
   addEventListener('dragleave', (e) => { if (!e.relatedTarget) { clearTimeout(hideT); hideT = setTimeout(() => el.classList.remove('on'), 80); } });
   document.addEventListener('dragstart', () => { inner = true; }); document.addEventListener('dragend', () => { inner = false; });
   addEventListener('drop', (e) => { if (!wanted(e)) return; e.preventDefault(); clearTimeout(hideT); el.classList.remove('on');
-    const dt = e.dataTransfer, f = [...(dt.files || [])]; if (f.length) { readAny(f); return; } const s = dt.getData('text/plain') || dt.getData('text/html'); if (s && s.trim()) readAny(s); }); }
+    const dt = e.dataTransfer, f = [...(dt.files || [])]; if (f.length) { readAny(f); return; } const s = dt.getData('text/plain') || dt.getData('text/html'); if (s && s.trim()) flTake(s); }); }
 // paste anywhere: a screenshot, a file, or text; typing into a box pastes as usual unless it is a whole ticket going into the flight box
 document.addEventListener('paste', (e) => {
   const cd = e.clipboardData; if (!cd || XR.on) return;
@@ -4194,17 +4243,17 @@ document.addEventListener('paste', (e) => {
   if (fs.length && (!typing || t.id === 'flCode')) { e.preventDefault(); readAny(fs); return; }
   const s = (cd.getData('text/plain') || '').trim(); if (!s) return;
   if (typing && !(t.id === 'flCode' && (s.length > 8 || /\s/.test(s)))) return;
-  e.preventDefault(); readAny(s);
+  e.preventDefault(); flTake(s);
 });
 // opened from a flight's own address: straight into the flight view
-async function flFromPath() { const m = location.pathname.match(/^\/f\/([A-Za-z0-9]{2,8})(?:\/(\d{4}-\d{2}-\d{2}))?/); if (!m) return false; flToggle(true, true); flEl('flCode').value = m[1].toUpperCase(); if (m[2]) flEl('flDate').value = m[2];
+async function flFromPath() { const m = location.pathname.match(/^\/f\/([A-Za-z0-9]{2,8})(?:\/(\d{4}-\d{2}-\d{2}))?/); if (!m) return false; flToggle(true, true); flEl('flCode').value = m[1].toUpperCase();
   const trip = (Q.get('trip') || '').split(',').map((x) => x.split('.')).filter((x) => /^[A-Z0-9]{2,8}$/i.test(x[0] || '') && /^\d{4}-\d{2}-\d{2}$/.test(x[1] || '')).slice(0, 40);
   let hint = null, t = 0;
   if (trip.length) { LOG.shared = true; LOG.list = []; // someone's whole set: shown here, not added to your own flights
     for (const [code, date, od, tt] of trip) { const [o, d] = (od || '').split('-'), e = await logEntry({ code, date, o, d, src: 'shared', t: +tt || 0 }); if (e) LOG.list.push(e); }
     const me = LOG.list.find((e) => e.code === canonCode(m[1]) && e.date === m[2]) || null; if (me) { hint = me.o ? { o: me.o, d: me.d, src: 'shared' } : null; t = me.t; } FV.frameAll = LOG.list.length > 1; LOG.ver++; logLater(); }
   const rq = (Q.get('r') || '').toUpperCase().match(/^([A-Z]{3})-([A-Z]{3})$/); if (!hint && rq) hint = { o: rq[1], d: rq[2], src: 'shared' };
-  flOpen(m[1], m[2] || todayISO(), hint, { fast: true, t, keep: false }); return true; }
+  flOpen(m[1], m[2] || '', hint, { fast: true, t, keep: false }); return true; }
 // the log: pick a flight to see it on its own timeline, change whose thread it is on, or remove it
 $('flLog').addEventListener('click', async (ev) => {
   const b = ev.target.closest('button[data-a]'); if (!b) return; const e = LOG.list[+b.dataset.i]; if (!e) return; fx('press');
@@ -4212,7 +4261,7 @@ $('flLog').addEventListener('click', async (ev) => {
   if (b.dataset.a === 'rm') { const was = isFocus(e); logRemove(e); if (!was) { if (JR.on) flUrl(); return; }
     const now = Date.now(), next = logSorted().filter((q) => q.plan).sort((a, c) => Math.abs(a.plan.t0 - now) - Math.abs(c.plan.t0 - now))[0];
     if (next) flOpen(next.code, next.date, next.o ? { o: next.o, d: next.d, src: 'saved' } : null, { t: next.t, keep: false }); else flClose(); return; }
-  if (b.dataset.a === 'go') { flEl('flCode').value = e.code; flEl('flDate').value = e.date; flOpen(e.code, e.date, e.o ? { o: e.o, d: e.d, src: LOG.shared ? 'shared' : 'saved' } : null, { t: e.t, keep: false }); }
+  if (b.dataset.a === 'go') { flEl('flCode').value = e.code; flOpen(e.code, e.date, e.o ? { o: e.o, d: e.d, src: LOG.shared ? 'shared' : 'saved' } : null, { t: e.t, keep: false }); }
 });
 // live links, shared plans and alerts live in their own file; if it does not load, sharing falls back to the plain link
 const shReady = import('/share.js').then((m) => m.default({ $, esc, store, LOG, JR, FV, SH: PLN, threadColor, flOpen, flToggle, flUrl, entryResolve, logLoad, logRender, spacedCode, fmtSpan, shareFlight, offMin })).catch((e) => { console.warn('share', e); });

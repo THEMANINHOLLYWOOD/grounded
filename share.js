@@ -46,7 +46,7 @@ const CSS = `
 #grpBox ul { list-style: none; margin: 9px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 5px; } #grpBox li { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 12px; background: var(--faint); color: var(--ink); font-size: 11.5px; } #grpBox li::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--s); } #grpBox li i { font-style: normal; color: var(--muted); } #grpBox .row { display: flex; gap: 12px; align-items: center; margin-top: 10px; }
 #plFollow { margin: 8px 0 6px; padding: 7px 14px; border-radius: 15px; background: var(--ink); color: #fff; font-size: 11.5px; font-weight: 600; } #plFollow[hidden] { display: none; }
 body.fv #flight:not(.adding):not(.more):not(.sh) #grpBox.done { display: none; } body.plv #flAdd, body.plv #flGroup, #flGroup[hidden] { display: none; } body.fv #flight.join { max-height: min(60dvh, 480px); } #grpBox + * { clear: both; } body.fv #grpBox { margin-bottom: 12px; }
-body.plv #flForm, body.plv .flUp, body.plv #flLog .rm { display: none; } body.plv #flLog .dot { pointer-events: none; }
+body.plv #flForm, body.plv .flUp, body.plv #flDays, body.plv #flLog .rm { display: none !important; } body.plv #flDay { pointer-events: none; } body.plv #flDay::after { display: none; } body.plv #flLog .dot { pointer-events: none; }
 @media (pointer: coarse) { #plTitle, #grpBox input, #flLog li.who input { font-size: 16px !important; } #grpBox .ink { padding: 9px 15px; border-radius: 18px; } #grpBox .lnk { padding: 7px 0; } #plFollow { padding: 10px 16px; border-radius: 18px; }
   #shBox .seg { border-radius: 17px; } #shBox .seg button { padding: 8px 13px; border-radius: 15px; } .shUrl { border-radius: 17px; } .shUrl button { padding: 8px 13px; border-radius: 14px; } #shBox .ink { padding: 9px 16px; border-radius: 18px; }
   .shSw::before { content: ''; position: absolute; inset: -12px -8px; } .shFoot { gap: 4px 14px; } .shFoot button, #shBox .lnk { padding: 7px 0; } #plList .go { padding: 9px 6px; } #plList .rm { width: 32px; height: 32px; } #flLog li.who button { padding: 7px 0; } }
@@ -113,7 +113,7 @@ export default function init(G) {
   const focusIn = (list) => (JR.on && JR.f ? list.find((e) => e.code === JR.f.code && e.date === JR.date && (e.t | 0) === (JR.t | 0)) : null);
   // which flight to open first: one in the air, else the next to leave, else the last one
   function pick() { const now = Date.now(), L = LOG.list.filter((e) => e.plan).sort((a, b) => a.plan.t0 - b.plan.t0); return L.find((e) => now >= e.plan.t0 && now <= e.plan.t1) || L.find((e) => e.plan.t0 > now) || L[L.length - 1] || LOG.list[0] || null; }
-  const openEntry = (e, fast) => { $('flCode').value = e.code; $('flDate').value = e.date; return flOpen(e.code, e.date, e.o ? { o: e.o, d: e.d, src: 'shared' } : null, { t: e.t, keep: false, fast }); };
+  const openEntry = (e, fast) => { $('flCode').value = e.code; return flOpen(e.code, e.date, e.o ? { o: e.o, d: e.d, src: 'shared' } : null, { t: e.t, keep: false, fast }); };
   function classes() { document.body.classList.toggle('pl', P.on); document.body.classList.toggle('plv', P.on && !canEdit()); panel.classList.toggle('sh', P.open); }
   function drawHead() {
     head.hidden = !P.on; if (kEl) kEl.textContent = P.on ? (P.grp ? 'Group trip' : 'Shared plan') : K_TEXT; drawGroup(); if (!P.on) return;

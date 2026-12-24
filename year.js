@@ -13,7 +13,7 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, coarse = ma
 // and the readers only when something is read
 let AIR = null, BY = new Map(), airP = null, WORLD = null; const ap = (c) => BY.get(c) || null;
 const airports = () => airP || (airP = fetch('/airports.json?region').then((r) => { if (!r.ok) throw new Error('airports'); return r.json(); }).then((a) => { BY = new Map(a.map((x) => [x[0], x])); return (AIR = a); }).catch((e) => { airP = null; throw e; }));
-let toolsP = null; const tools = () => toolsP || (toolsP = Promise.all([import('./recall.js'), import('./read.js'), import('./ask.js'), airports()]).then(([rc, rd, ask]) => ({ recall: rc.recall, ask, reader: rd.makeReader({ loadAirports: airports, apByIata: ap, IATA_ICAO: ask.IATA_ICAO, year: YEAR }) })).catch((e) => { toolsP = null; throw e; }));
+let toolsP = null; const tools = () => toolsP || (toolsP = Promise.all([import('./recall.js'), import('./read.js'), import('./ask.js'), airports(), import('./code.js')]).then(([rc, rd, ask, , code]) => ({ recall: rc.recall, ask, code, reader: rd.makeReader({ loadAirports: airports, apByIata: ap, IATA_ICAO: ask.IATA_ICAO, year: YEAR }) })).catch((e) => { toolsP = null; throw e; }));
 
 // ---- the flights
 let FL = (store.get(KEY) || []).filter((f) => f && typeof f.o === 'string' && typeof f.d === 'string'), open = -1; const save = () => store.set(KEY, FL);
@@ -32,20 +32,23 @@ async function take(list) { // found flights -> the list. { n: added, dup, other
   await Promise.all(fresh.filter((f) => f.code && !whole(f)).slice(0, 40).map(lookup)); FL.push(...fresh); order(); save(); list_(); return { n, dup, other, full };
 }
 const said = ({ n, dup, other, full }, extra = '') => [n ? `Added ${n} ${plural(n, 'flight')}.` : '', dup ? `${dup} already here.` : '', other ? `${other} not in ${YEAR}, left out.` : '', full ? `${MAX} flights is the most this holds.` : '', extra].filter(Boolean).join(' ');
-const NONE = 'No flights found in that. Try "Boston to Denver, June 3".', PNR = 'A confirmation code alone can\'t be looked up. Add where you flew.';
+const NONE = 'No flights found in that. Try "Boston to Denver, June 3".', PNR = 'Only the airline can open a confirmation code. Paste the email it came in, or say where you flew.';
+// an airline's booking code stays on this device with its flights, so that typing it here or on the map opens them (code.js)
+const BOOKED = 'grounded.booked', keep = (code, L) => { for (const f of L) if (f.pnr && f.code && (f.date || '').length === 10) store.set(BOOKED, code.keepBooked(store.get(BOOKED), f.pnr, [f], Date.now())); };
 
 // text of any kind. A pasted page or list is read a line at a time when its lines are flights; an email as a whole; anything else as words
 async function readWords(text) {
-  const { recall, reader } = await tools(), last = [...FL].reverse().find((f) => f.d), W = recall(text, { airports: AIR, year: YEAR, last: last ? last.d : '' }); let best = W.flights;
-  const good = (l) => l.filter((f) => f.o && f.d).length, long = text.length > 700;
+  const { recall, reader, code } = await tools(), alone = code.bookingCode(text); if (alone) { const L = code.booked(store.get(BOOKED), alone); if (L.length || !code.beside(text, alone)) return { flights: L, pnr: true, other: 0 }; }
+  const last = [...FL].reverse().find((f) => f.d), W = recall(text, { airports: AIR, year: YEAR, last: last ? last.d : '' }); let best = W.flights;
+  const good = (l) => l.filter((f) => f.o && f.d).length, long = text.length > 700, pnr = code.bookingsIn(text); let doc = [];
   if (/\d/.test(text)) { const rows = []; for (const l of text.split('\n').slice(0, 1500)) if (/\d/.test(l) && l.trim().length > 7 && l.length < 400) for (const f of await reader.readTextAll(l)) if (f.date && f.o && f.d && !f.weak) rows.push(f);
-    const doc = rows.length > 1 ? rows : ((await reader.readOne(text)) || { found: [] }).found; if (long ? doc.length : good(doc) > good(best)) best = doc; else if (long) best = best.filter((f) => f.o && f.d && f.date); }
-  return { flights: best, pnr: W.pnr, other: best === W.flights ? W.other : 0 };
+    doc = rows.length > 1 ? rows : ((await reader.readOne(text)) || { found: [] }).found; if (long ? doc.length : good(doc) > good(best)) best = doc; else if (long) best = best.filter((f) => f.o && f.d && f.date); }
+  if (pnr.length === 1) keep(code, (doc.some((f) => f.code && f.date) ? doc : best).map((f) => ({ ...f, pnr: pnr[0] }))); return { flights: best, pnr: W.pnr || !!alone, other: best === W.flights ? W.other : 0 };
 }
 let busy = false; const note = (s) => { $('note').textContent = s; };
 async function work(fn) { if (busy) return; busy = true; $('add').setAttribute('aria-busy', 'true'); try { await fn(); } catch (e) { console.warn(e); note('That could not be read just now. Please try again.'); } busy = false; $('add').removeAttribute('aria-busy'); }
 const addText = (text, typed) => work(async () => { if (!text.trim()) return; note('Reading…'); const r = await readWords(text), t = await take(r.flights); t.other += r.other; note(t.n || t.dup || t.other || t.full ? said(t) : r.pnr ? PNR : NONE); if (typed && t.n) { $('say').value = ''; grow(); } });
-const addFiles = (files) => work(async () => { const { reader } = await tools(), got = []; let miss = 0, k = 0; for (const f of files) { k++; note(files.length > 1 ? `Reading ${k} of ${files.length}…` : 'Reading…'); try { const r = await reader.readOne(f); if (r && r.found.length) got.push(...r.found.map(({ code, al, date, o, d }) => ({ code, al, date, o, d }))); else miss++; } catch { miss++; } }
+const addFiles = (files) => work(async () => { const { reader, code } = await tools(), got = []; let miss = 0, k = 0; for (const f of files) { k++; note(files.length > 1 ? `Reading ${k} of ${files.length}…` : 'Reading…'); try { const r = await reader.readOne(f); if (r && r.found.length) { keep(code, r.found); got.push(...r.found.map(({ code, al, date, o, d }) => ({ code, al, date, o, d }))); } else miss++; } catch { miss++; } }
   const t = await take(got); note(t.n || t.dup || t.other || t.full ? said(t, miss ? `Nothing found in ${miss} ${plural(miss, 'file')}.` : '') : 'No flights found in that. A clear screenshot or the PDF works best.'); });
 
 // ---- the list

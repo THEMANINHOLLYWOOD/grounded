@@ -151,7 +151,7 @@ ok('all flights become one plan; a dead link says so and shows nothing');
   const sw = { register: async (u) => { registered.push(u); return reg; }, ready: Promise.resolve(reg) };
   const E = await browser('/', [], { N, sw }); await E.flOpen('UA1880', D1); assert.equal(E.st().push, true); assert.equal(asked, 0); assert.equal(registered.length, 0, 'nothing is registered before a tap');
   await E.click('#flBell', 150); assert.equal(asked, 1); assert.match(E.$('flAlert').textContent, /Nothing was switched on/); assert.deepEqual(E.st().alerts.fl, []); assert.equal(current, null);
-  N.permission = 'default'; answer = 'granted'; await E.click('#flBell', 400); assert.equal(asked, 2); assert.deepEqual(registered, ['/sw.js']); assert.equal(keyGiven.userVisibleOnly, true); assert.equal(keyGiven.applicationServerKey.length, 65);
+  N.permission = 'default'; answer = 'granted'; await E.click('#flBell', 400); await until(() => keyGiven); assert.equal(asked, 2); assert.deepEqual(registered, ['/sw.js']); assert.equal(keyGiven.userVisibleOnly, true); assert.equal(keyGiven.applicationServerKey.length, 65);
   assert.deepEqual(E.st().alerts.fl, [{ code: 'UA1880', date: D1 }]); assert.match(E.$('flAlert').textContent, /Alerts are on/); assert.equal(E.$('flBell').textContent, 'alerts on'); assert.equal(pushed.length, 1, 'a first alert says they are on'); assert.match(pushed[0].h.Authorization || pushed[0].h.authorization, /^vapid /);
   assert.equal(S.sets.get('g:ws').size, 1);
   // in a plan, every flight of the plan is watched, and the alert opens the plan
