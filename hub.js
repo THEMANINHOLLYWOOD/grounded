@@ -10,6 +10,14 @@ export const KINDS = {
   paddle: ['Kayak & rafting', 'kayak tour', 'rivers and sea caves', '#e8b92e'], sail: ['Sailing', 'sailing trip', 'by the day or at sunset', '#2f6fc4'], ride: ['Horses', 'horse riding', 'beach and trail rides', '#8a5a3c'], climb: ['Climbing', 'via ferrata climbing', 'with a guide', '#2f9d5c'], water: ['Water parks', 'water park tickets', 'slides', '#e8b92e'], park: ['Theme parks', 'theme park tickets', 'rides', '#7d4fa8'],
   car: ['Cars', 'car rental', '', '#ff6b4a'], van: ['Vans & campers', 'camper van rental', '', '#2f9d5c'], moto: ['Scooters & motorbikes', 'scooter rental', '', '#e8b92e'], bike: ['Bikes', 'bike rental', '', '#7d4fa8'], boat: ['Boats', 'boat rental', '', '#2f6fc4'] };
 export const FUN = ['quad', 'sky', 'zip', 'glide', 'bungee', 'dive', 'surf', 'paddle', 'sail', 'ride', 'climb', 'kart', 'water', 'park'], WHEELS = ['car', 'van', 'moto', 'bike', 'boat'];
+// what a line is called on its sign. On the open map some trains carry their first or last stop where the number belongs ("<=Тверь"): that is no number. And a longer
+// one comes cut after 12 letters (api/world.js): it is finished from the line's full name, or left out, since the card says from where to where anyway
+const ARROW = /[=-]>|<[=-]|[→←⇒⇐]|\s=$/;
+export function badge(l) {
+  const r = String(l.ref || '').trim(); if (ARROW.test(r)) return ''; if (String(l.ref || '').length !== 12) return r;
+  for (const t of [l.name, l.net]) { const s = String(t || ''), at = s.indexOf(r); if (at < 0) continue; const m = /^(.*?)\s*(?:[:(（|]|[=-]>|→|\s[-–]\s|$)/.exec(s.slice(at + r.length)); if (ARROW.test(m[0]) || ARROW.test(s.slice(Math.max(0, at - 3), at))) return '';
+    const all = (r + m[1]).replace(/\s+line$/i, '').replace(/([\u3400-\u9fff）])\s+[\u3400-\u9fff].*$/, '$1').trim(); /* (some names go on in a second script) */ if (all.length <= 28) return all; }
+  return ''; }
 const us = (d) => `${d.slice(5, 7)}/${d.slice(8, 10)}/${d.slice(0, 4)}`; // 2027-05-10 -> 05/10/2027
 export function fun(kind, city) {
   const w = KINDS[kind] ? KINDS[kind][1] : kind, q = `${w} ${city}`;
