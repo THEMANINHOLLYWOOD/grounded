@@ -562,9 +562,13 @@ addEventListener('resize', resize);
 // that casts shadows. Both are measured, so a surface facing up comes out in its own colour and the land stays the land's grey ----------
 const sun = new THREE.DirectionalLight(0xffffff, 1), SUN_AT = new THREE.Vector3(-8, 30, 13); sun.position.copy(SUN_AT); scene.add(sun, sun.target);
 let ENV = null, BAL = null, FIN = null; const TEX = { paper: null, skin: null };
+const store = { get: (k) => { try { return localStorage.getItem(k) || ''; } catch { return ''; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } } };
+// how light the picture had to be on this screen the last time (render.js): it opens at that, smooth from the first moment, and gets finer again at rest
+const paceWas = () => { try { const p = JSON.parse(store.get('grounded.pace')); return Date.now() - p.t < 3 * 864e5 ? p.i | 0 : 0; } catch { return 0; } }, paceKeep = () => { if (FIN && FIN.max && !Q.has('gfx')) store.set('grounded.pace', JSON.stringify({ i: FIN.pace.i, t: Date.now() })); };
+addEventListener('pagehide', paceKeep);
 if (!NOGL) { try {
   ENV = studio(THREE, renderer); BAL = balance(THREE, renderer, ENV, SUN_AT); scene.environment = ENV; scene.environmentIntensity = BAL.env; sun.intensity = BAL.sun; TEX.paper = paper(THREE); TEX.skin = skin(THREE);
-  FIN = new Finish(THREE, renderer, { level: Q.has('og') || Q.has('shot') || cine ? 0 : Q.has('gfx') ? +Q.get('gfx') : coarse ? 2 : 3, start: Q.has('gfx') ? 0 : SHARP > 1 ? 1 : 0, share: SHARP > 1 }); if (Q.has('gfx')) FIN.pace.locked = true; if (matchMedia('(prefers-reduced-motion: reduce)').matches) FIN.blur = 0;
+  FIN = new Finish(THREE, renderer, { level: Q.has('og') || Q.has('shot') || cine ? 0 : Q.has('gfx') ? +Q.get('gfx') : coarse ? 2 : 3, start: Q.has('gfx') ? 0 : Math.max(SHARP > 1 ? 1 : 0, paceWas()), share: SHARP > 1 }); if (Q.has('gfx')) FIN.pace.locked = true; if (matchMedia('(prefers-reduced-motion: reduce)').matches) FIN.blur = 0;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; sun.castShadow = FIN.max > 0; const c = sun.shadow; c.mapSize.setScalar(coarse ? 1024 : 2048); c.radius = coarse ? 2.2 : 3.2; c.bias = -0.0006; c.normalBias = 0.004; c.camera.near = 1; c.camera.far = 90;
 } catch (e) { console.warn('light', e); } }
 if (!ENV) { scene.add(new THREE.HemisphereLight(0xffffff, 0xe7e3db, 2.6)); sun.intensity = 1.4; }
@@ -1795,7 +1799,6 @@ function toast(html) { const t = $('toast'); t.innerHTML = html; t.classList.add
 // ---------- you: a name and a plane colour, kept on this device and shown to everyone ----------
 const PALETTE = ['#ff6b4a', '#2f80ed', '#8b5cf6', '#16a37b', '#f2a20c', '#ec4899', '#0ea5b7', '#1f2328'];
 const WORDS = ['Kilo', 'Echo', 'Delta', 'Tango', 'Sierra', 'Lima', 'Oscar', 'Romeo', 'Victor', 'Hotel', 'Juliet', 'Bravo', 'Golf', 'Mike', 'Papa', 'Zulu'];
-const store = { get: (k) => { try { return localStorage.getItem(k) || ''; } catch { return ''; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } } };
 let myName = store.get('grounded.name'), myColor = PALETTE.includes(store.get('grounded.color')) ? store.get('grounded.color') : '';
 if (!myName) { myName = WORDS[Math.floor(Math.random() * WORDS.length)] + ' ' + (10 + Math.floor(Math.random() * 90)); store.set('grounded.name', myName); }
 const shownColor = () => myColor || PALETTE[0];
@@ -3804,7 +3807,7 @@ function jrSeen(row) {
     jrRedraw(); flRender(); if (first && was && FV.on && JR.pts) { fvPlay(false); JR.scrub = null; fvEnter(true); } else if (first && (!FV.on || FV.phase === 'view')) jrFrame();
 }
 setInterval(() => { if (JR.on && !document.hidden) { jrPoll(false); flStatus(); } }, 5000);
-document.addEventListener('visibilitychange', () => { if (document.hidden) return; if (LIVE.on) pollLive(); if (JR.on) { jrPoll(false); flStatus(); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { paceKeep(); return; } if (LIVE.on) pollLive(); if (JR.on) { jrPoll(false); flStatus(); } });
 // a phone pans the page up to show a field above its keyboard and can leave it there; with nothing in focus the page goes back
 if (coarse) addEventListener('focusout', () => setTimeout(() => { const a = document.activeElement; if (!a || !/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) scrollTo(0, 0); }, 80));
 

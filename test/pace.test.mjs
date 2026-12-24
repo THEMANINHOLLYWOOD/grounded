@@ -9,6 +9,7 @@ const run = (f, n, ms, calm = 0) => { for (let i = 0; i < n; i++) { f.calm = cal
 
 { const { f } = make({ start: 1 }); ok('a page starts a step down, so that it opens smoothly', f.k === 0.85 && f.level === 3 && Math.abs(f.dots - 1.7) < 1e-9);
   run(f, 1500, 16.7); ok('while the map moves, it stays there', f.pace.i === 1); run(f, 500, 16.7, 100); ok('at rest, and in time: the whole resolution', f.pace.i === 0 && f.k === 1); }
+{ const { f } = make({ start: 3 }); ok('it can open as light as it had to be the last time', f.level === 0 && f.k === 0.7); run(f, 400, 16.7); ok('and stays so while the map moves', f.pace.i === 3); run(f, 4000, 16.7, 100); ok('at rest, on a screen that can: back to all of it', f.pace.i === 0 && f.k === 1 && f.level === 3); }
 { const { f, ks } = make(), cost = () => (f.k === 1 ? 24 : 16.7); run(f, 900, cost, 0); ok('late frames: a step down, and it stays', f.pace.i === 1 && f.level === 3, ks.join());
   run(f, 2800, cost, 100); ok('it tries the whole resolution again twice, no more', f.pace.i === 1 && f.pace.up === 2 && ks.filter((k) => k === 1).length === 2, ks.join()); }
 { const { f, ks } = make(), cost = () => (f.level ? 40 * f.k * f.k : 14); run(f, 60, cost); ok('very late frames: two steps at once, within some 60 frames', ks.join() === '0.7', ks.join());
