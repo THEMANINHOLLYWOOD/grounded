@@ -1398,7 +1398,7 @@ function updateFlightCard(k, T, state) {
 }
 // live: the same card from adsb.fi's fields (no route: the feed does not carry one)
 let selLive = null; const ROUTES = new Map(); // callsign -> the legs it usually flies, asked for once, when its card opens: the route on the card, and the right day in its link
-function selectLive(hex) { clearSel(); selLive = hex; cardKey = ''; oneCard(); renderCard(); liveDetails(LIVE.byHex.get(hex));
+function selectLive(hex) { clearSel(); selLive = hex; cardKey = ''; oneCard(); renderCard(); liveDetails(LIVE.byHex.get(hex)); legLoad(); /* (makes the short address its Share hands out) */
   const p = LIVE.byHex.get(hex); if (p && p.cs && !ROUTES.has(p.cs)) { ROUTES.set(p.cs, null); fetch('api/route?' + new URLSearchParams({ code: p.cs })).then((r) => (r.ok ? r.json() : null)).then((j) => { ROUTES.set(p.cs, j ? (j.now && j.now.length ? j.now.map((l) => ({ ...l, tods: l.tods || ((j.legs || []).find((q) => q.o && q.d && l.o && l.d && q.o.code === l.o.code && q.d.code === l.d.code) || {}).tods })) : j.legs) || [] : []); }).catch(() => ROUTES.delete(p.cs)); } }
 function liveCard(card) {
   const a = LIVE.byHex.get(selLive); if (!a) { clearSel(); return; }
