@@ -11,12 +11,12 @@
 import zlib from 'node:zlib';
 import { kv, kvOn } from './_kv.js';
 import { parseCode, validDate, lookup, airportOut, estMin, airlineName, kmBetween } from './_flight.js';
-import { vrsRoute, liveCs, liveHex, trace, nearest } from './_src.js';
+import { vrsRoute, liveCs, liveHex, trace, nearest, thin } from './_src.js';
 import { flown, note } from './_hist.js';
 import { known as sky } from './live.js';
 import { typeName } from './_types.js';
 import { whereIs } from './_near.js';
-import { packWay } from '../way.js';
+import { packWay, unpackWay } from '../way.js';
 import { usual, dayAt, addDays, landsAt, MIN, HOUR, DAY } from '../when.js';
 import { leftOn, offMin } from '../tz.js';
 
@@ -52,6 +52,16 @@ export async function dayOf(hex, enough = () => false) {
   if (c && enough(c)) return c; const n = await spent(), age = c ? Date.now() - c.t : Infinity; if (n >= 470 || (c && (n >= 420 || age < (n < 150 ? 8 : n < 300 ? 20 : 45) * MIN))) return c;
   let p = GOING.get(hex); if (!p) GOING.set(hex, p = read(hex).finally(() => GOING.delete(hex))); return (await p.catch(() => null)) || c;
 }
+// Where a plane was heard since: [[lat, lon, ms], ...], a point a minute. Every look at a flight adds to it, so while somebody follows it its day does not
+// have to be read again, and the way still reaches to the plane
+const TAILS = new Map(), kTail = (hex) => 'g:tl:' + hex;
+async function tail(hex, at) {
+  let P = TAILS.get(hex) || []; if (kvOn()) { const [s] = await kv([['GET', kTail(hex)]]).catch(() => [null]), Q = String(s || '').split(';').map((x) => x.split(',').map(Number)).filter((x) => x.length === 3 && x.every(Number.isFinite)).map(([a, b, t]) => [a, b, t * 1000]); if (Q.length && (!P.length || Q[Q.length - 1][2] >= P[P.length - 1][2])) P = Q; }
+  const l = P[P.length - 1]; if (l && at.ts - l[2] < 50000) return P; P = [...P.filter((x) => at.ts - x[2] < 5 * HOUR), [+at.lat.toFixed(3), +at.lon.toFixed(3), Math.round(at.ts / 1000) * 1000]].slice(-300); if (TAILS.size > 300) TAILS.delete(TAILS.keys().next().value); TAILS.set(hex, P);
+  if (kvOn()) await kv([['SET', kTail(hex), P.map(([a, b, t]) => `${a},${b},${t / 1000}`).join(';'), 'EX', '21600']]).catch(() => {}); return P;
+}
+// from this moment to that one, was it heard every few minutes?
+const whole = (P, t, end) => { for (const p of P) { if (p[2] <= t) continue; if (p[2] >= end) break; if (p[2] - t > 8 * MIN) return false; t = p[2]; } return end - t < 8 * MIN; };
 // Receivers do not stand at every airport. An aircraft that was last heard near a place, and next heard leaving from it, landed there; one
 // first heard near the place it had landed at left from it.
 export function mend(legs) {
@@ -96,6 +106,13 @@ export async function known(list) {
 }
 
 // ---- one leg of the aircraft's day, as it is sent
+// the way as far as the plane has come: that of its day, then where it was heard since (P), then where it is. Between two of these it counts as heard, unless
+// more than twenty minutes lie between: { way, km (more than before) }
+const DEAF = (a, b) => b[2] - a[2] > 22 * MIN && kmBetween(a, b) > 100;
+function upTo(way, end, at, P = []) {
+  const W = unpackWay(way), q = W[W.length - 1]; if (!q || at.ts <= end) return { way, km: 0 }; const N = [[q[0], q[1], end], ...P.filter((p) => p[2] > end && p[2] < at.ts - 1000), [at.lat, at.lon, at.ts]]; let d = 0; for (let i = 1; i < N.length; i++) d += kmBetween(N[i - 1], N[i]); if (d < 2) return { way, km: 0 };
+  return { way: packWay([...W, ...thin(N, 70, DEAF).slice(1).map((i) => (DEAF(N[i - 1], N[i]) ? [N[i][0], N[i][1], 1] : [N[i][0], N[i][1]]))]), km: Math.round(d) };
+}
 const legOut = (l, way) => ({ cs: l.cs, code: codeOf(l.cs), from: place(l.from), to: place(l.to), t0: l.t0 * 1000, t1: l.t1 != null && !l.lost ? l.t1 * 1000 : null, way: way || '', ...(l.first ? { first: true } : {}), ...(l.lost ? { heard: { lat: l.toAt ? l.toAt[0] : null, lon: l.toAt ? l.toAt[1] : null, ts: l.t1 * 1000 } } : {}) });
 // where a flight that is on its way, or about to leave, is going: from the route list
 async function goesTo(cs, from) { const v = /^[A-Z]{3}\d/.test(cs || '') && from ? await vrsRoute(cs) : { ok: false }; if (!v.ok) return null; const i = v.stops.findIndex((s) => s.iata === from); return i >= 0 && v.stops[i + 1] ? v.stops[i + 1].ap : null; }
@@ -141,13 +158,13 @@ async function look({ code, date, r = '', alone = false }) { // alone: without a
   let live = null, src = null; if (!kept && now > from && now < till + 14 * HOUR) for (const cs of W.css) { const L = await liveCs(cs); src = L; if (L.a && num(L.a.lat) != null) { live = { ...L, cs }; break; } }
   if (src && !live) live = await onMap(W.css);
   const A = live && live.a, ground = !!A && (A.alt_baro === 'ground' || (num(A.gs) != null && A.gs < 40 && num(A.alt_baro) != null && A.alt_baro < 1500)), ts = A ? Math.round(live.now - (num(A.seen_pos) || 0) * 1000) : 0;
-  const at = A ? { lat: +A.lat.toFixed(4), lon: +A.lon.toFixed(4), alt: ground ? 0 : num(A.alt_baro) ?? num(A.alt_geom) ?? 0, gs: Math.round(num(A.gs) || 0), trk: num(A.track) ?? num(A.true_heading), ts, ground, ap: ground ? nearest(A.lat, A.lon, 8) : null } : null, hexA = A ? String(A.hex || '').toLowerCase() : ''; if (A) await seenAs(hexA, live.cs, now);
+  const at = A ? { lat: +A.lat.toFixed(4), lon: +A.lon.toFixed(4), alt: ground ? 0 : num(A.alt_baro) ?? num(A.alt_geom) ?? 0, gs: Math.round(num(A.gs) || 0), trk: num(A.track) ?? num(A.true_heading), ts, ground, ap: ground ? nearest(A.lat, A.lon, 8) : null } : null, hexA = A ? String(A.hex || '').toLowerCase() : ''; if (A) await seenAs(hexA, live.cs, now); const since = at && !ground && now - ts < 4 * MIN && /^[0-9a-f]{6}$/.test(hexA) ? await tail(hexA, at) : [];
   const seen = kept ? [{ hex: kept.hex }] : now > from ? [...(/^[0-9a-f]{6}$/.test(hexA) ? [{ hex: hexA }] : []), ...(await flown(W.css, from, Math.min(now, till + 2 * HOUR)).catch(() => ({ list: [] }))).list] : [], hexes = [...new Set(seen.map((x) => x.hex))].slice(0, 4);
 
   // 3. that aircraft's day: this flight in it, the one before and the one after
   let C = null, hex = '', i = -1; const find = async () => { for (const h of hexes) {
     const mine = (c) => { const all = c.legs.map((l, j) => [l, j]).filter(([l]) => (kept ? Math.abs(l.t0 - kept.off) < 1500 : W.css.includes(l.cs) && belongs(l) && fits(l))); if (!all.length) return -1; const up = all.find(([l]) => l.t1 == null), late = all.filter(([l]) => l.t1 != null && now - l.t1 * 1000 < 45 * MIN).pop(); return (up || late || (given || all.length < 2 ? all[0] : all[all.length - 1]))[1]; };
-    const c = await dayOf(h, (x) => { const j = mine(x), l = x.legs[j], age = now - x.t; if (j < 0) return ground && h === hexA ? age < 12 * MIN : false; if (l.t1 == null) return age < 10 * MIN && !ground; if (l.lost && !kept) return age < 12 * MIN; const n = x.legs[j + 1]; return n ? n.t1 != null || age < 30 * MIN : age < 25 * MIN; });
+    const c = await dayOf(h, (x) => { const j = mine(x), l = x.legs[j], age = now - x.t; if (j < 0) return ground && h === hexA ? age < 12 * MIN : false; if (l.t1 == null) return !ground && (age < 10 * MIN || (age < 3 * HOUR && h === hexA && !!since.length && !!x.now && whole(since, x.now.at * 1000, ts))); if (l.lost && !kept) return age < 12 * MIN; const n = x.legs[j + 1]; return n ? n.t1 != null || age < 30 * MIN : age < 25 * MIN; });
     const j = c ? mine(c) : -1; if (j >= 0) { C = c; hex = h; i = j; return true; } if (h === hexA && !C) { C = c; hex = h; } } return false; };
   if (!(await find()) && given && W.listed) { const was = [C, hex]; given = false; const l = (await find()) ? C.legs[i] : null; if (!l || !l.from || l.first || !elsewhere({ o: leg.o.code, d: leg.d.code }, { o: l.from, to: l.to }, W.legs)) { given = true; i = -1; [C, hex] = was; } }
   const L = C && i >= 0 ? C.legs[i] : null;
@@ -166,7 +183,8 @@ async function look({ code, date, r = '', alone = false }) { // alone: without a
       if (at && hexA === hex && ground) { T.st = 'down'; T.at = at; T.on = null; T.to = place(at.ap); if (now - ts < 4 * MIN) { T.on = ts; T.onAbout = true; } } // on the ground, and the day's record has not caught up yet
       else { T.at = heard; T.st = heard && now - heard.ts < 4 * MIN ? 'air' : 'quiet'; const by = near || (heard && heard.alt < 5000 && T.o && km(heard, T.o) > 80 ? place(nearest(heard.lat, heard.lon, 30)) : null); // (where it goes is not known: the airport it was last heard low beside)
         if (T.st === 'quiet' && heard && by && km(heard, by) < 90 && heard.alt < 14000) { T.st = 'down'; T.to = by; T.d ||= by; T.on = heard.ts + Math.round(km(heard, by) / 6.5 + 2) * MIN; T.onAbout = true; if (T.on > now) T.on = now; T.at = null; } // it went out of hearing on its way down, just before the runway
-        else if (T.st === 'quiet' && heard && near && now > landsAt({ ...heard, gs: Math.max(heard.gs, 400) }, near, heard.ts) + 2 * HOUR) T.st = 'lost'; } }
+        else if (T.st === 'quiet' && heard && near && now > landsAt({ ...heard, gs: Math.max(heard.gs, 400) }, near, heard.ts) + 2 * HOUR) T.st = 'lost';
+        if (T.at && now_ && !now_.ground && T.way) { const u = upTo(T.way, now_.at * 1000, T.at, since); T.way = u.way; T.km += u.km; } } }
   } else if (A) { // its number is being sent, and its day could not be read, or does not hold this flight yet
     T.plane = planeOf(hexA, A, C); T.cs = live.cs; T.at = at;
     if (ground) { const here = T.o && (at.ap === T.o.code || km(at, T.o) < 8), there = T.d && (at.ap === T.d.code || km(at, T.d) < 8);
@@ -222,4 +240,4 @@ export async function catchUp(most = 4, ask = trip) {
     if (!T || old || (T.st === 'down' && (T.on || now - (T.off || 0) > 20 * HOUR))) await kv([['ZREM', DUE, m]]); else { const wait = T.st === 'air' && T.eta ? Math.max(T.eta - now + 15 * MIN, 15 * MIN) : T.st === 'past' ? 6 * HOUR : HOUR; await kv([['ZADD', DUE, String(Math.round((now + wait) / 1000)), m]]); } }
   return n;
 }
-export const _forget = () => { DAYS.clear(); HOT.clear(); NOTED.clear(); TOLD.clear(); SKY = { t: 0, p: null }; SPENT = { k: '', n: 0, at: 0 }; };
+export const _forget = () => { DAYS.clear(); HOT.clear(); NOTED.clear(); TOLD.clear(); TAILS.clear(); SKY = { t: 0, p: null }; SPENT = { k: '', n: 0, at: 0 }; };
