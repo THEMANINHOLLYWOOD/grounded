@@ -10,13 +10,18 @@
 //   do=status&code=UA444&date=2026-12-20   the airline's own times for a flight (scheduled, revised and actual, gate, terminal, cancelled),
 //                          only when the site has a key for a flight-status feed (AERODATABOX_KEY, AeroDataBox through RapidAPI).
 //                          Without a key the answer is { on: false }: nothing is made up in its place.
+//   do=trip&code=UA1880&date=2026-12-25[&r=EWR-IAD]   what really happens with one flight on one day: its aircraft and where it is, when it took off and
+//                          landed, the way it flew, the flight before and the one after (_trip.js). No date: the one that counts now
+//   do=facts&q=DL401.2026-12-25.DFW-ATL,...   what is known of up to 80 flights: their usual times, and what they did when that was kept
 //   do=longest             the flights over the US that have probably been in the air longest (an estimate, said as one)
 // Never passed on: the registered owner (`ownOp`, `registered_owner`: often a bank trust, sometimes a private person), crew, passengers.
 import { parseCode, routes, airport, icaoOf, kmBetween } from './_flight.js';
-import { send } from './_kv.js';
+import { send, allow } from './_kv.js';
 import { liveCs, liveHex, adsbdb, photo, trace, faa, metars, holdFiWhile, nearest } from './_src.js';
 import { snapshot, walking } from './live.js';
-import { histOn, index as histIndex, snapshot as histSnap } from './_hist.js';
+import { histOn, index as histIndex, snapshot as histSnap, flown } from './_hist.js';
+import { trip, known, remember } from './_trip.js';
+import { places } from './_name.js';
 holdFiWhile(walking); // one request per second to adsb.fi from this instance: while it walks the sky for `longest`, lookups go to adsb.lol
 
 const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
@@ -61,12 +66,13 @@ async function day(q, res) {
 }
 
 // Which aircraft is flying this number today, and where is it? A parked plane sends nothing, so when the live feeds have no such
-// callsign the site's own snapshots of the sky are searched back (newest first, eight hours) for the last time it was seen flying.
+// callsign the site's notes say which aircraft last flew it (_hist.js), and before there were notes its snapshots of the sky, back eight hours.
 async function tail(q, res) {
   const given = String(q.get('cs') || '').toUpperCase().replace(/[ -]/g, ''), f = /^[A-Z]{3}\d[0-9A-Z]{0,4}$/.test(given) ? null : parseCode(given), cs = f && f.cs ? f.cs : given;
   if (!/^[A-Z0-9]{3,8}$/.test(cs)) return bad(res, 'not a callsign');
   const L = await liveCs(cs), a = L.a; let hex = a ? String(a.hex || '').toLowerCase() : '', seen = null;
-  if (!hex && histOn()) {
+  const N = !hex && histOn() ? await flown([cs], Date.now() - 30 * 3600000, Date.now()).catch(() => null) : null; if (N && N.list.length) hex = N.list[0].hex;
+  if (!hex && histOn() && !(N && N.since < Date.now() - 8 * 3600000)) {
     const ts = (await histIndex().catch(() => [])).map((x) => x[0]).sort((x, y) => y - x).slice(0, 96);
     for (let i = 0; i < ts.length && !hex; i += 8) { const part = await Promise.all(ts.slice(i, i + 8).map((t) => histSnap(t).catch(() => null)));
       for (const s of part) { const row = s && Array.isArray(s.ac) ? s.ac.find((r) => r[1] === cs) : null; if (row) { hex = String(row[0]).toLowerCase(); seen = { at: s.t, lat: row[2], lon: row[3], ft: row[4], kt: row[5], trk: row[6], type: row[7] || '' }; break; } } }
@@ -76,6 +82,22 @@ async function tail(q, res) {
   send(res, 200, { cs, found: true, hex, r: (a && a.r) || (T.s === 200 ? T.r : '') || '', t: (a && a.t) || (T.s === 200 ? T.t : '') || (seen ? seen.type : ''), desc: (a && a.desc) || (T.s === 200 ? T.desc : '') || '',
     live: a && num(a.lat) != null ? { ground, lat: num(a.lat), lon: num(a.lon), alt: ground ? 0 : num(a.alt_baro) ?? num(a.alt_geom), gs: num(a.gs), trk: num(a.track) ?? num(a.true_heading), ap: ground ? nearest(a.lat, a.lon, 6) : null } : null,
     seen, legs: T.s === 200 ? T.legs.slice(-5) : [], now: T.s === 200 ? T.now : null, src: T.s === 200 ? 'adsb.lol' : '' }, 'public, max-age=10, s-maxage=40, stale-while-revalidate=120');
+}
+
+// one flight on one day (_trip.js). Kept at the edge for as long as nothing much can change
+const KEPT = new Set(); // asked about here already
+async function one(q, res, req) {
+  const T = await trip({ code: q.get('code'), date: q.get('date'), r: q.get('r') || '' }); if (!T) return bad(res, 'a flight number, and the day it leaves: code=UA1880&date=2026-12-25');
+  // whoever asked will want to know what it did once it is over: it is looked at then, and kept
+  const id = `${T.code}|${T.date}`; if (T.o && T.d && T.st !== 'down' && T.st !== 'past' && T.st !== 'lost' && !KEPT.has(id)) { if (KEPT.size > 4000) KEPT.clear(); KEPT.add(id); if (await allow(req, 'keep', 80, 3600)) await remember([{ code: T.code, date: T.date, o: T.o.code, d: T.d.code }]).catch(() => 0); }
+  const near = T.usual ? Math.abs(T.t - T.usual.t0) < 5 * 3600000 : true, s = T.st === 'air' || T.st === 'inbound' ? 12 : T.st === 'gate' || T.st === 'quiet' ? 20 : T.st === 'down' ? (T.t - (T.on || T.off || 0) > 26 * 3600000 ? 86400 : 60) : T.st === 'past' ? 3600 : near ? 40 : 300;
+  send(res, 200, T, `public, max-age=${Math.min(20, s)}, s-maxage=${s}, stale-while-revalidate=${Math.min(600, s * 5)}`);
+}
+
+// several flights (known() in _trip.js), and the airports in them
+async function facts(q, res) {
+  const L = (q.get('q') || '').split(',').slice(0, 80).map((s) => /^([A-Za-z0-9]{3,8})?\.(\d{4}-\d\d(?:-\d\d)?)?(?:\.([A-Za-z]{3})-([A-Za-z]{3}))?$/.exec(s)); if (!L.length || L.some((m) => !m || !(m[1] || m[3]))) return bad(res, 'q, like q=DL401.2026-12-25.DFW-ATL');
+  const list = L.map((m) => ({ code: (m[1] && parseCode(m[1]) || { code: '' }).code, date: m[2] || '', o: (m[3] || '').toUpperCase(), d: (m[4] || '').toUpperCase() })), kn = await known(list); send(res, 200, { kn, ap: places(list.map((x, i) => ({ ...x, ...kn[i] }))) }, 'public, max-age=30, s-maxage=60, stale-while-revalidate=300');
 }
 
 // The airline's own picture of one flight number on one day: every leg it flies, with the times as scheduled, as revised, and as they
@@ -137,6 +159,8 @@ export default async function handler(req, res) {
     if (what === 'longest') return await longest(res);
     if (what === 'tail') return await tail(q, res);
     if (what === 'status') return await status(q, res);
-    return bad(res, 'do must be flight, plane, trace, tail, status, airports or longest');
+    if (what === 'trip') return await one(q, res, req);
+    if (what === 'facts') return await facts(q, res);
+    return bad(res, 'do must be flight, plane, trace, tail, trip, facts, status, airports or longest');
   } catch { return send(res, 502, { error: 'lookup failed' }); }
 }

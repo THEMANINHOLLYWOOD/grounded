@@ -9,11 +9,12 @@ import zlib from 'node:zlib';
 import { CELLS, OLD, lost, merge, row, urgent, share, km, america } from './_sky.js';
 import { pack, unpack } from '../packed.js';
 import { kv, kvOn } from './_kv.js';
-import { record } from './_hist.js';
+import { record, note } from './_hist.js';
 const UA = { 'user-agent': 'grounded-viewer (non-commercial)' }, sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let GAP = 1100, BACKOFF = 2500, GO = 36; // ms between requests, the pause after a 429, circles in one go (the tests change them through _tune)
 const S = { t: 0, by: new Map(), seen: new Float64Array(CELLS.length) }; // the sky as this instance knows it: when a circle was last added, the flights, when each circle was last asked
-let running = null, nextAt = 0, looked = 0, saved = 0;
+let running = null, nextAt = 0, looked = 0, saved = 0, told = new Set(); // told: the flights the shared sky holds, each of which has been noted (_hist.js)
+const tag = (r) => r[1] + r[0];
 const turn = async () => { const now = Date.now(), at = Math.max(now, nextAt); nextAt = at + GAP; if (at > now) await sleep(at - now); };
 async function circle(la, lo, line = Infinity) { // line: how long a question may wait for its turn, in ms
   if (nextAt - Date.now() > line) throw new Error('a long line'); await turn(); const r = await fetch(`https://opendata.adsb.fi/api/v3/lat/${la}/lon/${lo}/dist/250`, { headers: UA, signal: AbortSignal.timeout(8000) });
@@ -24,10 +25,11 @@ let loading = null; const load = () => loading || (loading = read().finally(() =
 async function read() {
   if (!kvOn() || Date.now() - looked < 4000) return; looked = Date.now(); const [t] = await kv([['GET', 'g:sky:t']]); if (!(+t > S.t + 3000)) return;
   const [b] = await kv([['GET', 'g:sky']]); if (!b) return; const d = JSON.parse(zlib.gunzipSync(Buffer.from(b, 'base64')).toString());
-  for (const r of unpack(d)) { const o = S.by.get(r[0]); if (!o || o[8] < r[8] - 1500) S.by.set(r[0], o ? [...r, ...o.slice(9)] : [...r, '', null, '', null, null, null, null, null, null]); }
+  const all = unpack(d); told = new Set(all.map(tag)); for (const r of all) { const o = S.by.get(r[0]); if (!o || o[8] < r[8] - 1500) S.by.set(r[0], o ? [...r, ...o.slice(9)] : [...r, '', null, '', null, null, null, null, null, null]); }
   d.seen.forEach((v, i) => { if (v * 1000 > S.seen[i]) S.seen[i] = v * 1000; }); S.t = Math.max(S.t, d.now);
 }
-async function save() { if (!kvOn()) return; saved = Date.now(); const now = S.t, b = zlib.gzipSync(JSON.stringify({ ...pack(rows(), now), seen: Array.from(S.seen, (v) => Math.round(v / 1000)) })).toString('base64'); await kv([['SET', 'g:sky', b, 'EX', '86400'], ['SET', 'g:sky:t', String(now), 'EX', '86400']]); }
+// (a flight nobody had heard before is noted first, with the aircraft that flies it: a flight page asks for it by its number after it has landed)
+async function save() { if (!kvOn()) return; saved = Date.now(); const L = rows(), was = told, fresh = L.filter((r) => !was.has(tag(r))); told = new Set(L.map(tag)); if (fresh.length) await note(fresh, saved).catch(() => { told = was; }); const now = S.t, b = zlib.gzipSync(JSON.stringify({ ...pack(L, now), seen: Array.from(S.seen, (v) => Math.round(v / 1000)) })).toString('base64'); await kv([['SET', 'g:sky', b, 'EX', '86400'], ['SET', 'g:sky:t', String(now), 'EX', '86400']]); }
 const rows = (sure) => { const now = Date.now(), L = []; for (const r of S.by.values()) if (sure ? now - r[8] < OLD : !lost(r, now)) L.push(r); return L; }; // sure: only those heard in the last 14 minutes
 async function walk(n) {
   const most = Math.round(n * GAP * 1.4 + 9000), end = Date.now() + most; if (kvOn()) { try { const [ok] = await kv([['SET', 'g:sky:lock', String(Date.now()), 'NX', 'PX', String(most)]]); if (ok !== 'OK') return; await load(); } catch { /* the store is away: walk anyway */ } }
@@ -42,15 +44,16 @@ const later = (p) => { try { const c = globalThis[Symbol.for('@vercel/request-co
 
 // the sky as it is known, for /api/info; walked first when there is none
 export async function snapshot() { await load().catch(() => {}); if (!S.by.size || Date.now() - S.t > 20 * 60000) await go(Math.min(20, GO)); const ac = rows(true); return { now: Date.now(), cells: ac.length ? S.seen.filter((t) => t > 0).length : 0, of: CELLS.length, source: 'adsb.fi', ac }; }
-// what is known without asking anybody, by callsign: for the alerts (_watch.js), when a flight cannot be asked for by name
-export async function known() { await load().catch(() => {}); return new Map(rows(true).map((r) => [r[1], r])); }
+// what is known without asking anybody, by callsign: for the alerts (_watch.js), when a flight cannot be asked for by name. Not sure: with the ones last
+// heard longer ago that the map still flies on, for a page that says when that was (_trip.js)
+export async function known(sure = true) { await load().catch(() => {}); return new Map(rows(sure).map((r) => [r[1], r])); }
 export const walking = () => !!running;
 // for the schedule (tick.js): when nobody has watched for a while, look around once, so that the last day has no holes and the next visitor finds a sky
 // (soon enough that no flight on its way up or down, kept 14 minutes, falls out in between: the clock strikes every three minutes, up to one late, and
 // a look takes about two, so 8.5 minutes after the last one makes it one every twelve)
 export const QUIET = 8.5 * 60000;
 export async function keepUp(ms = QUIET, n = 80) { if (!kvOn()) return false; await load(); if (Date.now() - S.t < ms) return false; await go(n); return true; }
-export const _tune = (o = {}) => { if (o.gap != null) GAP = o.gap; if (o.backoff != null) BACKOFF = o.backoff; if (o.go != null) GO = o.go; if (o.forget) { S.t = 0; S.by.clear(); S.seen.fill(0); looked = saved = nextAt = 0; AREA.clear(); lolAt = 0; } return { gap: GAP, backoff: BACKOFF, go: GO }; };
+export const _tune = (o = {}) => { if (o.gap != null) GAP = o.gap; if (o.backoff != null) BACKOFF = o.backoff; if (o.go != null) GO = o.go; if (o.forget) { S.t = 0; S.by.clear(); S.seen.fill(0); looked = saved = nextAt = 0; told = new Set(); AREA.clear(); lolAt = 0; } return { gap: GAP, backoff: BACKOFF, go: GO }; };
 
 // ---- one place
 const AREA = new Map(); let lolAt = 0; // "lat,lon" -> { t, p }: one question serves everyone looking there for five seconds

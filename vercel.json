@@ -60,17 +60,29 @@
     {
       "source": "/t/:token",
       "destination": "/api/plan?page=:token"
+    },
+    {
+      "source": "/og-world.jpg",
+      "destination": "/og-map.jpg"
+    },
+    {
+      "source": "/me",
+      "destination": "/link.html"
+    },
+    {
+      "source": "/:name([A-Za-z0-9][A-Za-z0-9_-]{2,29})",
+      "destination": "/api/name?page=:name"
     }
   ],
   "functions": {
     "api/flight.js": {
-      "includeFiles": "index.html"
+      "includeFiles": "link.html"
     },
     "api/og.js": {
       "maxDuration": 20
     },
     "api/plan.js": {
-      "includeFiles": "index.html"
+      "includeFiles": "{index,link}.html"
     },
     "api/year.js": {
       "includeFiles": "year.html",
@@ -99,6 +111,10 @@
     },
     "api/live.js": {
       "maxDuration": 90
+    },
+    "api/name.js": {
+      "includeFiles": "link.html",
+      "maxDuration": 30
     }
   },
   "schedules": {

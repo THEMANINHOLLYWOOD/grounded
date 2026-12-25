@@ -28,6 +28,12 @@ const CSS = `
 .shUrl { display: flex; align-items: center; gap: 5px; margin-top: 8px; padding: 5px 5px 5px 10px; border-radius: 11px; background: var(--faint); }
 .shUrl span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); font-size: 11px; user-select: all; -webkit-user-select: all; }
 .shUrl button { flex: none; padding: 4px 10px; border-radius: 10px; background: var(--ink); color: #fff; font-size: 11px; font-weight: 600; } .shUrl button.alt { background: none; color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
+.shName { display: flex; align-items: center; margin-top: 12px; padding: 0 12px; border-radius: 14px; background: var(--faint); font-size: 13.5px; } .shName label { flex: none; color: var(--muted); } @media (max-width: 350px) { .shName label { font-size: 12.5px; } } .shName input { flex: 1; min-width: 0; padding: 10px 0; border: 0; background: none; color: var(--ink); font: 600 13.5px/1.3 ui-sans-serif, system-ui, sans-serif; outline: none; } .shName input::placeholder { color: var(--muted); font-weight: 400; } .shName:focus-within { box-shadow: inset 0 0 0 1.5px var(--ink); }
+#shBox #shHint { margin: 7px 2px 0; min-height: 17px; } #shHint.no { color: var(--stop); } #shHint button { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line); } #shBox.busy .two { opacity: .5; pointer-events: none; }
+.shMore { list-style: none; margin: 10px 0 0; padding: 0; } .shMore li + li { border-top: 1px solid var(--faint); } .shMore button { display: block; width: 100%; padding: 8px 2px; text-align: left; } .shMore b { display: block; color: var(--ink); font-weight: 600; } .shMore small { font-size: 11.5px; color: var(--muted); }
+#flight.mk :is(#flOut, #flLog) { display: none; }
+body.fv #flight.sh.gt:not(.more) :is(.flHead, #flStatus) { display: none; }
+body.fv #flight.sh:not(.more) :is(#flLine, #flFacts, #flRide, #flDelay, #flAlert) { display: none; }
 .shRow { display: flex; align-items: flex-start; gap: 10px; margin-top: 11px; } .shRow > div { flex: 1; min-width: 0; } .shRow b { display: block; color: var(--ink); font-weight: 600; } .shRow small { display: block; font-size: 10.5px; color: var(--muted); }
 .shSw { flex: none; position: relative; width: 30px; height: 18px; margin-top: 1px; border-radius: 9px; background: var(--line); transition: background .15s ease; }
 .shSw::after { content: ''; position: absolute; left: 2px; top: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(20,24,30,.25); transition: transform .2s var(--ease); }
@@ -48,13 +54,13 @@ const CSS = `
 body.fv #flight:not(.adding):not(.more):not(.sh) #grpBox.done { display: none; } body.plv #flAdd, body.plv #flGroup, #flGroup[hidden] { display: none; } body.fv #flight.join { max-height: min(60dvh, 480px); } #grpBox + * { clear: both; } body.fv #grpBox { margin-bottom: 12px; }
 body.plv #flForm, body.plv .flUp, body.plv #flDays, body.plv #flLog .rm { display: none !important; } body.plv #flDay { pointer-events: none; } body.plv #flDay::after { display: none; } body.plv #flLog .dot { pointer-events: none; }
 @media (pointer: coarse) { #plTitle, #grpBox input, #flLog li.who input { font-size: 16px !important; } #grpBox .ink { padding: 9px 15px; border-radius: 18px; } #grpBox .lnk { padding: 7px 0; } #plFollow { padding: 10px 16px; border-radius: 18px; }
-  #shBox .seg { border-radius: 17px; } #shBox .seg button { padding: 8px 13px; border-radius: 15px; } .shUrl { border-radius: 17px; } .shUrl button { padding: 8px 13px; border-radius: 14px; } #shBox .ink { padding: 9px 16px; border-radius: 18px; }
+  .shName, .shName input { font-size: 16px; } .shName input { padding: 12px 0; } #shHint button { padding: 6px 4px; margin: -6px 0; } #shBox .seg { border-radius: 17px; } #shBox .seg button { padding: 8px 13px; border-radius: 15px; } .shUrl { border-radius: 17px; } .shUrl button { padding: 8px 13px; border-radius: 14px; } #shBox .ink { padding: 9px 16px; border-radius: 18px; }
   .shSw::before { content: ''; position: absolute; inset: -12px -8px; } .shFoot { gap: 4px 14px; } .shFoot button, #shBox .lnk { padding: 7px 0; } #plList .go { padding: 9px 6px; } #plList .rm { width: 32px; height: 32px; } #flLog li.who button { padding: 7px 0; } }
-@media (max-width: 640px) { body.fv #flight.sh { max-height: 30vh; max-height: 30dvh; } body.fv #plHead { margin-top: 0; margin-bottom: 8px; } }
+@media (max-width: 640px) { body.fv #flight.sh { max-height: 62vh; max-height: 62dvh; } body.fv #plHead { margin-top: 0; margin-bottom: 8px; } }
 `;
 
 export default function init(G) {
-  const { $, esc, store, LOG, JR, FV, SH, flOpen, flToggle, entryResolve, logLoad, logRender, spacedCode, fmtSpan, shareFlight, offMin } = G;
+  const { $, esc, store, LOG, JR, FV, SH, OWN, flOpen, flToggle, entryResolve, logLoad, logRender, spacedCode, fmtSpan, offMin } = G;
   const X = '<svg width="10" height="10" viewBox="0 0 10 10"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>';
   const jget = (k, d) => { try { const v = JSON.parse(store.get(k) || 'null'); return v && typeof v === 'object' ? v : d; } catch { return d; } };
   const TOKEN = /^[A-Za-z0-9_-]{16,40}$/;
@@ -114,12 +120,12 @@ export default function init(G) {
   // which flight to open first: one in the air, else the next to leave, else the last one
   function pick() { const now = Date.now(), L = LOG.list.filter((e) => e.plan).sort((a, b) => a.plan.t0 - b.plan.t0); return L.find((e) => now >= e.plan.t0 && now <= e.plan.t1) || L.find((e) => e.plan.t0 > now) || L[L.length - 1] || LOG.list[0] || null; }
   const openEntry = (e, fast) => { $('flCode').value = e.code; return flOpen(e.code, e.date, e.o ? { o: e.o, d: e.d, src: 'shared' } : null, { t: e.t, keep: false, fast }); };
-  function classes() { document.body.classList.toggle('pl', P.on); document.body.classList.toggle('plv', P.on && !canEdit()); panel.classList.toggle('sh', P.open); }
+  function classes() { document.body.classList.toggle('pl', P.on); document.body.classList.toggle('plv', P.on && !canEdit()); panel.classList.toggle('sh', P.open); panel.classList.toggle('gt', P.on && !!P.grp); }
   function drawHead() {
     head.hidden = !P.on; if (kEl) kEl.textContent = P.on ? (P.grp ? 'Group trip' : 'Shared plan') : K_TEXT; drawGroup(); if (!P.on) return;
     const t = $('plTitle'); if (document.activeElement !== t) t.value = P.title; t.readOnly = !canEdit(); t.placeholder = canEdit() ? 'Name this plan' : P.fl.length > 1 ? 'A shared trip' : 'A shared flight';
     const who = P.role === 'o' ? 'You own this' : P.role === 'e' ? 'You can edit' : 'View only', how = P.acc.pub ? 'public' : P.acc.view ? 'anyone with the link can view' : 'link switched off';
-    $('plRole').textContent = P.grp ? `${P.names.filter(Boolean).length || 'No'} ${P.names.filter(Boolean).length === 1 ? 'person' : 'people'} · ${P.fl.length} ${P.fl.length === 1 ? 'flight' : 'flights'} · ${how}` : `${who} · ${how}`; drawFollow();
+    $('plRole').textContent = P.grp ? `${P.names.filter(Boolean).length || 'No'} ${P.names.filter(Boolean).length === 1 ? 'person' : 'people'}, ${P.fl.length} ${P.fl.length === 1 ? 'flight' : 'flights'}, ${how}` : `${who}, ${how}`; drawFollow();
   }
   // someone following: one plain button for what they came for
   function drawFollow() { const b = $('plFollow'); if (!b) return; b.hidden = !(P.on && P.role === 'v' && LOG.list.some((e) => e.plan && e.plan.t1 > Date.now()) && !watching()); const t = P.fl.length > 1 ? 'Tell me when they take off and land' : 'Tell me when it takes off and lands'; if (b.textContent !== t) b.textContent = t; }
@@ -128,14 +134,13 @@ export default function init(G) {
   const DOT = ['#ff5530', '#2f80ed', '#17a673', '#8b5cf6', '#f2a20c', '#0ea5b7', '#d9488b', '#6b7280'];
   const G2 = { making: false, busy: false, msg: '' };
   function drawGroup() {
-    const show = G2.making && !P.on || P.on && P.grp; grp.hidden = !show; $('flGroup').hidden = P.on && P.grp; const act = document.activeElement; if (show && act && grp.contains(act) && act.tagName === 'INPUT') return; if (!show) { grp.innerHTML = ''; return; }
+    const show = G2.making && !P.on || P.on && P.grp; grp.hidden = !show; panel.classList.toggle('mk', G2.making && !P.on); $('flGroup').hidden = P.on && P.grp; const act = document.activeElement; if (show && act && grp.contains(act) && act.tagName === 'INPUT') return; if (!show) { grp.innerHTML = ''; return; }
     grp.classList.toggle('done', P.on && (P.me != null || !canEdit())); panel.classList.toggle('join', P.on && P.me == null && canEdit()); let h = '';
-    if (!P.on) h = `<b class="t">Start a group trip</b><p>One link for everyone. Each person adds their own flight, and you all see each other on one live map.</p><form data-f="make"><input name="title" maxlength="60" placeholder="Trip name, like Lisbon in May" aria-label="Trip name" autocomplete="off"></form><form data-f="make"><input name="who" maxlength="24" placeholder="Your name" aria-label="Your name" autocomplete="given-name"><button type="submit" class="ink">Create</button></form>`;
+    if (!P.on) h = `<b class="t">Start a group trip</b><p>One link for everyone. Each person adds their own flight, and you all see each other on one live map.${JR.on && JR.f && JR.e ? ` ${esc(spacedCode(JR.e.code))} goes on it first.` : ''}</p><form data-f="make"><input name="title" maxlength="60" placeholder="Trip name, like Lisbon in May" aria-label="Trip name" autocomplete="off"></form><form data-f="make"><input name="who" maxlength="24" placeholder="Your name" aria-label="Your name" autocomplete="given-name"><button type="submit" class="ink">Create</button></form>`;
     else {
       if (P.me == null && canEdit()) h += `<b class="t">Join ${esc(P.title || 'this trip')}</b><p>Add your name, then your flight.</p><form data-f="join"><input name="who" maxlength="24" placeholder="Your name" aria-label="Your name" autocomplete="given-name"><button type="submit" class="ink">Join</button></form>`;
       else if (canEdit() && !P.fl.some((q) => (q.t | 0) === P.me)) h += `<p><b style="color:var(--ink)">You are in, ${esc(P.names[P.me])}.</b> Now add your flight: the number, the two cities, or your boarding pass.</p>`;
       const n = P.me == null && P.role === 'e' ? [] : P.names.map((x, t) => [x, t, P.fl.filter((q) => (q.t | 0) === t)]).filter(([x, , f]) => x || f.length); if (n.length) h += `<ul>${n.map(([x, t, f]) => `<li style="--s:${G.threadColor ? G.threadColor(t) : DOT[t]}">${esc(x || 'Traveller ' + (t + 1))} <i>${f.length ? esc(f.slice(0, 2).map((q) => spacedCode(q.code)).join(', ')) + (f.length > 2 ? ` +${f.length - 2}` : '') : 'no flight yet'}</i></li>`).join('')}</ul>`;
-      if (canEdit() && P.me != null && P.links.edit && P.acc.edit) h += `<div class="row"><button type="button" class="ink" data-a="invite">Invite people</button><button type="button" class="lnk" data-a="invcopy">copy invite link</button></div>`;
     }
     h += `<p id="grpMsg" aria-live="polite">${esc(G2.msg)}</p>`; if (grp.dataset.h !== h || !grp.innerHTML) { grp.dataset.h = h; grp.innerHTML = h; }
   }
@@ -144,6 +149,7 @@ export default function init(G) {
   const joinAs = async (name) => { const r = await post([{ op: 'join', name }]); if (r.j.error === 'crowded') gsay('This trip already has eight people, which is the most it can hold.'); return r.s === 200 && r.j.plan; };
   SH.me = () => (P.on && P.me != null ? P.me : 0);
   SH.group = () => { G2.making = !G2.making; if (document.activeElement) document.activeElement.blur(); drawGroup(); if (G2.making) { const i = grp.querySelector('input'); if (i) i.focus(); } };
+  $('flightX').addEventListener('click', (e) => { if (G2.making && !P.on) { e.stopImmediatePropagation(); SH.group(); } }, true); // the cross leaves the form, not the flight under it
   $('flGroup').addEventListener('click', () => { if (P.on && P.grp) { P.open = false; drawSheet(); } else SH.group(); });
   grp.addEventListener('keydown', (e) => e.stopPropagation());
   grp.addEventListener('submit', async (e) => {
@@ -153,13 +159,13 @@ export default function init(G) {
       const seed = JR.on && JR.f && JR.e ? [JR.e] : [], fl = seed.map((x) => ({ code: x.code, date: x.date, o: x.o || '', d: x.d || '', t: 0 }));
       const r = await api('', { title, group: true, names: [who.trim().slice(0, 24)], fl });
       if (r.s !== 200 || !r.j.plan) gsay(r.s === 429 ? 'That is a lot of trips in one hour. Try again later.' : r.s === 503 ? 'Group trips are not switched on here yet.' : 'Could not start the trip just now. Try again in a moment.');
-      else { G2.making = false; ENT.clear(); for (const x of seed) { x.t = 0; ENT.set(fkey({ code: x.code, date: x.date, o: x.o, d: x.d, t: 0 }), x); } take({ ...r.j, me: 0 }, r.j.links.own); $('flCode').value = ''; await refill(); classes(); drawHead(); SH.url(); drawList(); drawBell(); gsay('Your trip is ready. Send the invite link to everyone going.'); }
+      else { G2.making = false; ENT.clear(); for (const x of seed) { x.t = 0; ENT.set(fkey({ code: x.code, date: x.date, o: x.o, d: x.d, t: 0 }), x); } take({ ...r.j, me: 0 }, r.j.links.own); $('flCode').value = ''; await refill(); classes(); drawHead(); SH.url(); drawList(); drawBell(); P.open = true; P.more = false; classes(); drawSheet(); say('Your trip is ready. Send everyone the link.', true); }
     } else if (await joinAs(who.trim())) { drawHead(); if (!P.fl.some((q) => (q.t | 0) === P.me)) { panel.classList.add('adding'); $('flCode').value = ''; try { $('flCode').focus(); } catch { /* not shown */ } } logRender(); }
     G2.busy = false;
   });
-  grp.addEventListener('click', async (e) => { const b = e.target.closest('button[data-a]'); if (!b) return; const u = inviteUrl();
-    if (b.dataset.a === 'invite' && navigator.share) { try { await navigator.share({ title: P.title || 'Our trip', text: `Add your flight to ${P.title || 'our trip'}, and see everyone on one live map`, url: u }); return; } catch (err) { if (err && err.name === 'AbortError') return; } }
-    gsay(await copy(u) ? 'Invite link copied. Anyone who has it can add and change flights on this trip.' : u); });
+  async function invite(send) { const u = inviteUrl();
+    if (send && navigator.share) { try { await navigator.share({ title: P.title || 'Our trip', text: `Add your flight to ${P.title || 'our trip'}, and see everyone on one live map`, url: u }); return; } catch (err) { if (err && err.name === 'AbortError') return; } }
+    say(await copy(u) ? 'Link copied.' : u, true); }
   $('plFollow').addEventListener('click', () => bell.click());
   function say(t, keep) { const el = $('shMsg'); if (!el) return; el.textContent = t || ''; clearTimeout(msgT); if (t && !keep) msgT = setTimeout(() => { if (el.textContent === t) el.textContent = ''; }, 7000); }
   const note = (t) => { $('flNote').textContent = t; };
@@ -202,9 +208,9 @@ export default function init(G) {
     if (r.s === 200 && r.j.plan && P.on) { const want = new Set(P.fl.map(key3)); if (LOG.list.length !== P.fl.length || LOG.list.some((e) => !want.has(key3(e)))) await refill(); alertSync(); drawSheet(); }
   }
   SH.save = () => { if (!P.on) return false; if (!applying) queueSync(); return true; };
-  SH.url = () => { if (!P.on || !P.links.view) return false; try { if (location.pathname !== '/t/' + P.links.view) history.replaceState(null, '', '/t/' + P.links.view); } catch { /* an odd address */ } return true; };
+  SH.url = () => { if (!P.on || !P.links.view) return false; try { const p = '/t/' + P.links.view; if (location.pathname !== p || location.search) history.replaceState(null, '', p); sessionStorage.setItem('grounded.app', JSON.stringify({ p, q: 'plan=' + P.links.view })); } catch { /* an odd address, or no storage */ } return true; }; // (that address is a page of its own; loaded again in this tab, it comes back here)
   SH.close = () => { if (teardown()) { try { history.replaceState(null, '', '/'); } catch { /* an odd address */ } setTimeout(() => { drawList(); drawBell(); }, 0); } };
-  SH.boot = () => { const m = location.pathname.match(/^\/t\/([A-Za-z0-9_-]{16,40})$/); return m ? openPlan(m[1]) : Promise.resolve(false); };
+  SH.boot = () => { const k = new URLSearchParams(location.search).get('plan'), m = (k ? '/t/' + k : location.pathname).match(/^\/t\/([A-Za-z0-9_-]{16,40})$/); return m ? openPlan(m[1]) : Promise.resolve(false); };
 
   // ---- the plan as others change it: looked at again every half minute while the page is in view
   async function poll(force) {
@@ -240,63 +246,78 @@ export default function init(G) {
   }
   const shortUrl = (u) => u.replace(/^https?:\/\//, '');
   const sw = (key, on, label) => `<button type="button" class="shSw" role="switch" data-a="acc" data-key="${key}" aria-checked="${on ? 'true' : 'false'}" aria-label="${label}"></button>`;
+  // One field holds the end of the link: the flight's own address (its number and day), or the name of their page. It works as it stands; typed over, the
+  // new name is taken with the tap that sends it. (me.js keeps the names and their keys, api/name.js says which are free)
+  const N = { key: '', was: '', v: '', say: '', no: false, busy: false, n: 0, t: 0 }, plain = (v) => v.trim().toLowerCase().replace(/\s+/g, '-'), row = (a, b, c, x = '') => `<li><button type="button" data-a="${a}" ${x}><b>${b}</b><small>${c}</small></button></li>`;
+  const rest = () => (P.which === 'me' ? (N.was ? 'It opens on the flight you are on. Anyone who knows it can look.' : 'One link to all your flights. It opens on the one you are on.') : G.flLink().name ? 'It ends a day after the flight. Your page keeps the flight.' : 'Type over it to call it anything you like.');
+  function hint(t, no = false, html = '') { N.say = t ? esc(t) + html : ''; N.no = no; const el = $('shHint'); if (el) { el.innerHTML = N.say || rest(); el.classList.toggle('no', no); } }
+  const tries = (r) => (r.try && r.try.length ? ` Free: ${r.try.map((n) => `<button type="button" data-a="try" data-n="${esc(n)}">${esc(n)}</button>`).join(' ')}` : '');
+  function typed(v) { N.v = v; const n = ++N.n, w = plain(v); clearTimeout(N.t); if (v.trim() === N.was || w === N.was || w.length < 3) { hint(''); return; } N.t = setTimeout(async () => { const M = await OWN.load(), r = M && await M.free(v).catch(() => null); if (n !== N.n || !r || r.free == null) return; hint(r.free ? `${location.host}/${r.n} is free.` : r.say || '', !r.free, r.free ? '' : tries(r)); }, 260); }
+  async function give(b) {
+    if (N.busy) return; const send = !!b.dataset.send, w = plain(N.v), one = P.which !== 'me', L = G.flLink(), q = L.q, fresh = N.v.trim() !== N.was && w !== N.was; if (!w) { hint(one ? 'The link needs a name.' : 'Type the name you want.', true); const i = $('shIn'); if (i) i.focus(); return; }
+    let ok, no; const text = new Promise((a, c) => { ok = a; no = c; }); text.catch(() => {}); const copying = send ? null : copySoon(text); let url = `${location.origin}/${N.was}`; N.busy = true; box.classList.add('busy'); clearTimeout(N.t); N.n++;
+    if (fresh) { const M = await OWN.load(); if (M && !one) M.gather(); const r = M ? await (one ? M.link(N.v, q) : M.name(N.v)).catch(() => ({ say: 'That did not reach the server. Try again.' })) : { say: 'That did not reach the server. Try again.' }; if (r.error || !r.n) { no(new Error('taken')); N.busy = false; box.classList.remove('busy'); hint(r.say || 'That did not work. Try again.', true, tries(r)); return; } url = `${location.origin}/${r.n}`; N.key = ''; if (one) G.flUrl(); }
+    N.busy = false; box.classList.remove('busy'); ok(url); if (fresh) drawSheet(); const title = one ? G.flTitle() : 'My flights';
+    if (send) { try { await navigator.share({ title, url }); return; } catch (e) { if (e && e.name === 'AbortError') return; if (fresh) { hint('It is yours. Tap Share to send it.'); return; } } } // (some phones let a page open the share sheet only right after the tap)
+    if ((await copying) || (await copy(url))) hint('Copied.'); else hint(url);
+  }
   function drawSheet() {
     box.hidden = !P.open; panel.classList.toggle('sh', P.open); if (!P.open) { box.innerHTML = ''; return; }
-    const keepMsg = $('shMsg') ? $('shMsg').textContent : ''; let h = '';
+    const keepMsg = $('shMsg') ? $('shMsg').textContent : '', typing = document.activeElement && document.activeElement.id === 'shIn'; let h = '';
     if (!P.on) {
-      const n = LOG.list.length;
-      h += '<div class="k">Share a live link</div>';
-      if (n > 1) h += `<div class="seg" role="group" aria-label="What to share"><button type="button" data-a="which" data-w="one" class="${P.which === 'one' ? 'on' : ''}">This flight</button><button type="button" data-a="which" data-w="all" class="${P.which === 'all' ? 'on' : ''}">All ${n} flights</button></div>`;
-      h += `<div class="two"><button type="button" class="ink" data-a="make" data-send="1">${navigator.share ? 'Send' : 'Copy live link'}</button>${navigator.share ? '<button type="button" class="ink alt" data-a="make">Copy link</button>' : ''}</div>`;
-      h += '<p class="quiet">Whoever opens it follows the flight live: where it is, and whether it is running late. Only people you send it to can open it, and you can switch it off.</p>';
-      h += '<p><button type="button" class="lnk" data-a="plain">plain link</button> &nbsp; <button type="button" class="lnk" data-a="group">start a group trip</button></p>';
+      const one = P.which !== 'me', M = OWN.M, was = one ? G.flLink().path.slice(1) : M ? M.read().n : '', key = P.which + '|' + was; if (N.key !== key) Object.assign(N, { key, was, v: was, say: '', no: false }); const both = G.coarse && !!navigator.share;
+      h += `<div class="seg" role="group" aria-label="What to share"><button type="button" data-a="which" data-w="one" class="${one ? 'on' : ''}" aria-pressed="${one}">This flight</button><button type="button" data-a="which" data-w="me" class="${one ? '' : 'on'}" aria-pressed="${!one}">My page</button></div>`;
+      h += `<form class="shName"><label for="shIn">${esc(location.host)}/</label><input id="shIn" value="${esc(N.v)}" placeholder="yourname" maxlength="60" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off" enterkeyhint="done"></form><p id="shHint" class="${N.no ? 'no' : ''}" role="status">${N.say || rest()}</p>`;
+      h += `<div class="two">${both ? '<button type="button" class="ink" data-a="give" data-send="1">Share</button><button type="button" class="ink alt" data-a="give">Copy link</button>' : '<button type="button" class="ink" data-a="give">Copy link</button>'}</div>`;
+      if (!one && was) h += `<p><a class="lnk" href="/${esc(was)}">Open my page</a></p>`;
+      if (one) h += P.more ? `<ul class="shMore">${LOG.list.length > 1 ? row('make', `All ${LOG.list.length} flights`, 'One link to the whole list.', 'data-w="all"') : ''}${row('group', 'A group trip', 'Everyone adds their own flight to one map.')}${row('make', 'A private link', 'Nobody can guess it, and you can switch it off.', 'data-w="one"')}</ul>` : '<p><button type="button" class="lnk" data-a="more">More ways to share</button></p>';
     } else {
-      const o = P.role === 'o', canSend = !!navigator.share;
-      h += `<div class="k">${o ? 'Share this plan' : 'Share'}</div>`;
-      if (P.acc.view || o) h += `<div class="shUrl"><span>${esc(shortUrl(viewUrl()))}</span><button type="button" data-a="copy" data-l="view">copy</button>${canSend ? '<button type="button" class="alt" data-a="send">send</button>' : ''}</div>`;
-      if (o) {
-        h += `<div class="shRow"><div><b>Anyone with the link can view</b><small>They follow the flights live. They cannot change anything.</small></div>${sw('view', P.acc.view, 'Anyone with the link can view')}</div>`;
-        h += `<div class="shRow"><div><b>Others can add flights</b><small>A second link, for people travelling or planning with you.</small>${P.acc.edit ? '<button type="button" class="lnk" data-a="copy" data-l="edit">copy the edit link</button>' : ''}</div>${sw('edit', P.acc.edit, 'Edit link')}</div>`;
+      const o = P.role === 'o', canSend = !!navigator.share, inv = P.grp && canEdit() && P.links.edit && P.acc.edit, lnk = (a, t, l = '') => `<button type="button" class="lnk" data-a="${a}"${l ? ` data-l="${l}"` : ''}>${t}</button>`;
+      if (inv) h += `<div class="two"><button type="button" class="ink" data-a="invite">${canSend ? 'Invite people' : 'Copy the invite link'}</button>${canSend ? '<button type="button" class="ink alt" data-a="invcopy">Copy link</button>' : ''}</div><p>Whoever has this link can add their own flight.</p>`;
+      else if (P.acc.view || o) h += `<div class="shUrl"><span>${esc(shortUrl(viewUrl()))}</span><button type="button" data-a="copy" data-l="view">Copy</button>${canSend ? '<button type="button" class="alt" data-a="send">Send</button>' : ''}</div>`;
+      if (o && P.more) {
+        h += `<div class="shRow"><div><b>Anyone with the link can view</b><small>They see the flights and cannot change them.</small></div>${sw('view', P.acc.view, 'Anyone with the link can view')}</div>`;
+        h += `<div class="shRow"><div><b>Others can add flights</b><small>With a second link, for the people travelling with you.</small>${P.acc.edit ? lnk('copy', 'Copy the edit link', 'edit') : ''}</div>${sw('edit', P.acc.edit, 'Edit link')}</div>`;
         h += `<div class="shRow"><div><b>Public</b><small>Search engines may list the view link.</small></div>${sw('pub', P.acc.pub, 'Public')}</div>`;
-        if (P.ask === 'reset') h += '<div class="shFoot"><span>Make new links? The old ones stop working.</span><button type="button" class="lnk" data-a="reset2">make new links</button><button type="button" class="lnk" data-a="cancel">cancel</button></div>';
-        else if (P.ask === 'delete') h += '<div class="shFoot"><span>Delete this plan for everyone?</span><button type="button" class="lnk" data-a="delete2">delete it</button><button type="button" class="lnk" data-a="cancel">cancel</button></div>';
-        else h += '<div class="shFoot"><button type="button" class="lnk" data-a="reset">reset links</button><button type="button" class="lnk" data-a="copy" data-l="own">copy owner link</button><button type="button" class="lnk" data-a="delete">delete plan</button></div>';
-        h += '<p class="quiet">You own this plan from this browser. The owner link opens it with full control on another device, so keep it to yourself.</p>';
-      } else if (P.role === 'e') {
-        h += '<div class="shRow"><div><b>You can edit</b><small>Add, change and remove flights here. The owner decides who can open the plan.</small><button type="button" class="lnk" data-a="copy" data-l="edit">copy the edit link</button></div></div>';
-      } else h += '<p class="quiet">View only. The owner decides who can open and change this plan.</p>';
+        if (P.ask === 'reset') h += `<div class="shFoot"><span>Make new links? The old ones stop working.</span>${lnk('reset2', 'Make new links')}${lnk('cancel', 'Cancel')}</div>`;
+        else if (P.ask === 'delete') h += `<div class="shFoot"><span>Delete this plan for everyone?</span>${lnk('delete2', 'Delete it')}${lnk('cancel', 'Cancel')}</div>`;
+        else h += `<div class="shFoot">${lnk('reset', 'Reset links')}${lnk('copy', 'Copy owner link', 'own')}${lnk('delete', 'Delete plan')}</div>`;
+        h += '<p class="quiet">The owner link opens this with full control on another device. Keep it to yourself.</p>';
+      } else if (canEdit()) h += `<div class="shFoot">${inv ? (P.acc.view ? lnk('copy', 'Copy a link that only shows it', 'view') : '') : o ? '' : lnk('copy', 'Copy the edit link', 'edit')}${o ? lnk('more', 'Settings') : ''}</div>`;
+      else h += '<p class="quiet">View only. Its owner decides who can open and change it.</p>';
     }
     h += '<div id="shMsg" aria-live="polite"></div>';
-    box.innerHTML = h; if (keepMsg) $('shMsg').textContent = keepMsg;
+    box.innerHTML = h; if (keepMsg) $('shMsg').textContent = keepMsg; if (typing && $('shIn')) $('shIn').focus();
   }
-  SH.sheet = () => { P.open = !P.open; P.ask = ''; if (P.open && !P.on) P.which = 'one'; drawSheet(); if (P.open) { say(''); try { box.scrollIntoView({ block: 'nearest' }); } catch { /* nothing to scroll */ } } };
+  SH.sheet = () => { P.open = !P.open; P.ask = ''; P.more = false; N.key = ''; if (P.open && !P.on) { P.which = 'one'; OWN.load().then((M) => { if (M && P.open && !P.on && !N.busy) { M.gather(); if (N.v === N.was) drawSheet(); } }); } drawSheet(); if (P.open) { say(''); try { box.scrollIntoView({ block: 'nearest' }); } catch { /* nothing to scroll */ } } };
   // the clipboard has to be asked for during the tap itself (Safari), before the link exists: it is handed a promise of the text
   function copySoon(p) { try { if (window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) return navigator.clipboard.write([new ClipboardItem({ 'text/plain': p.then((t) => new Blob([t], { type: 'text/plain' })) })]).then(() => true, () => false); } catch { /* an older browser */ } return Promise.resolve(false); }
   async function make(btn) {
-    if (!JR.on || !JR.f) return; const send = !!(btn && btn.dataset.send && navigator.share); for (const x of box.querySelectorAll('[data-a="make"]')) x.disabled = true; say('Making the link…', true);
+    if (!JR.on || !JR.f) return; const send = false; for (const x of box.querySelectorAll('[data-a="make"]')) x.disabled = true; say('Making the link…', true);
     let given, refuse; const text = new Promise((ok, no) => { given = ok; refuse = no; }); text.catch(() => {}); const copying = send ? null : copySoon(text);
     const one = { code: JR.f.code, date: JR.date, o: JR.route && JR.route.o ? JR.route.o.code : '', d: JR.route && JR.route.d ? JR.route.d.code : '', t: JR.t | 0 };
-    const all = LOG.list.map((e) => ({ code: e.code, date: e.date, o: e.o || '', d: e.d || '', t: e.t | 0 })), fl = P.which === 'all' && all.length > 1 ? all : [one];
-    const seed = P.which === 'all' && all.length > 1 ? LOG.list.slice() : JR.e ? [JR.e] : [];
+    const all = LOG.list.map((e) => ({ code: e.code, date: e.date, o: e.o || '', d: e.d || '', t: e.t | 0 })), many = btn && btn.dataset.w === 'all', fl = many && all.length > 1 ? all : [one];
+    const seed = many && all.length > 1 ? LOG.list.slice() : JR.e ? [JR.e] : [];
     const r = await api('', { title: '', fl });
     if (r.s !== 200 || !r.j.plan) { refuse(new Error('no link')); for (const x of box.querySelectorAll('[data-a="make"]')) x.disabled = false; say(r.s === 429 ? 'That is a lot of links in one hour. Try again later.' : r.s === 503 ? 'Live links are not switched on here yet.' : 'Could not make the link just now. Try again in a moment.'); return; }
     ENT.clear(); for (const e of seed) ENT.set(fkey({ code: e.code, date: e.date, o: e.o, d: e.d, t: e.t }), e);
     take(r.j, r.j.links.own); await refill(); classes(); drawHead(); SH.url(); drawList();
-    given(viewUrl()); drawSheet(); drawBell();
+    P.more = false; given(viewUrl()); drawSheet(); drawBell();
     if (send) { const how = await sendLink(); say(how === 'sent' ? 'Sent. You can change who sees it here any time.' : how === 'stopped' ? 'Your live link is ready. Tap send whenever you like.' : 'Your live link is ready. Tap send.', true); return; }
-    const ok = (await copying) || (await copy(viewUrl())); say(ok ? 'Live link copied. Send it to anyone who should follow along.' : 'Your live link is ready. Copy it above.', true);
+    const ok = (await copying) || (await copy(viewUrl())); say(ok ? 'Link copied.' : 'Your link is ready. Copy it above.', true);
   }
   async function sendLink() { const n = P.fl.length, f = P.fl[0], title = P.title || (n > 1 ? `${n} flights` : f ? spacedCode(f.code) : 'A flight'); try { await navigator.share({ title, text: `Follow ${title} live on Grounded`, url: viewUrl() }); return 'sent'; } catch (e) { return e && e.name === 'AbortError' ? 'stopped' : 'blocked'; } }
   box.addEventListener('click', async (ev) => {
     const b = ev.target.closest('button[data-a]'); if (!b) return; const a = b.dataset.a;
-    if (a === 'which') { P.which = b.dataset.w === 'all' ? 'all' : 'one'; drawSheet(); return; }
+    if (a === 'which') { P.which = b.dataset.w === 'me' ? 'me' : 'one'; drawSheet(); return; }
+    if (a === 'give') return give(b); if (a === 'more') { P.more = true; drawSheet(); try { box.scrollIntoView({ block: 'end', behavior: 'smooth' }); } catch { /* an old browser */ } return; }
+    if (a === 'try') { const i = $('shIn'); if (i) { i.value = b.dataset.n; typed(b.dataset.n); } return; }
     if (a === 'make') return make(b);
     if (a === 'group') { P.open = false; drawSheet(); G2.making = false; SH.group(); return; }
-    if (a === 'plain') { const how = await shareFlight(); if (how === 'copied') say('Link copied.'); return; }
     if (!P.on) return;
     if (a === 'copy') { const l = b.dataset.l, u = `${location.origin}/t/${P.links[l] || ''}`; if (!P.links[l]) return; const ok = await copy(u);
       say(ok ? (l === 'own' ? 'Owner link copied. Keep it to yourself.' : l === 'edit' ? 'Edit link copied. Whoever has it can change the plan.' : P.acc.view ? 'Link copied.' : 'Link copied. It will not open until you switch viewing on.') : u, !ok); return; }
-    if (a === 'send') { await sendLink(); return; }
+    if (a === 'send') { await sendLink(); return; } if (a === 'invite' || a === 'invcopy') return invite(a === 'invite');
     if (P.role !== 'o') return;
     if (a === 'acc') { const key = b.dataset.key, on = b.getAttribute('aria-checked') !== 'true'; b.setAttribute('aria-checked', on ? 'true' : 'false'); const r = await post([{ op: 'access', [key]: on }]);
       if (r.s === 200 && r.j.plan) say(key === 'pub' ? (on ? 'Public. Search engines may list the link.' : 'No longer public.') : key === 'edit' ? (on ? 'The edit link works now. Copy it for the people planning with you.' : 'The edit link is off.') : on ? 'Anyone with the link can view.' : 'The link is off. Only you can open this plan.'); return; }
@@ -305,6 +326,8 @@ export default function init(G) {
     if (a === 'reset2') { P.ask = ''; const r = await post([{ op: 'reset' }]); if (r.s === 200 && r.j.plan) { drawSheet(); say('New links made. The old ones no longer work.'); alertSync(); } return; }
     if (a === 'delete2') { P.ask = ''; await post([{ op: 'delete' }]); }
   });
+
+  box.addEventListener('input', (e) => { if (e.target.id === 'shIn') typed(e.target.value); }); box.addEventListener('keydown', (e) => e.stopPropagation()); box.addEventListener('submit', (e) => { e.preventDefault(); const b = box.querySelector('[data-a="give"]'); if (b) b.click(); });
 
   // ---- the plans this browser knows, listed when none is open
   function drawList() {

@@ -1,5 +1,5 @@
 // Grounded: the map of the year page. The flat paper world of the live map, with a year of flights laid over it: a small plane flies each
-// one from the first airport to the next and leaves a red line behind it, every airport is a candle, taller each visit, and its city's
+// one from the first airport to the next and leaves a red line behind it, every airport is a dot, a little larger each visit, and its city's
 // landmark (marks.js) stands up when the plane lands.
 // There are two layers. The land comes from the graphics chip (paperWorld, at the end; ground.js and render.js do the work). The flights,
 // the landmarks and the words are painted over it on a plain 2D canvas, so they stay sharp at any zoom, and one painter makes the screen,
@@ -19,7 +19,9 @@ export const pack = (fl) => fl.map((f) => f.o + f.d + (f.date ? (+f.date.slice(5
 export function unpack(t) { const s = String(t || '').slice(0, MAX * 9), o = []; for (const m of s.matchAll(/([A-Z]{3})([A-Z]{3})([0-9a-c])([A-Z0-9]{2}|--)/gy)) { const mo = parseInt(m[3], 36); if (m[1] !== m[2]) o.push({ o: m[1], d: m[2], date: mo ? `${YEAR}-${String(mo).padStart(2, '0')}` : '', al: m[4] === '--' ? '' : m[4] }); } return o; }
 
 // ---- flights -> what is drawn and counted. ap(code) gives [code, name, city, country, lat, lon]
-export const town = (a) => (a[2] || a[1]).replace(/\s*\(.*\)$/, ''); // "Sydney (Mascot)" is Sydney
+// what people call the place an airport serves. The list of airports has the town the runway lies in: "Sepang" for Kuala Lumpur, "Sydney (Mascot)", "Raleigh/Durham"
+const SAY = Object.fromEntries('IAD:Washington DFW:Dallas HNL:Honolulu LIH:Kauai OGG:Maui STL:St._Louis TTN:Trenton MBS:Saginaw GRK:Killeen VPS:Destin CMI:Champaign AVP:Scranton NRT:Tokyo NGO:Nagoya OKA:Okinawa KUL:Kuala_Lumpur TPE:Taipei DPS:Bali LOP:Lombok CXR:Nha_Trang SPN:Saipan JNH:Hangzhou PTY:Panama_City AUA:Aruba CUR:Curaçao SXM:St._Maarten ANU:Antigua BGI:Barbados GCM:Grand_Cayman MXP:Milan LIN:Milan BGY:Milan VCE:Venice NAP:Naples TRS:Trieste ATH:Athens CFU:Corfu JTR:Santorini BRU:Brussels KRK:Krakow OTP:Bucharest ZAG:Zagreb LJU:Ljubljana LUG:Lugano BHX:Birmingham LTN:London TIA:Tirana SKP:Skopje SAW:Istanbul FRA:Frankfurt CGN:Cologne BSL:Basel LYS:Lyon MRS:Marseille RNS:Rennes TLN:Toulon LPA:Gran_Canaria ACE:Lanzarote FNC:Madeira PMI:Palma OVD:Oviedo MLA:Malta EDI:Edinburgh IOM:Isle_of_Man ILY:Islay LSI:Shetland KOI:Orkney HUY:Humberside VST:Stockholm'.split(' ').map((x) => x.replace(/_/g, ' ').split(':')));
+export const town = (a) => SAY[a[0]] || String(a[2] || a[1]).replace(/\s*\(.*\)$/, '').split(/\s*[/,]\s*/)[0];
 const CAP = 45.9, GIVE = 6; export const bend = (y) => (Math.abs(y) > CAP ? Math.sign(y) * (CAP + GIVE * Math.tanh((Math.abs(y) - CAP) / GIVE)) : y); // beyond 78 degrees, where hardly any land is left, a line is pressed down a little: a flight over the pole stays on the map
 function great(A, B) { // the great circle between two airports, as points that lie the same way apart on the map
   const km = gcKm(A[4], A[5], B[4], B[5]), n = clamp(Math.round(km / 110), 20, 96), m = n * 4, d = arc(A[4], A[5], B[4], B[5], m + 1, new Float64Array(m * 2 + 2)), way = new Float64Array(m + 1), pts = new Float64Array(n * 2 + 2), hump = new Float64Array(n + 1);
@@ -111,11 +113,11 @@ export function drawLand(g, v, W, H, world, o = {}) {
 
 // ---- lines and planes
 const on = (l, t) => { const f = clamp(t) * l.n, i = Math.min(l.n - 1, Math.floor(f)), k = f - i, P = l.pts; return [mix(P[i * 2], P[i * 2 + 2], k), mix(P[i * 2 + 1], P[i * 2 + 3], k), mix(l.hump[i], l.hump[i + 1], k)]; };
-const turns = (L, l) => { const h = (L.cx + 50) / L.s, o = []; for (let k = Math.ceil((L.x - h - l.x1) / ROUND), e = Math.floor((L.x + h - l.x0) / ROUND); k <= e; k++) o.push(k * ROUND); return o; }; // the copies of a flight that can be on the screen
+export const turns = (L, l) => { const h = (L.cx + 50) / L.s, o = []; for (let k = Math.ceil((L.x - h - l.x1) / ROUND), e = Math.floor((L.x + h - l.x0) / ROUND); k <= e; k++) o.push(k * ROUND); return o; }; // the copies of a flight that can be on the screen
 const SHX = 0.43, SHY = -0.55; // where the shadow of something 1 above the land falls: the sun stands in the south-west
 // the way of a flight on the screen, dx along on the map: [x, y] of the line, and of its shadow on the land
 const spot = (L, l, t, dx, u) => { const p = on(l, t), r = p[2] * rise(l, L.s, u), e = p[2] * l.again * 4 * u, x = L.cx + (p[0] + dx - L.x) * L.s + l.nx * e, y = L.cy - (p[1] - L.y) * L.s * L.sn + l.ny * e; return [x, y - r, x + SHX * r, y + SHY * r, r]; };
-function run(g, L, l, a, b, dx, u, shade) { // the part from a to b (0..1), kept to what is on the screen, so that it holds at any zoom
+export function run(g, L, l, a, b, dx, u, shade) { // the part from a to b (0..1), kept to what is on the screen, so that it holds at any zoom
   const P = l.pts, n = l.n, R = rise(l, L.s, u), E = l.again * 4 * u, kx = l.nx * E + (shade ? SHX * R : 0), ky = l.ny * E + (shade ? SHY * R : -R), m = 60, X1 = L.W + m, Y1 = L.H + m; let px = 0, py = 0, pen = false, any = false;
   const to = (x, y, h) => { const qx = L.cx + (x + dx - L.x) * L.s + kx * h, qy = L.cy - (y - L.y) * L.s * L.sn + ky * h;
     if (any) { if ((px < -m && qx < -m) || (px > X1 && qx > X1) || (py < -m && qy < -m) || (py > Y1 && qy > Y1)) pen = false;
@@ -143,7 +145,7 @@ export function drawPlane(g, L, l, t, u = 1, size = 1, a = 1) {
 }
 export function spark(g, x, y, k, u = 1, r = 30, sn = 0.8) { if (k <= 0 || k >= 1) return; g.strokeStyle = CORAL; g.globalAlpha = (1 - k) ** 1.6 * 0.6; g.lineWidth = 1.3 * u; g.beginPath(); g.ellipse(x, y, (3 + r * out(k)) * u, (3 + r * out(k)) * u * sn, 0, 0, TAU); g.stroke(); g.globalAlpha = 1; } // a landing: one ring on the land
 
-// ---- what stands on the map: landmarks and candles, and the names beside them
+// ---- what stands on the map: landmarks and airports, and the names beside them
 const PATHS = new Map(), cut = (code) => { const M = mark(code); let A = PATHS.get(M.key); if (!A) { const all = new Path2D(); A = { all, art: M.art.map(([c, d]) => { const p = new Path2D(d); if (c !== 'l' && c !== 'k') all.addPath(p); return [c, p]; }) }; PATHS.set(M.key, A); } return A; };
 // a landmark standing on (x, y), h high, k from 0 to 1 (and a little past it) as it rises
 export function drawMark(g, code, x, y, h, k, lean = 0) {
@@ -153,18 +155,14 @@ export function drawMark(g, code, x, y, h, k, lean = 0) {
   for (const [c, d] of A.art) if (c === 'l' || c === 'k') { g.strokeStyle = c === 'k' ? HUES.c : HUES.i; g.lineWidth = 1.3; g.stroke(d); } else { g.fillStyle = HUES[c]; g.fill(d); g.strokeStyle = ink(0.28); g.lineWidth = 0.7; g.stroke(d); }
   g.restore(); g.globalAlpha = 1;
 }
-const tall = (n) => 5 + 4 * Math.sqrt(n);
-export function drawCandle(g, x, y, lit, n, t, u = 1, a = 1) {
-  const s = out(lit), h = tall(n) * s * u, w = 3.2 * u; if (s <= 0 || a <= 0.01) return; g.globalAlpha = a * clamp(lit * 3);
-  g.strokeStyle = ink(0.1); g.lineCap = 'round'; g.lineWidth = w; g.beginPath(); g.moveTo(x + 0.6 * u, y); g.lineTo(x + h * 0.4, y - h * 0.42); g.stroke(); g.fillStyle = ink(0.12); g.beginPath(); g.ellipse(x, y + 0.5 * u, 4 * u, 1.9 * u, 0, 0, TAU); g.fill();
-  g.fillStyle = '#fffaf0'; g.strokeStyle = ink(0.2); g.lineWidth = 0.7 * u; g.beginPath(); g.rect(x - w / 2, y - h, w, h); g.fill(); g.stroke();
-  const fl = 1 + 0.06 * Math.sin(t * 7 + x * 0.01 + n) + 0.04 * Math.sin(t * 12.7 + n * 3), fh = 8.2 * u * s * fl, fy = y - h - 0.6 * u, gl = g.createRadialGradient(x, fy - fh * 0.4, 0, x, fy - fh * 0.4, 12 * u * s + 0.01); gl.addColorStop(0, 'rgba(242,154,31,.32)'); gl.addColorStop(1, 'rgba(242,154,31,0)'); g.fillStyle = gl; g.beginPath(); g.arc(x, fy - fh * 0.4, 12 * u, 0, TAU); g.fill();
-  g.fillStyle = '#f29a1f'; g.beginPath(); g.moveTo(x, fy - fh); g.bezierCurveTo(x + 3.4 * u, fy - fh * 0.45, x + 2.5 * u, fy, x, fy); g.bezierCurveTo(x - 2.5 * u, fy, x - 3.4 * u, fy - fh * 0.45, x, fy - fh); g.fill();
-  g.fillStyle = '#fff3cf'; g.beginPath(); g.ellipse(x, fy - fh * 0.27, 1.1 * u, fh * 0.2, 0, 0, TAU); g.fill(); g.globalAlpha = 1;
+// an airport: a dot lying on the land, a little larger each visit
+const dotR = (n) => Math.min(5, 2.3 + 0.55 * Math.sqrt(n));
+export function drawStop(g, x, y, lit, n, u = 1, a = 1) {
+  const r = dotR(n) * out(lit) * u; if (r <= 0.05 || a <= 0.01) return; g.globalAlpha = a * clamp(lit * 3); g.beginPath(); g.arc(x, y, r, 0, TAU); g.lineWidth = 2.4 * u; g.strokeStyle = '#fff'; g.stroke(); g.fillStyle = INK; g.fill(); g.globalAlpha = 1;
 }
 const over = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
 // where the lines run in a picture that stands still, in small squares: how many of them lie under a name
-const net = (L, legs, u) => { const c = 5 * u, w = Math.ceil(L.W / c), h = Math.ceil(L.H / c), on = new Uint8Array(w * h);
+export const net = (L, legs, u) => { const c = 5 * u, w = Math.ceil(L.W / c), h = Math.ceil(L.H / c), on = new Uint8Array(w * h);
   for (const l of legs) for (const dx of turns(L, l)) { let a = spot(L, l, 0, dx, u); for (let i = 1; i <= l.n; i++) { const b = spot(L, l, i / l.n, dx, u), vx = b[0] - a[0], vy = b[1] - a[1], out = Math.max(a[0], b[0]) < 0 || Math.min(a[0], b[0]) > L.W || Math.max(a[1], b[1]) < 0 || Math.min(a[1], b[1]) > L.H, m = out ? 0 : Math.min(400, Math.ceil(Math.max(Math.abs(vx), Math.abs(vy)) / c)); for (let j = 0; j < m; j++) { const x = Math.floor((a[0] + vx * j / m) / c), y = Math.floor((a[1] + vy * j / m) / c); if (x >= 0 && x < w && y >= 0 && y < h) on[y * w + x] = 1; } a = b; } }
   return (r) => { let n = 0; for (let y = Math.max(0, Math.floor(r[1] / c)), y1 = Math.min(h - 1, Math.floor(r[3] / c)); y <= y1; y++) for (let x = Math.max(0, Math.floor(r[0] / c)), x1 = Math.min(w - 1, Math.floor(r[2] / c)); x <= x1; x++) n += on[y * w + x]; return n; }; };
 // airport codes: the most visited first, and only where there is room. Two names never touch: one that has found its side keeps it, one that
@@ -173,8 +171,8 @@ const net = (L, legs, u) => { const c = 5 * u, w = Math.ceil(L.W / c), h = Math.
 // q: { x, y, n, name, a (how visible), hot, h (its landmark's height, or 0), up (the height it is about to have), st: where what is remembered between frames is kept }
 export function drawNames(g, list, box, used, u, dt, still, busy) {
   g.font = `600 ${11 * u}px ${FONT}`; g.textBaseline = 'middle'; g.textAlign = 'left'; g.lineJoin = 'round'; const own = new Map(), old = [], rect = (q, x, y, w) => [q.x + x - 2 * u, q.y + y - 7 * u, q.x + x + w + 2 * u, q.y + y + 7 * u];
-  for (const q of list) { const h = Math.max(q.h, q.up || 0), r = h ? [q.x - h * 0.46, q.y - h, q.x + h * 0.46, q.y + 2 * u] : [q.x - 4 * u, q.y - (tall(q.n) + 9) * u, q.x + 4 * u, q.y + 3 * u], st = q.st; own.set(q, r); used.push(r); q.w = g.measureText(q.name).width; if (!still && st.show > 0.06 && st.slot != null) old.push([q, rect(q, st.nx, st.ny, q.w)]); }
-  for (const q of list.slice().sort((a, b) => !!b.h - !!a.h || b.hot - a.hot || b.n - a.n)) { const st = q.st, w = q.w, m = q.h * 0.46 + 5 * u, S = q.h ? [[-w / 2, 14 * u], [m, -5 * u], [-m - w, -5 * u]] : [[7 * u, -4 * u], [-7 * u - w, -4 * u], [-w / 2, 12 * u]], base = q.h ? 3 : 0;
+  for (const q of list) { const h = Math.max(q.h, q.up || 0), r = h ? [q.x - h * 0.46, q.y - h, q.x + h * 0.46, q.y + 2 * u] : [q.x - 5 * u, q.y - 5 * u, q.x + 5 * u, q.y + 5 * u], st = q.st; own.set(q, r); used.push(r); q.w = g.measureText(q.name).width; if (!still && st.show > 0.06 && st.slot != null) old.push([q, rect(q, st.nx, st.ny, q.w)]); }
+  for (const q of list.slice().sort((a, b) => !!b.h - !!a.h || b.hot - a.hot || b.n - a.n)) { const st = q.st, w = q.w, m = q.h * 0.46 + 5 * u, e = q.pad || 0, mid = Math.max(4 * u - w, Math.min(-4 * u, Math.max(box[0] - q.x + 2.1 * u, Math.min(-w / 2, box[2] - q.x - w - 2.1 * u)))) /* below it, and at the edge of the picture as far to the side as it takes to stay inside */, S = q.h ? [[mid, 14 * u], [m, -5 * u], [-m - w, -5 * u]] : [[8 * u + e, 0], [-8 * u - w - e, 0], [mid, 13 * u + e]], base = q.h ? 3 : 0;
     const free = (i) => { const r = rect(q, S[i][0], S[i][1], w); return r[0] >= box[0] && r[2] <= box[2] && r[1] >= box[1] && r[3] <= box[3] && !used.some((o) => o !== own.get(q) && over(r, o)); }, was = st.slot != null && st.slot >= base && st.slot < base + 3 ? st.slot - base : -1;
     let pick = -1, few = 1e9; for (const i of was < 0 ? [0, 1, 2] : [was, ...[0, 1, 2].filter((k) => k !== was)]) if (free(i)) { const c = busy ? busy(rect(q, S[i][0], S[i][1], w)) : 0; if (c < few) { few = c; pick = i; } if (!few) break; } const at = pick < 0 ? null : base + pick; if (pick >= 0) used.push(rect(q, S[pick][0], S[pick][1], w));
     if (still) { st.slot = at; st.show = at == null ? 0 : 1; } else { if (at !== st.slot && !(st.show > 0.06)) { st.slot = at; st.show = 0; } const wait = at != null && !(st.show > 0.06) && old.some(([o, r]) => o !== q && over(r, rect(q, S[pick][0], S[pick][1], w))); st.show = mix(st.show || 0, at != null && at === st.slot && !wait ? 1 : 0, 1 - Math.exp(-dt * (at === st.slot ? 9 : 24))); }
@@ -216,7 +214,7 @@ export function paint(g, W, H, Y, F, t, clock, view, o) {
   const big = (p) => (sel ? (p === sel ? 76 : 40) : playing ? 60 : 40), box = (q, h) => [q.x - h * 0.5 * u, q.y - h * u, q.x + h * 0.5 * u, q.y + 21 * u], up = []; for (const q of here.slice().sort((a, b) => (b.p === sel) - (a.p === sel) || (playing && !sel ? b.p.since - a.p.since : (b.p.want || 0) - (a.p.want || 0) || b.p.n - a.p.n))) { const p = q.p, r = box(q, big(p) + rush - (p.want ? 5 : 0)); let ok = sel ? p === sel || (sel.pts && near1.has(p)) : playing ? p.since >= 0 : done > 0.02; if (ok) ok = !keep.some((z) => over(z, r)) && !up.some((z) => over(z, r)); q.want = ok ? 1 : 0; if (ok) up.push(r); }
   for (const q of here) { const p = q.p; if (q.want && (p.k || 0) < 0.05 && !o.still && here.some((z) => z !== q && (z.p.k || 0) > 0.25 && over(box(z, (z.p.size || 60) - 5), box(q, big(p))))) q.want = 0; }
   for (const q of here) { const p = q.p, s = big(p); p.want = q.want; if (o.still) { p.k = q.want; p.kv = 0; p.size = s; } else { if ((p.k || 0) < 0.03) p.size = s; else p.size = mix(p.size || s, s, 1 - Math.exp(-dt * 7)); spring(p, q.want, dt); } q.h = p.k > 0.12 ? p.size * u * Math.min(1, p.k) : 0; }
-  here.sort((a, b) => a.y - b.y); const copies = W / L.s > ROUND * 0.9; for (const q of here) { const a = (q.dim ? 0.28 : 1) * (1 - clamp(q.p.k * 3)), n = Math.max(1, q.p.c); drawCandle(g, q.x, q.y, q.lit, n, clock, u, a); if (copies) for (const d of [-ROUND, ROUND]) { const x = q.x + d * L.s; if (x > -20 && x < W + 20) drawCandle(g, x, q.y, q.lit, n, clock, u, q.dim ? 0.28 : 1); } }
+  here.sort((a, b) => a.y - b.y); const copies = W / L.s > ROUND * 0.9; for (const q of here) { const a = (q.dim ? 0.28 : 1) * (1 - clamp(q.p.k * 3)), n = Math.max(1, q.p.c); drawStop(g, q.x, q.y, q.lit, n, u, a); if (copies) for (const d of [-ROUND, ROUND]) { const x = q.x + d * L.s; if (x > -20 && x < W + 20) drawStop(g, x, q.y, q.lit, n, u, q.dim ? 0.28 : 1); } }
   // when it is over the whole year flies at once, over and over
   if (!playing && F.n && !o.calm) { const list = (sel && sel.pts ? [sel] : Y.legs).filter((l) => mine(l) && l.len * L.s > 44 * u), step = Math.max(1, Math.ceil(list.length / 36)), size = 0.58 * clamp(0.5 + L.s / 17 / u, 0.74, 1); for (let i = 0; i < list.length; i += step) { const l = list[i], T2 = 4.4 + l.km / 1300, k = ((clock + i * 1.37) % T2) / T2; drawPlane(g, L, l, k, u, sel === l ? 1 : size, soft(0, 0.1, k) * (1 - soft(0.9, 1, k)) * clamp((t - F.end) / 1.6)); } }
   for (let i = Math.max(0, cur - 3); i <= cur && i < F.n; i++) { const b = Y.legs[i].b; if (b.at) spark(g, b.at[0], b.at[1], (t - F.at(i) - F.dur(i) * 0.93) / 1.1, u, 30, L.sn); }
@@ -245,7 +243,7 @@ export function paintTap(g, W, H, view, s, clock, o) {
   const u = o.u, L = lens(view, W, H), T = o.top, keep = [[0, 0, W, T + 66 * u], [(W - 440) / 2, H - o.card, (W + 440) / 2, H]], own = [], tags = [], fly = s.fresh ? ease(s.age / 1.6) : 1; s.hits = []; drawLegs(g, L, s.legs.filter((l) => l !== s.fresh).map((l) => [l, 1]), 0, u, 0.8); if (s.fresh) drawLegs(g, L, [[s.fresh, fly]], 1, u);
   s.dots.forEach((d, i) => { const n = s.lit.get(d.code) || 0, me = n || d.code === s.at, r = d.room * L.s * (i < 60 ? 1.45 : i < 320 ? 1 : 0.5), a = me ? 1 : soft(12 * u, 18 * u, r); if (a < 0.05) return; const q = L.to(near(d.x, L.x), d.y); if (q[0] < -9 || q[0] > W + 9 || q[1] < -9 || q[1] > H + 70 * u) return; if (a > 0.35) s.hits.push([q[0], q[1], d.code, i]);
     if (me) own.push({ x: q[0], y: q[1], n: Math.max(1, n), name: d.code, a: 1, hot: d.code === s.at ? 9 : 2, h: 0, st: (d.st ||= {}), d }); else { g.globalAlpha = a * 0.46; g.fillStyle = INK; g.beginPath(); g.arc(q[0], q[1], (i < 60 ? 2.7 : i < 320 ? 2.2 : 1.8) * u, 0, TAU); g.fill(); const b = soft(42 * u, 56 * u, r); if (b > 0.02 || d.tag > 0.02) tags.push([q[0], q[1], d, b * 0.68]); } });
-  g.globalAlpha = 1; own.sort((a, b) => a.y - b.y); const at = own.find((q) => q.name === s.at), land = !s.fresh || s.age > 1.5; if (at) { spring(at.st, land ? 1 : 0, o.dt ?? 0.016); at.h = at.st.k > 0.12 ? 60 * u * Math.min(1, at.st.k) : 0; at.up = land ? 60 * u : 0; } for (const q of own) { if (q !== at) q.st.k = q.st.kv = 0; drawCandle(g, q.x, q.y, 1, q.n, clock, u, q === at ? 1 - clamp(q.st.k * 3) : 1); }
+  g.globalAlpha = 1; own.sort((a, b) => a.y - b.y); const at = own.find((q) => q.name === s.at), land = !s.fresh || s.age > 1.5; if (at) { spring(at.st, land ? 1 : 0, o.dt ?? 0.016); at.h = at.st.k > 0.12 ? 60 * u * Math.min(1, at.st.k) : 0; at.up = land ? 60 * u : 0; } for (const q of own) { if (q !== at) q.st.k = q.st.kv = 0; drawStop(g, q.x, q.y, 1, q.n, u, q === at ? 1 - clamp(q.st.k * 3) : 1); }
   if (at && land) spark(g, at.x, at.y, (clock % 2.4) / 2.4, u, 26, L.sn); if (at) drawMark(g, s.at, at.x, at.y, 60 * u, at.st.k);
   const used = keep.slice(); drawNames(g, own, [4 * u, 4 * u, W - 4 * u, H - 4 * u], used, u, o.dt ?? 0.016, false); g.textAlign = 'left'; g.textBaseline = 'middle'; g.font = `600 ${10.5 * u}px ${FONT}`; const e = 1 - Math.exp(-(o.dt ?? 0.016) * 11); for (const [x, y, d, a] of tags) { const r = [x + 4 * u, y - 7 * u, x + 33 * u, y + 7 * u], ok = a > 0.02 && !used.some((z) => over(z, r)); if (ok) used.push(r); d.tag = mix(d.tag || 0, ok ? a : 0, e); if (d.tag < 0.03) continue; g.globalAlpha = d.tag; g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 3 * u; g.strokeText(d.code, x + 6 * u, y); g.fillStyle = INK; g.fillText(d.code, x + 6 * u, y); } g.globalAlpha = 1;
   if (s.fresh) drawPlane(g, L, s.fresh, fly, u, 1.05, 1 - soft(1.6, 1.9, s.age));

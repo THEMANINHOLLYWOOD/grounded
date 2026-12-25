@@ -48,7 +48,9 @@ export function ride(pts, T, nowMs, timed = true) {
 export function rideText(r, where = () => '', timed = true) {
   if (!r) return null; if (r.when === 'over') return null;
   if (r.when === 'early') return { lv: -1, head: 'The ride', text: 'The turbulence forecast opens 12 hours before departure.' };
-  const now = timed ? '' : ' right now', worst = r.seg.slice().sort((a, b) => b.lv - a.lv || (b.t1 - b.t0) - (a.t1 - a.t0))[0], m = Math.max(5, Math.round(r.min / 5) * 5), over = worst ? where((worst.a.lat + worst.b.lat) / 2, (worst.a.lon + worst.b.lon) / 2) : '', w = over ? `, mostly over ${over}` : '';
+  const now = timed ? '' : ' right now', worst = r.seg.slice().sort((a, b) => b.lv - a.lv || (b.t1 - b.t0) - (a.t1 - a.t0))[0], m = Math.max(5, Math.round(r.min / 5) * 5);
+  // where: the roughest stretch, from where to where. When it is only a part of those minutes, that is said
+  const A = worst ? where(worst.a.lat, worst.a.lon) : '', Z = worst ? where(worst.b.lat, worst.b.lon) : '', C = worst ? where((worst.a.lat + worst.b.lat) / 2, (worst.a.lon + worst.b.lon) / 2) : '', over = A && Z && A !== Z ? `between ${A} and ${Z}` : C || A || Z ? `over ${C || A || Z}` : '', w = over ? `, ${r.level > 1 && (worst.t1 - worst.t0) / 60000 < r.min * 0.7 ? 'the worst of it ' : ''}${over}` : '';
   const rep = r.reports ? ` ${r.reports} pilot${r.reports === 1 ? '' : 's'} near the route reported bumps in the last hours.` : r.smooth ? ` ${r.smooth} pilot${r.smooth === 1 ? '' : 's'} near the route reported smooth air.` : '';
   const st = r.storm > 2 ? ' Thunderstorms are near the route; pilots go around them, which can add time.' : '', part = r.cover < 0.5 ? ' Outside the US only severe warnings are included.' : '';
   if (r.level >= 3) return { lv: 3, head: 'Rough air likely', text: `A severe turbulence warning touches this route${now}, about ${m} min${w}.${rep}${st}${part}` };

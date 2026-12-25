@@ -16,7 +16,7 @@ const MIN = 60000, HOUR = 3600000, sleep = (ms) => new Promise((r) => setTimeout
 export async function get(url, ms, as = 'json') {
   try {
     const r = await fetch(url, { headers: { 'user-agent': UA, accept: as === 'json' ? 'application/json' : as === 'xml' ? 'application/xml' : '*/*' }, signal: AbortSignal.timeout(ms) });
-    if (!r.ok) return { s: r.status, body: null };
+    if (!r.ok) return { s: r.status, body: null, ...(r.status === 429 ? { wait: +r.headers.get('retry-after') || 0 } : {}) }; // wait: how many seconds it says
     const t = await r.text(); if (as !== 'json') return { s: r.status, body: t };
     try { return { s: r.status, body: t.trim() ? JSON.parse(t) : null }; } catch { return { s: 0, body: null }; }
   } catch { return { s: 0, body: null }; }
@@ -86,9 +86,9 @@ async function fi(path) {
   fiNext = at + FI_GAP; if (at > now) await sleep(at - now);
   const r = await get('https://opendata.adsb.fi/api' + path, 4000); if (r.s === 429) fiOff = Date.now() + 30000; return r;
 }
-async function lol(path, ms = 4000) { // 500 a day without a key: after a 429, leave it alone for ten minutes
+async function lol(path, ms = 4000) { // 500 a day without a key, and not too many at once: after a 429, leave it alone for as long as it says, else for ten minutes
   if (Date.now() < lolOff) return { s: 429, body: null };
-  const r = await get('https://api.adsb.lol' + path, ms); if (r.s === 429) lolOff = Date.now() + 10 * MIN; return r;
+  const r = await get('https://api.adsb.lol' + path, ms); if (r.s === 429) lolOff = Date.now() + (r.wait > 0 ? Math.min(3600, Math.max(20, r.wait)) * 1000 : 10 * MIN); return r;
 }
 const ms = (now) => (typeof now === 'number' && now > 0 ? (now < 1e11 ? now * 1000 : now) : Date.now()); // "now" comes in ms; seconds are read too
 // ---------- the aircraft on and around one airport: asked only while someone is looking at it ----------
@@ -157,18 +157,34 @@ export function nearest(lat, lon, maxKm) {
   for (let i = la - 1; i <= la + 1; i++) for (let j = lo - 1; j <= lo + 1; j++) for (const A of GRID.get(cell(i, j)) || []) { const d = kmBetween([lat, lon], [A[4], A[5]]); if (d <= bd) { bd = d; best = A; } }
   return best ? best[0] : null;
 }
+// A way thinned to its shape: the point furthest off the line so far is put back, again and again, until `most` points stand or none is more
+// than about 150 metres off (measured on the map it is drawn on). Where nobody heard the plane for ten minutes and 100 km, both ends stay.
+const mercY = (lat) => Math.asinh(Math.tan(Math.max(-85, Math.min(85, lat)) * Math.PI / 180)) * 180 / Math.PI;
+export function thin(P, most, unheard = () => false, off = 0.0014) {
+  if (P.length < 3) return P.map((_, i) => i); const X = [], Y = P.map((p) => mercY(p[0])); let px = P[0][1]; for (const p of P) X.push(px = px + ((((p[1] - px + 540) % 360) + 360) % 360) - 180);
+  const far = (a, b) => { const dx = X[b] - X[a], dy = Y[b] - Y[a], l = dx * dx + dy * dy || 1e-12; let m = 0, at = -1; for (let i = a + 1; i < b; i++) { const t = Math.max(0, Math.min(1, ((X[i] - X[a]) * dx + (Y[i] - Y[a]) * dy) / l)), d = (X[i] - X[a] - dx * t) ** 2 + (Y[i] - Y[a] - dy * t) ** 2; if (d > m) { m = d; at = i; } } return [m, at, a, b]; };
+  const ends = [0]; for (let i = 1; i < P.length; i++) if (unheard(P[i - 1], P[i])) ends.push(i - 1, i); ends.push(P.length - 1); const K = new Set(ends), E = [...K], S = []; for (let i = 1; i < E.length; i++) S.push(far(E[i - 1], E[i]));
+  while (K.size < most) { let w = 0; for (let i = 1; i < S.length; i++) if (S[i][0] > S[w][0]) w = i; const [m, at, a, b] = S[w]; if (at < 0 || m < off * off) break; K.add(at); S[w] = far(a, at); S.push(far(at, b)); }
+  return [...K].sort((a, b) => a - b);
+}
+function wayOf(W, most) {
+  const P = W.map((q) => [q.lat, q.lon, q.ground ? 0 : q.alt, q.t]), gap = (a, b) => b[3] - a[3] > 600 && kmBetween(a, b) > 100, t0 = P[0][3];
+  return thin(P, most, gap).map((i) => [+P[i][0].toFixed(3), +P[i][1].toFixed(3), P[i][2] == null ? 0 : Math.round(P[i][2]), Math.round(P[i][3] - t0), ...(i && gap(P[i - 1], P[i]) ? [1] : [])]);
+}
 // The trace, cut into flights. A point is [seconds after `timestamp`, lat, lon, feet or "ground", knots, track, flags, climb rate,
 // aircraft object or null (it carries the callsign as `flight`), ...]. On the ground: altitude "ground", or slower than 40 kt and
 // no more than 500 ft above the lowest altitude of that stay (field elevation is not in the trace). A flight also ends where readsb
 // marks a new leg (flag bit 2) after more than 15 minutes of silence. One pass; airports are only looked up at the ends.
-export function traceLegs(tr) {
-  const base = +tr.timestamp || 0, P = Array.isArray(tr.trace) ? tr.trace : [], legs = [], pos = (p) => [+p.lat.toFixed(4), +p.lon.toFixed(4)], low = (p) => p.ground || (typeof p.alt === 'number' && p.alt < 6000);
+// path: how many points of each flight's way are kept as well (`ways`, one beside each flight): [lat, lon, feet, seconds after it left], and a 1
+// at the end where nobody heard the plane on the stretch before that point.
+export function traceLegs(tr, { path = 0 } = {}) {
+  const base = +tr.timestamp || 0, P = Array.isArray(tr.trace) ? tr.trace : [], legs = [], ways = [], pos = (p) => [+p.lat.toFixed(4), +p.lon.toFixed(4)], low = (p) => p.ground || (typeof p.alt === 'number' && p.alt < 6000);
   let leg = null, cs = '', floor = null, prev = null, first = null;
   const close = (q, landed) => {
     if (landed) leg.km += kmBetween([leg.last.lat, leg.last.lon], [q.lat, q.lon]);
     const to = landed || low(q) ? nearest(q.lat, q.lon, 12) : null, L = { cs: leg.cs, from: leg.from, to, t0: Math.round(leg.t0), t1: Math.round(q.t), km: Math.round(leg.km), maxAlt: leg.maxAlt };
     if (!leg.from) L.fromAt = leg.fromAt; if (!to) L.toAt = pos(q); if (!landed) L.lost = true; // lost: the receivers stopped hearing it in the air; t1 is when
-    if (!(landed && L.t1 - L.t0 < 120 && L.km < 10)) legs.push(L); // (a hop of a few seconds is noise, not a flight)
+    if (!(landed && L.t1 - L.t0 < 120 && L.km < 10)) { legs.push(L); if (path) { if (landed) leg.way.push(q); ways.push(wayOf(leg.way, path)); } } // (a hop of a few seconds is noise, not a flight)
     leg = null;
   };
   for (const p of P) {
@@ -182,21 +198,21 @@ export function traceLegs(tr) {
     else {
       if (f) cs = f;
       if (!leg) { const g = prev && prev.ground && kmBetween([prev.lat, prev.lon], [q.lat, q.lon]) < 60 ? prev : null, at = g || q, from = g || low(q) ? nearest(at.lat, at.lon, 12) : null; // left from where it last stood, when that is where it still was
-        leg = { cs, from, fromAt: pos(at), t0: q.t, km: g ? kmBetween([g.lat, g.lon], [q.lat, q.lon]) : 0, maxAlt: 0, last: q }; }
-      else { leg.km += kmBetween([leg.last.lat, leg.last.lon], [q.lat, q.lon]); leg.last = q; if (f) leg.cs = f; }
+        leg = { cs, from, fromAt: pos(at), t0: q.t, km: g ? kmBetween([g.lat, g.lon], [q.lat, q.lon]) : 0, maxAlt: 0, last: q, way: g ? [g, q] : [q] }; }
+      else { leg.km += kmBetween([leg.last.lat, leg.last.lon], [q.lat, q.lon]); leg.last = q; if (path) leg.way.push(q); if (f) leg.cs = f; }
       if (q.alt != null && q.alt > leg.maxAlt) leg.maxAlt = q.alt; floor = null;
     }
     prev = q;
   }
-  if (leg) { const L = { cs: leg.cs, from: leg.from, to: null, t0: Math.round(leg.t0), t1: null, km: Math.round(leg.km), maxAlt: leg.maxAlt }; if (!leg.from) L.fromAt = leg.fromAt; legs.push(L); } // still flying
-  return { legs, now: prev ? { ground: prev.ground, lat: +prev.lat.toFixed(4), lon: +prev.lon.toFixed(4), alt: prev.ground ? 0 : prev.alt, at: Math.round(prev.t), ap: prev.ground ? nearest(prev.lat, prev.lon, 5) : null } : null, from: first ? Math.round(first.t) : null };
+  if (leg) { const L = { cs: leg.cs, from: leg.from, to: null, t0: Math.round(leg.t0), t1: null, km: Math.round(leg.km), maxAlt: leg.maxAlt }; if (!leg.from) L.fromAt = leg.fromAt; legs.push(L); if (path) ways.push(wayOf(leg.way, path)); } // still flying
+  return { ...(path ? { ways } : {}), legs, now: prev ? { ground: prev.ground, lat: +prev.lat.toFixed(4), lon: +prev.lon.toFixed(4), alt: prev.ground ? 0 : prev.alt, at: Math.round(prev.t), ap: prev.ground ? nearest(prev.lat, prev.lon, 5) : null } : null, from: first ? Math.round(first.t) : null };
 }
 const TRACE = cache(200);
 // { s: 200 with the flights, 404 when adsb.lol has no trace, 429 when it says slow down, 0 when it could not be read }
 export const trace = (hex) => TRACE.keep(hex, async () => {
   const r = await lol('/1/trace/full/' + hex, 6000); if (r.s !== 200) return { s: r.s === 404 ? 404 : r.s === 429 ? 429 : 0 };
   const b = r.body; if (!b || !Array.isArray(b.trace) || !b.trace.length) return { s: 404 };
-  return { s: 200, r: String(b.r || ''), t: String(b.t || ''), desc: String(b.desc || ''), year: +b.year || null, ...traceLegs(b) }; // (ownOp, the registered owner, is not passed on)
+  return { s: 200, r: String(b.r || ''), t: String(b.t || ''), desc: String(b.desc || ''), year: +b.year || null, ...traceLegs(b, { path: 140 }) }; // (ownOp, the registered owner, is not passed on)
 }, (v) => (v.s === 200 ? 2 * MIN : v.s === 404 ? MIN : 5000));
 
 // ---------- airports: what the FAA says is slowing them, and the weather ----------

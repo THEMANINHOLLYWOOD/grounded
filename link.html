@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<base href="/">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script>try { // in the tab where the app itself wrote this address, a reload goes back to the app (index.html, stay)
+  const a = JSON.parse(sessionStorage.getItem('grounded.app') || 'null'); if (a && a.p === location.pathname && /^(f|plan)=/.test(a.q)) location.replace('/?' + a.q); } catch { /* no storage: the page */ }</script>
+<!--about-->
+<title>Your flights | Grounded</title>
+<meta name="description" content="The flight now, the next one, and every one before.">
+<meta property="og:title" content="Your flights">
+<meta property="og:description" content="The flight now, the next one, and every one before.">
+<meta property="og:image" content="https://grounded.inchipala.com/og-map.jpg">
+<meta property="og:url" content="https://grounded.inchipala.com/">
+<meta name="robots" content="noindex, nofollow">
+<!--/about-->
+<meta property="og:type" content="website"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/icon-192.png"><link rel="apple-touch-icon" href="/icon-180.png"><link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#ffffff"><meta name="apple-mobile-web-app-title" content="Grounded">
+<script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.min.js"}}</script>
+<link rel="preload" as="fetch" crossorigin="anonymous" href="/world.json"><link rel="modulepreload" href="/link.js"><link rel="modulepreload" href="/flat.js"><link rel="modulepreload" href="/geo.js"><link rel="modulepreload" href="/marks.js"><link rel="modulepreload" href="/tell.js"><link rel="modulepreload" href="/when.js"><link rel="modulepreload" href="/tz.js"><link rel="modulepreload" href="/way.js"><link rel="modulepreload" href="/mine.js">
+<style>
+  :root { --ink: #16191d; --mid: rgba(22,25,29,.68); --muted: rgba(22,25,29,.56); --faint: rgba(22,25,29,.065); --line: rgba(22,25,29,.13); --grey: #a9adb3; --stop: #c93d21; --c: #ff6b4a; --shadow: 0 1px 2px rgba(20,24,30,.06), 0 10px 34px rgba(20,24,30,.11);
+    --st: max(14px, env(safe-area-inset-top, 0px)); --sb: max(14px, env(safe-area-inset-bottom, 0px)); --sl: max(14px, env(safe-area-inset-left, 0px)); --sr: max(14px, env(safe-area-inset-right, 0px)); --spring: cubic-bezier(.2,.8,.2,1); --kb: 0px; --split: 50dvh; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; background: #fff; color: var(--ink); font: 400 15px/1.45 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%; }
+  button { all: unset; box-sizing: border-box; cursor: pointer; font: inherit; color: inherit; touch-action: manipulation; user-select: none; -webkit-user-select: none; } [hidden] { display: none !important; }
+  button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 6px; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; cursor: grab; } #cv.on { cursor: pointer; }
+  /* the plane: drawn here and not on the map, so that it can hover without anything else being drawn again */
+  #jet { position: fixed; left: 0; top: 0; width: 0; height: 0; pointer-events: none; will-change: transform; opacity: 0; transition: opacity .5s; } #jet.on { opacity: 1; } #jet.dim { opacity: .5; } #jet svg { position: absolute; left: -16px; top: -16px; width: 32px; height: 32px; overflow: visible; } #jet path { transform: rotate(var(--a, 0rad)); }
+  #jet .sh { opacity: .16; translate: 3px 8px; } #jet.low .sh { translate: 1px 2px; } #ring { position: absolute; left: -20px; top: -20px; width: 40px; height: 40px; border-radius: 50%; border: 1.5px solid var(--c); opacity: 0; }
+  #jet.live .by { animation: hover 4.4s ease-in-out infinite; } #jet.live #ring { animation: ring 3.6s cubic-bezier(.2,.6,.3,1) infinite; } @keyframes hover { 50% { translate: 0 -2px; } } @keyframes ring { 0% { scale: .35; opacity: 0; } 12% { opacity: .6; } 70%, 100% { scale: 1.5; opacity: 0; } }
+  #sky { position: fixed; z-index: 2; left: 0; right: 0; top: 0; height: calc(var(--st) + 74px); pointer-events: none; background: linear-gradient(rgba(255,255,255,.94), rgba(255,255,255,.72) 45%, rgba(255,255,255,0)); }
+  header { position: fixed; z-index: 5; top: calc(var(--st) - 8px); left: calc(var(--sl) - 2px); right: calc(var(--sr) - 2px); display: flex; justify-content: space-between; pointer-events: none; }
+  header a { pointer-events: auto; display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; color: var(--mid); font-size: 14px; text-decoration: none; } #brand { color: var(--ink); font-weight: 600; letter-spacing: -.01em; }
+  .ready main, .ready #veil, .ready #back { transition: top .7s cubic-bezier(.35,0,.2,1), opacity .25s, transform .4s var(--spring), visibility 0s; }
+  /* the words: on a phone below the map, on a wide screen beside it. The map ends in white before they begin */
+  #veil { position: fixed; z-index: 2; left: 0; right: 0; bottom: 0; top: calc(var(--split) - 74px); pointer-events: none; background: linear-gradient(rgba(255,255,255,0), rgba(255,255,255,.5) 28px, rgba(255,255,255,.92) 56px, #fff 78px); }
+  main { position: fixed; z-index: 3; left: 0; right: 0; bottom: 0; top: calc(var(--split) - 14px); overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: none; padding: 14px max(24px, env(safe-area-inset-right, 0px)) calc(var(--sb) + var(--kb) + 10px) max(24px, env(safe-area-inset-left, 0px)); -webkit-mask-image: linear-gradient(transparent, #000 16px); mask-image: linear-gradient(transparent, #000 16px); } main::-webkit-scrollbar { display: none; }
+  #in { max-width: 460px; margin: 0 auto; }
+  #who { display: flex; align-items: center; gap: 8px; min-height: 26px; margin: 0 0 4px; font-weight: 600; font-size: 15px; } #who:empty { display: none; } #who button { display: inline-flex; align-items: center; gap: 7px; min-height: 36px; margin: -5px 0 -5px -4px; padding: 0 10px 0 4px; } #who [data-a] { margin: -5px -10px -5px auto; padding: 0 10px; color: var(--mid); font-weight: 400; }
+  h1 { margin: 0; font-weight: 200; font-size: clamp(30px, 9.4vw, 42px); line-height: 1.05; letter-spacing: -.028em; text-wrap: balance; } #sub { margin: 8px 0 0; color: var(--mid); font-size: 15.5px; line-height: 1.4; text-wrap: pretty; } #sub:empty { display: none; }
+  /* the aircraft's flights as one thread: where it came from, this flight, where it goes next */
+  #thread { list-style: none; margin: 20px 0 0; padding: 0; } #thread:empty { display: none; } #thread li { position: relative; padding-left: 26px; }
+  .stop { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; font-size: 17px; line-height: 24px; letter-spacing: -.01em; } .stop::before { content: ""; position: absolute; z-index: 1; left: 3px; top: 8px; width: 9px; height: 9px; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 3px #fff; } .stop b { font-weight: 500; min-width: 0; } .stop time { flex: none; font-size: 15px; font-variant-numeric: tabular-nums; } .stop.dim { color: var(--muted); font-size: 15px; } .stop.dim b { font-weight: 400; } .stop.dim time { font-size: 14px; } .stop.dim::before { left: 4px; top: 9px; width: 7px; height: 7px; background: var(--grey); }
+  .leg { min-height: 34px; } .leg button { display: flex; align-items: center; gap: 7px; width: 100%; min-height: 34px; color: var(--muted); font-size: 13.5px; text-align: left; } .leg.now { min-height: 58px; } .leg.now button { min-height: 58px; color: var(--mid); font-size: 14.5px; } .leg.now button b { color: var(--ink); font-weight: 600; } .leg button b { font-weight: 500; white-space: nowrap; } .leg button span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .leg i { position: absolute; left: 6.5px; width: 2px; top: -12px; bottom: -12px; border-radius: 1px; transform-origin: top; } .leg i.dots { background: radial-gradient(circle at 1px 1.5px, var(--grey) 1.05px, transparent 1.35px) 0 0 / 2px 7px; } .leg i.solid { background: var(--grey); } .leg.now i { width: 3px; left: 6px; } .leg.now i.solid { background: var(--c); bottom: auto; height: calc((100% + 24px) * var(--k)); } .leg.now i.dots { background: radial-gradient(circle at 1.5px 1.5px, var(--c) 1.35px, transparent 1.7px) 0 0 / 3px 8px; }
+  .leg svg { position: absolute; left: -2.5px; width: 20px; height: 20px; margin-top: -10px; top: calc(-12px + (100% + 24px) * var(--k)); rotate: 90deg; overflow: visible; }
+  .leg.open p { display: flex; align-items: center; min-height: 34px; margin: 0; color: var(--muted); font-size: 13.5px; } .leg.open i { bottom: 2px; -webkit-mask-image: linear-gradient(#000, transparent); mask-image: linear-gradient(#000, transparent); }
+  .leg[aria-current=true] button, .leg button:active { color: var(--ink); } 
+  #thread.play .leg i { animation: grow var(--for, .7s) var(--wait, 0s) cubic-bezier(.45,0,.2,1) backwards; } #thread.play .stop, #thread.play .leg button, #thread.play .leg p, #thread.play .leg svg { animation: come .5s var(--wait, 0s) ease backwards; } @keyframes grow { from { transform: scaleY(0); } } @keyframes come { from { opacity: 0; } }
+  .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; } .acts:empty { display: none; } .pill { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 0 20px; border-radius: 23px; background: var(--faint); font-weight: 500; font-size: 15px; white-space: nowrap; text-decoration: none; color: inherit; transition: transform .2s var(--spring), background .15s, opacity .2s; } .pill:active { transform: scale(.96); } .pill.dark { background: var(--ink); color: #fff; font-weight: 600; } .pill.plain { background: none; padding: 0 12px; color: var(--mid); } .pill[disabled] { opacity: .4; pointer-events: none; }
+  #msg { margin: 10px 0 0; color: var(--mid); font-size: 14px; } #msg:empty { display: none; }
+  /* the lists: the next ones, the ones flown, the ones wished for */
+  section h2 { display: flex; align-items: baseline; justify-content: space-between; margin: 30px 0 4px; font-weight: 600; font-size: 15px; } section h2 span { color: var(--muted); font-weight: 400; font-size: 14px; } .rows { list-style: none; margin: 0; padding: 0; } .rows li { border-top: 1px solid var(--faint); }
+  .row { display: grid; grid-template-columns: 58px minmax(0, 1fr); align-items: baseline; gap: 8px; width: 100%; min-height: 48px; } .row span { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 14px; padding: 13px 0; line-height: 1.35; } /* (what does not fit beside the route goes below it) */ .row time { color: var(--muted); font-size: 13.5px; font-variant-numeric: tabular-nums; } .row b { font-weight: 500; font-size: 15.5px; } .row em { color: var(--muted); font-style: normal; font-size: 13.5px; font-variant-numeric: tabular-nums; } li.open .row b { font-weight: 600; }
+  #add .row { align-items: center; border-top: 1px solid var(--faint); color: var(--mid); } #add .row b { font-weight: 400; } #add .row svg { margin-left: 1px; }
+  footer { margin-top: 26px; color: var(--muted); font-size: 12.5px; } footer a { color: inherit; text-decoration-color: var(--line); text-underline-offset: 3px; }
+  #back { position: fixed; z-index: 4; left: 50%; top: calc(var(--split) - 66px); min-height: 40px; padding: 0 16px; border-radius: 20px; background: rgba(255,255,255,.96); box-shadow: var(--shadow); font-size: 14px; transform: translateX(-50%); transition: opacity .25s, transform .4s var(--spring), visibility 0s; } #back.off { opacity: 0; visibility: hidden; transform: translate(-50%, 8px); transition: opacity .2s, transform .2s, visibility 0s .2s; }
+  /* a name of one's own */
+  .field { display: flex; align-items: center; margin-top: 14px; min-height: 50px; padding: 0 6px 0 16px; border-radius: 25px; background: var(--faint); } .field:focus-within { box-shadow: 0 0 0 1.5px var(--ink); } .field label { flex: none; color: var(--muted); font-size: 15px; } .field input { flex: 1; min-width: 0; height: 50px; padding: 0; border: 0; background: none; color: var(--ink); font: 500 16px/1.2 ui-sans-serif, system-ui, sans-serif; outline: none; -webkit-appearance: none; appearance: none; } .field .pill { min-height: 38px; padding: 0 16px; border-radius: 19px; font-size: 14.5px; } .field.quiet { margin-top: 8px; } .field.quiet label { width: 50px; } .field.quiet:not(.dirty) .pill { opacity: 0; pointer-events: none; }
+  .hint:empty { display: none; } .hint { margin: 8px 16px 4px; color: var(--mid); font-size: 14px; } .hint button { min-height: 30px; padding: 0 4px; margin-right: 8px; color: var(--ink); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 4px; } .hint.no { color: var(--stop); } .hint.no button { color: var(--ink); }
+  #own:has(.set) { margin-top: 18px; } .hint + .set { margin-top: 10px; } .set { display: flex; align-items: center; justify-content: space-between; gap: 14px; width: 100%; min-height: 48px; border-top: 1px solid var(--faint); font-size: 15px; } .set em { font-style: normal; color: var(--muted); font-size: 14px; } .sw { flex: none; width: 44px; height: 26px; border-radius: 13px; background: var(--line); position: relative; transition: background .2s; } .sw::after { content: ""; position: absolute; left: 3px; top: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(20,24,30,.25); transition: transform .25s var(--spring); } [aria-checked=true] .sw { background: var(--ink); } [aria-checked=true] .sw::after { transform: translateX(18px); }
+  @media (max-height: 620px) and (max-width: 819px) { h1 { font-size: 29px; } #sub { margin-top: 6px; font-size: 14.5px; } #thread { margin-top: 14px; } .leg.now, .leg.now button { min-height: 46px; } .acts { margin-top: 14px; } }
+  @media (min-width: 820px) { #veil { top: 0; right: auto; width: 640px; background: linear-gradient(90deg, #fff 400px, rgba(255,255,255,.9) 460px, rgba(255,255,255,0)); } main { top: 0; right: auto; width: 480px; padding: calc(var(--st) + 60px) 24px calc(var(--sb) + 24px) 56px; display: flex; -webkit-mask-image: linear-gradient(transparent 40px, #000 74px); mask-image: linear-gradient(transparent 40px, #000 74px); } #in { width: 100%; margin: auto 0; } h1 { font-size: 46px; } header { left: 44px; right: 32px; top: 22px; } #back { left: calc(50% + 240px); top: auto; bottom: 30px; } }
+  @media (prefers-reduced-motion: reduce) { * { transition-duration: .01s !important; animation: none !important; } }
+</style>
+</head>
+<body>
+<canvas id="land" aria-hidden="true"></canvas><canvas id="cv" aria-hidden="true"></canvas>
+<div id="jet" aria-hidden="true"><div id="ring"></div><svg class="sh" viewBox="-16 -16 32 32"><path/></svg><svg class="by" viewBox="-16 -16 32 32"><path stroke="#fff" stroke-width="3.4" stroke-linejoin="round" paint-order="stroke"/></svg></div>
+<div id="veil"></div><div id="sky"></div>
+<header><a id="brand" href="/">Grounded</a><a id="live" href="/">Live map</a></header>
+<button type="button" id="back" class="off">Back to the flight</button>
+<main id="panel"><div id="in">
+  <div id="who"></div><h1 id="say"><!--say--><!--/say--></h1><p id="sub"><!--sub--><!--/sub--></p>
+  <ol id="thread" aria-label="Where the plane has been and where it goes"></ol>
+  <div id="own"></div><div class="acts" id="acts"></div><p id="msg" role="status"></p>
+  <div id="lists"></div><div id="add"></div><div id="more"></div><footer id="foot"></footer>
+</div></main>
+<script type="application/json" id="boot">null</script>
+<script>{ // the page's script did not come (no connection, or a file that was lost): say so and try again
+  const K = 'grounded.again', say = (t) => { document.getElementById('msg').textContent = t; }; let due = 0, asks = 0;
+  const go = () => { clearTimeout(due); fetch('/manifest.webmanifest', { cache: 'no-store' }).then(() => location.reload(), () => { say('No connection. Tap to try again.'); clearTimeout(due); due = setTimeout(go, Math.min(30000, 3000 * 2 ** asks++)); }); };
+  window.again = () => { let n = 3; try { n = +(sessionStorage.getItem(K) || 0); sessionStorage.setItem(K, n + 1); } catch { n = 3; } say('This did not load. Tap to try again.'); document.addEventListener('click', (e) => { if (!e.target.closest('a')) go(); }); addEventListener('online', go); if (n < 3) due = setTimeout(go, [1500, 4000, 10000][n]); }; }</script>
+<script type="module" src="/link.js" onerror="again()"></script>
+</body>
+</html>

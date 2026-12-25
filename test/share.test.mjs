@@ -7,7 +7,7 @@ import { store as kvStore, call } from './mock.mjs';
 const { JSDOM } = createRequire(process.env.JSDOM_FROM ? pathToFileURL(process.env.JSDOM_FROM + '/x.js') : import.meta.url)('jsdom');
 const S = kvStore(), port = await S.listen();
 process.env.KV_REST_API_URL = `http://127.0.0.1:${port}`; process.env.KV_REST_API_TOKEN = 'test-token';
-const planApi = (await import('../api/plan.js')).default, alertsApi = (await import('../api/alerts.js')).default;
+const planApi = (await import('../api/plan.js')).default, alertsApi = (await import('../api/alerts.js')).default, nameApi = (await import('../api/name.js')).default, { pageOf } = await import('../mine.js');
 const pushed = [];
 const SLOW = Math.min(12, Math.max(1, os.loadavg()[0] / os.cpus().length)); // (a machine with more to do than it can gets that much longer)
 const ok = (m) => console.log('ok  ' + m), wait = (ms) => new Promise((r) => setTimeout(r, ms > 100 ? ms * SLOW : ms)), until = async (f, ms = 6000 * SLOW) => { const t0 = Date.now(); while (!f() && Date.now() - t0 < ms) await wait(20); };
@@ -20,6 +20,7 @@ globalThis.fetch = async (url, opt = {}) => {
   const path = u.replace(/^https?:\/\/[^/]+/, '');
   const mk = (status, body) => ({ ok: status >= 200 && status < 300, status, json: async () => JSON.parse(body) });
   if (path.startsWith('/api/plan')) { if (opt.method === 'POST') posts.push(JSON.parse(opt.body)); const r = await call(planApi, { method: opt.method || 'GET', url: path, body: opt.body ? JSON.parse(opt.body) : undefined }); return mk(r.status, r.text); }
+  if (path.startsWith('/api/name')) { const r = await call(nameApi, { method: opt.method || 'GET', url: path, body: opt.body ? JSON.parse(opt.body) : undefined }); return mk(r.status, r.text); }
   if (u.startsWith('https://fcm.googleapis.com/')) { pushed.push({ u, h: opt.headers, n: opt.body ? opt.body.length : 0 }); return { ok: true, status: 201, text: async () => '' }; }
   if (path.startsWith('/api/alerts?do=key') || path.startsWith('/api/alerts?do=sub') || path.startsWith('/api/alerts?do=unsub')) { const r = await call(alertsApi, { method: opt.method || 'GET', url: path, body: opt.body ? JSON.parse(opt.body) : undefined }); return mk(r.status, r.text); }
   if (path.startsWith('/api/alerts?do=delays')) return mk(200, JSON.stringify({ t: Date.now(), ok: true, ap: FAA }));
@@ -31,7 +32,7 @@ const ROUTES = { UA1880: ['SFO', 'EWR'], DL5: ['SFO', 'ATL'], TP202: ['EWR', 'LI
 let shareN = 0;
 // one browser: a page with the flight panel, the page's own functions as the real page has them, and share.js loaded into it
 async function browser(path, saved = [], push = null) {
-  const dom = new JSDOM(`<!doctype html><body><div id="flight" class="panel"><div class="k">Your flight</div><form id="flForm"><input id="flCode"><input id="flDate"><button id="flGo"></button></form><div class="flUp"><button id="flGroup"></button></div><div id="flNote"></div><div id="flOut"><div id="flStatus"></div><div id="flAct"><button id="flShare">share</button></div></div><ul id="flLog" hidden></ul></div></body>`, { url: 'https://grounded.inchipala.com' + path });
+  const dom = new JSDOM(`<!doctype html><body><div id="flight" class="panel"><button id="flightX"></button><div class="k">Your flight</div><form id="flForm"><input id="flCode"><input id="flDate"><button id="flGo"></button></form><div class="flUp"><button id="flGroup"></button></div><div id="flNote"></div><div id="flOut"><div id="flStatus"></div><div id="flAct"><button id="flShare">share</button></div></div><ul id="flLog" hidden></ul></div></body>`, { url: 'https://grounded.inchipala.com' + path });
   const w = dom.window, timers = [];
   for (const k of ['window', 'document', 'location', 'history', 'navigator', 'localStorage']) Object.defineProperty(globalThis, k, { value: w[k], configurable: true, writable: true });
   globalThis.matchMedia = () => ({ matches: false }); globalThis.requestAnimationFrame = (f) => setTimeout(f, 0); globalThis.setInterval = (fn) => { timers.push(fn); return 0; };
@@ -52,25 +53,36 @@ async function browser(path, saved = [], push = null) {
     if (opt.keep !== false) { const i = LOG.list.findIndex((q) => q.code === e.code && q.date === e.date && (q.t | 0) === (e.t | 0)); if (i >= 0) LOG.list[i] = e; else LOG.list.push(e); LOG.ver++; logSave(); } flUrl(); logRender(); return true; };
   const flClose = async () => { if (SH.close) SH.close(); JR.on = false; if (LOG.shared) await logLoad(); else logRender(); };
   const remove = (code) => { const i = LOG.list.findIndex((e) => e.code === code); LOG.list.splice(i, 1); LOG.ver++; logSave(); logRender(); };
-  const m = await import('../share.js?b=' + (++shareN));
-  m.default({ $, esc, store, LOG, JR, FV, SH, flOpen, flToggle: () => {}, flUrl, entryResolve, logLoad, logRender, spacedCode: (c) => c.replace(/^([A-Z0-9]{2,3}?)(\d)/, '$1 $2'), fmtSpan: (ms) => Math.round(ms / 60000) + ' m', shareFlight: async () => 'copied', offMin: () => -300 });
+  const m = await import('../share.js?b=' + (++shareN)), OWN = { M: null, load: async () => OWN.M || (OWN.M = await import('../me.js?b=' + shareN)) }; await OWN.load(); // (the page's own flights and names, me.js, as the real one)
+  const flLink = () => { const q = { code: JR.f.code, date: JR.date, o: JR.route.o.code, d: JR.route.d.code }, name = OWN.M.linkOf(q); return { q, name, path: name ? '/' + name : pageOf(q) }; };
+  m.default({ $, esc, store, LOG, JR, FV, SH, OWN, flLink, flTitle: () => JR.f.code, toast: () => {}, coarse: false, flOpen, flToggle: () => {}, flUrl, entryResolve, logLoad, logRender, spacedCode: (c) => c.replace(/^([A-Z0-9]{2,3}?)(\d)/, '$1 $2'), fmtSpan: (ms) => Math.round(ms / 60000) + ' m', shareFlight: async () => 'copied', offMin: () => -300 });
   const click = async (sel, n = 60) => { const el = w.document.querySelector(sel); assert.ok(el, 'no ' + sel); el.dispatchEvent(new w.MouseEvent('click', { bubbles: true })); await wait(n); };
-  return { w, $, LOG, JR, SH, store, copied, timers, flOpen, flClose, remove, logLoad, click, st: () => w.__share.state(), poll: () => w.__share.poll(), path: () => w.location.pathname, body: () => w.document.body.className, use() { for (const k of ['window', 'document', 'location', 'history', 'navigator', 'localStorage']) Object.defineProperty(globalThis, k, { value: w[k], configurable: true, writable: true }); return this; } };
+  return { w, $, LOG, JR, SH, OWN, store, copied, timers, flOpen, flClose, remove, logLoad, click, st: () => w.__share.state(), poll: () => w.__share.poll(), path: () => w.location.pathname, body: () => w.document.body.className, use() { for (const k of ['window', 'document', 'location', 'history', 'navigator', 'localStorage']) Object.defineProperty(globalThis, k, { value: w[k], configurable: true, writable: true }); return this; } };
 }
 const server = async (k) => (await call(planApi, { url: '/api/plan?k=' + k })).json;
+
+// ---- a flight has a link of its own at once; typed over it is called anything that is free, and so is the person's page
+{ const F = await browser('/', []); await F.flOpen('UA1880', D1); F.SH.sheet(); const field = () => F.$('shIn'), type = async (v) => { const was = F.$('shHint').textContent; field().value = v; field().dispatchEvent(new F.w.Event('input', { bubbles: true })); await until(() => F.$('shHint').textContent !== was); }, said = () => F.$('shHint').textContent, names = () => [...S.m.keys()].filter((k) => k.startsWith('g:n:')).sort(), first = field().value;
+  assert.equal('/' + first, pageOf({ code: 'UA1880', date: D1, o: 'SFO', d: 'EWR' })); assert.match(first, /^ua1880-[a-z]{3}\d+/); await F.click('#shBox [data-a="give"]'); assert.deepEqual(F.copied, ['https://grounded.inchipala.com/' + first]); assert.deepEqual(names(), [], 'nothing had to be made for it');
+  await type('Delta'); assert.ok(F.$('shHint').classList.contains('no'), said()); assert.match(said(), /airline/i); const tries = [...F.w.document.querySelectorAll('#shHint [data-a="try"]')].map((b) => b.dataset.n); assert.ok(tries.length >= 2, 'a few that are free'); await F.click('#shBox [data-a="give"]', 250); assert.equal(F.copied.length, 1, 'a name that is not theirs is not sent'); assert.deepEqual(names(), []);
+  await type('Newark run'); assert.match(said(), /newark-run is free/); await F.click('#shBox [data-a="give"]', 300); assert.equal(F.copied.at(-1), 'https://grounded.inchipala.com/newark-run'); assert.deepEqual(names(), ['g:n:newark-run']); assert.equal(field().value, 'newark-run'); assert.match(said(), /Copied/);
+  const got = (await call(nameApi, { url: '/api/name?n=newark-run' })).json; assert.deepEqual([got.k, got.fl[0].code, got.fl[0].date, got.over], ['l', 'UA1880', D1, false]);
+  await F.click('#shBox [data-a="which"][data-w="me"]'); assert.equal(field().value, ''); assert.match(said(), /One link to all your flights/); await F.click('#shBox [data-a="give"]'); assert.match(said(), /Type the name you want/); await type('newark-run'); assert.ok(F.$('shHint').classList.contains('no'), 'a flight has it'); await type('ana'); await F.click('#shBox [data-a="give"]', 300); assert.equal(F.copied.at(-1), 'https://grounded.inchipala.com/ana');
+  const page = (await call(nameApi, { url: '/api/name?n=ana' })).json; assert.equal(page.k, 'p'); assert.deepEqual(page.fl.map((q) => q.code), ['UA1880'], 'the flight is on it'); assert.ok(!JSON.stringify(page).includes(JSON.parse(F.store.get('grounded.me')).k), 'the key stays in the browser');
+  F.SH.sheet(); F.SH.sheet(); assert.equal(field().value, 'newark-run', 'the next time it is there'); assert.match(said(), /It ends a day after the flight/); for (const k of [...S.m.keys()]) if (/^g:n/.test(k)) S.m.delete(k); ok('a flight\u2019s own link, named by typing over it; the page of a person; a taken name says why'); }
 
 // ---- the owner makes a live link from one flight
 const A = await browser('/', [{ code: 'AA100', date: D2, o: 'EWR', d: 'ATL', t: 0 }]); await A.logLoad();
 assert.equal(A.st().on, false); assert.equal(A.$('shBox').hidden, true); assert.equal(A.$('plHead').hidden, true);
 await A.flOpen('UA1880', D1); assert.equal(A.LOG.list.length, 2); assert.equal(A.path(), `/f/UA1880/${D1}`);
-A.SH.sheet(); assert.equal(A.$('shBox').hidden, false); assert.match(A.st().sheet, /Copy live link/); assert.match(A.st().sheet, /This flight.*All 2 flights/);
-await A.click('#shBox [data-a="make"]', 250); await until(() => A.st().on); A.$('plTitle').value = 'Newark run'; A.$('plTitle').dispatchEvent(new A.w.Event('change', { bubbles: true })); await until(() => A.st().title === 'Newark run'); await wait(400);
+A.SH.sheet(); assert.equal(A.$('shBox').hidden, false); assert.match(A.st().sheet, /^This flight ?My page/); assert.ok(!A.w.document.querySelector('#shBox .shSw, #shBox [data-a="make"]'), 'one link and one button, the rest only on a tap'); await A.click('#shBox [data-a="more"]'); assert.match(A.st().sheet, /All 2 flights.*A group trip.*A private link/);
+await A.click('#shBox [data-a="make"][data-w="one"]', 250); await until(() => A.st().on); A.$('plTitle').value = 'Newark run'; A.$('plTitle').dispatchEvent(new A.w.Event('change', { bubbles: true })); await until(() => A.st().title === 'Newark run'); await wait(400);
 let a = A.st(); assert.equal(a.on, true); assert.equal(a.role, 'o'); assert.deepEqual(a.links.sort(), ['edit', 'own', 'view']); assert.equal(a.title, 'Newark run');
 assert.deepEqual(a.fl, [{ code: 'UA1880', date: D1, o: 'SFO', d: 'EWR', t: 0 }]); assert.deepEqual(a.acc, { view: true, edit: false, pub: false });
 const rec = Object.values(JSON.parse(A.store.get('grounded.plans')))[0], OWN = rec.k, VIEW = rec.view; assert.equal(rec.role, 'o'); assert.notEqual(OWN, VIEW);
 assert.equal(A.path(), '/t/' + VIEW, 'the address shows the view link, never the owner link'); assert.ok(!A.w.document.body.innerHTML.includes(OWN), 'the owner link is not written into the page');
 assert.deepEqual(A.copied, [`https://grounded.inchipala.com/t/${VIEW}`]); assert.match(a.msg, /copied/i); assert.equal(A.LOG.shared, true); assert.equal(A.LOG.list.length, 1);
-assert.equal(JSON.parse(A.store.get('grounded.flights')).length, 2, 'the flights kept on this device are untouched'); assert.match(a.head, /Newark run \| You own this · anyone with the link can view/); assert.equal(A.body(), 'pl');
+assert.equal(JSON.parse(A.store.get('grounded.flights')).length, 2, 'the flights kept on this device are untouched'); assert.match(a.head, /Newark run \| You own this, anyone with the link can view/); assert.ok(!A.w.document.querySelector('#shBox .shSw'), 'the switches wait behind Settings'); assert.equal(A.body(), 'pl');
 ok('owner: one flight becomes a private live link; the address and the clipboard carry the view link only');
 
 // ---- the owner adds a second flight, on a second traveller
@@ -86,7 +98,7 @@ const before = posts.length; await B.flOpen('TP202', D2); await wait(500); asser
 assert.equal((await server(VIEW)).plan.fl.length, 2); ok('viewer: sees both flights live, cannot change anything, never holds the owner link');
 
 // ---- the owner switches the edit link on and reads it
-A.use(); A.SH.sheet(); A.SH.sheet(); if (A.$('shBox').hidden) A.SH.sheet();
+A.use(); A.SH.sheet(); A.SH.sheet(); if (A.$('shBox').hidden) A.SH.sheet(); await A.click('#shBox [data-a="more"]');
 await A.click('#shBox [data-key="edit"]', 250); await until(() => A.st().acc.edit === true && /edit link works/i.test(A.st().msg)); a = A.st(); assert.equal(a.acc.edit, true); assert.match(a.msg, /edit link works/i);
 await A.click('#shBox [data-a="copy"][data-l="edit"]'); const EDIT = A.copied.at(-1).split('/t/')[1]; assert.ok(EDIT && EDIT !== VIEW && EDIT !== OWN);
 ok('owner: switches the edit link on');
@@ -134,12 +146,12 @@ await wait(20); assert.equal(A.$('plList').hidden, false); assert.match(A.$('plL
 await A.click('#plList [data-a="plan"]', 300); assert.equal(A.st().on, true); assert.equal(A.st().role, 'o'); assert.equal(A.$('plList').hidden, true); ok('owner: close and reopen from the list of live links');
 
 // ---- delete: gone for everyone
-A.SH.sheet(); if (A.$('shBox').hidden) A.SH.sheet(); await A.click('#shBox [data-a="delete"]'); assert.match(A.st().sheet, /Delete this plan for everyone\?/); await A.click('#shBox [data-a="delete2"]', 300);
+A.SH.sheet(); if (A.$('shBox').hidden) A.SH.sheet(); await A.click('#shBox [data-a="more"]'); await A.click('#shBox [data-a="delete"]'); assert.match(A.st().sheet, /Delete this plan for everyone\?/); await A.click('#shBox [data-a="delete2"]', 300);
 assert.equal(A.st().on, false); assert.equal(A.store.get('grounded.plans'), '{}'); assert.equal((await call(planApi, { url: '/api/plan?k=' + VIEW2 })).status, 404); assert.equal((await call(planApi, { url: '/api/plan?k=' + OWN })).status, 404); assert.match(A.$('flNote').textContent, /deleted/);
 assert.deepEqual(A.LOG.list.map((e) => e.code).sort(), ['AA100', 'UA1880']); ok('owner: delete removes the plan and every link to it');
 
 // ---- a whole trip at once, and a dead link
-await A.flOpen('UA1880', D1); A.SH.sheet(); if (A.$('shBox').hidden) A.SH.sheet(); await A.click('#shBox [data-w="all"]'); await A.click('#shBox [data-a="make"]', 300); assert.equal(A.st().fl.length, 2); assert.equal(A.LOG.list.length, 2);
+await A.flOpen('UA1880', D1); A.SH.sheet(); if (A.$('shBox').hidden) A.SH.sheet(); await A.click('#shBox [data-a="more"]'); await A.click('#shBox [data-a="make"][data-w="all"]', 300); assert.equal(A.st().fl.length, 2); assert.equal(A.LOG.list.length, 2);
 const D = await browser('/t/' + 'Z'.repeat(22)); assert.equal(await D.SH.boot(), false); assert.match(D.$('flNote').textContent, /no longer shared/); assert.equal(D.st().on, false);
 ok('all flights become one plan; a dead link says so and shows nothing');
 // ---- alerts, in a browser that can do them: nothing is asked or sent until the button is tapped
@@ -155,7 +167,7 @@ ok('all flights become one plan; a dead link says so and shows nothing');
   assert.deepEqual(E.st().alerts.fl, [{ code: 'UA1880', date: D1 }]); assert.match(E.$('flAlert').textContent, /Alerts are on/); assert.equal(E.$('flBell').textContent, 'alerts on'); assert.equal(pushed.length, 1, 'a first alert says they are on'); assert.match(pushed[0].h.Authorization || pushed[0].h.authorization, /^vapid /);
   assert.equal(S.sets.get('g:ws').size, 1);
   // in a plan, every flight of the plan is watched, and the alert opens the plan
-  E.SH.sheet(); await E.click('#shBox [data-a="make"]', 300); await E.flOpen('DL5', D1, null, { t: 1 }); await wait(600); assert.equal(E.st().fl.length, 2);
+  E.SH.sheet(); await E.click('#shBox [data-a="more"]'); await E.click('#shBox [data-a="make"][data-w="one"]', 300); await E.flOpen('DL5', D1, null, { t: 1 }); await wait(600); assert.equal(E.st().fl.length, 2);
   await E.click('#flBell', 300); assert.match(E.$('flAlert').textContent, /Alerts are on/); assert.deepEqual(E.st().alerts.fl.map((q) => q.code).sort(), ['DL5', 'UA1880']); assert.equal(E.st().alerts.pid, E.st().id);
   const subRec = [...S.m.entries()].find(([k, v]) => k.startsWith('g:w') && String(v).includes('fcm.googleapis.com')); assert.ok(subRec, 'the subscription is stored'); assert.match(subRec[1], new RegExp('/t/' + Object.values(JSON.parse(E.store.get('grounded.plans')))[0].view));
   await E.flOpen('TP202', D2, null, { t: 0 }); await wait(900); assert.deepEqual(E.st().alerts.fl.map((q) => q.code).sort(), ['DL5', 'TP202', 'UA1880'], 'a flight added to the plan is watched too');
@@ -163,7 +175,7 @@ ok('all flights become one plan; a dead link says so and shows nothing');
   ok('alerts: asked only on a tap, a no switches nothing on, a yes watches the flight (or the whole plan), off forgets them'); }
 // ---- a group trip: made empty, joined by the invite link, each person's flight under their own name
 { const G = await browser('/', []); G.$('flGroup').click(); await wait(60); const set = (n, v) => { G.w.document.querySelector(`#grpBox [name=${n}]`).value = v; }; set('title', 'Lisbon in May'); set('who', 'Ana'); G.w.document.querySelector('#grpBox form').dispatchEvent(new G.w.Event('submit', { bubbles: true, cancelable: true })); await wait(400);
-  assert.equal(G.st().grp, true); assert.equal(G.st().me, 0); assert.deepEqual(G.st().names, ['Ana']); const own = Object.values(JSON.parse(G.store.get('grounded.plans')))[0].k, inv = (await server(own)).links.edit; assert.ok(inv);
+  assert.equal(G.st().grp, true); assert.equal(G.st().me, 0); assert.equal(G.$('shBox').hidden, false, 'what comes next is asking people along'); assert.match(G.st().sheet, /Copy the invite link/); assert.ok(!G.w.document.querySelector('#shBox .shSw')); assert.deepEqual(G.st().names, ['Ana']); const own = Object.values(JSON.parse(G.store.get('grounded.plans')))[0].k, inv = (await server(own)).links.edit; assert.ok(inv); await G.click('#shBox [data-a="invite"]'); assert.equal(G.copied.at(-1), 'https://grounded.inchipala.com/t/' + inv);
   const H = await browser('/t/' + inv); assert.equal(await H.SH.boot(), true); assert.equal(H.st().me, null); H.w.document.querySelector('#grpBox [name=who]').value = 'Sam'; H.w.document.querySelector('#grpBox form').dispatchEvent(new H.w.Event('submit', { bubbles: true, cancelable: true })); await wait(400);
   assert.equal(H.st().me, 1); await H.flOpen('DL5', D1, null, { t: 1 }); await wait(500); const g = (await server(inv)).plan; assert.deepEqual(g.names, ['Ana', 'Sam']); assert.deepEqual(g.fl.map((q) => [q.code, q.t]), [['DL5', 1]]);
   ok('group trip: started empty, joined by link, the flight sits under the person who added it'); }

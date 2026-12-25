@@ -146,6 +146,7 @@ r = await get('do=trace&hex=abcdef'); assert.equal(r.status, 404); assert.deepEq
 fresh(); net.trace = () => J({ icao: 'a2bbc6', trace: [] }); r = await get('do=trace&hex=a2bbc6'); assert.equal(r.status, 404); assert.deepEqual(r.json.legs, []);
 n = fresh(); net.trace = () => new Response('Too Many Requests', { status: 429, headers: { 'retry-after': '60' } }); r = await get('do=trace&hex=a2bbc6'); assert.equal(r.status, 503); assert.deepEqual(r.json, { error: 'busy' }); assert.equal(r.headers['cache-control'], 'no-store');
 r = await get('do=trace&hex=a41722'); assert.equal(r.status, 503); assert.equal(since(n).length, 1, 'after a 429 adsb.lol is left alone for a while');
+{ const real = Date.now; Date.now = () => real() + 58000; r = await get('do=trace&hex=a41723'); assert.equal(since(n).length, 1, 'not before it said'); Date.now = () => real() + 62000; r = await get('do=trace&hex=a41724'); assert.equal(since(n).length, 2, 'as long as it said, no longer'); Date.now = real; }
 for (const how of [dead, () => J({}, 500), () => new Response('{"trace":', { status: 200 })]) { fresh(); net.trace = how; r = await get('do=trace&hex=a2bbc6'); assert.equal(r.status, 502); assert.ok(r.json.error); assert.equal(r.headers['cache-control'], 'no-store'); }
 r = await get('do=trace&hex=zz'); assert.equal(r.status, 400); assert.deepEqual(S.traceLegs({}), { legs: [], now: null, from: null }); ok('trace: nothing known is a 404 with no legs, a 429 is "busy", anything else a 502');
 

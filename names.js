@@ -3,9 +3,9 @@
 // fades in when it has room and out when it has not; where the names go is worked out a few times a second, where they are every frame.
 //
 //   const N = names({ canvas, G, coarse });   N.frame(camera, dt, { extra, keep, off })
-//     extra(Z) -> [{ k: style, s: text, x, z (map), y (height), p (importance: low first), id, dy, ref: { x, y, z } it moves with }]
+//     extra(Z) -> [{ k: style, s: text, x, z (map), y (height), p (importance: low first), id, dy, dot (a small dot of that many px on the place itself), ref: { x, y, z } it moves with }]
 //     keep [[x0, y0, x1, y1]] px kept free · solid() -> [{ x0, y0, x1, y1, parts }] what stands on the map: no name lies across it, and a city's steps aside
-//   N.hit(x, y) -> the name under a point: { k, s, x, z, id }
+//   N.hit(x, y) -> the name under a point: { k, s, x, z, id } · N.spot(x, y, r, 'air:') -> the nearest of those whose id begins so: its name (with `pad` px around it), or its dot within r px
 const FACE = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif', soft = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 // style: [weight, px, colour, alpha, capitals with px between letters, italic, room kept free around it (px across, down)]
 const ST = {
@@ -86,7 +86,7 @@ export default function names({ canvas, G, coarse = false, reduce = false }) {
       const x0 = c.sx - hw, x1 = c.sx + hw; if (S.length && !c.must && !/^(spot|place|here|plane|storm)/.test(c.k)) { const b = over(S, c.sx - q.w / 2, cy - q.h / 2, c.sx + q.w / 2, cy + q.h / 2); if (b) { if (!/^city/.test(c.k)) continue; const up = b.y0 - q.h / 2 - 3 - c.sy, down = b.y1 + q.h / 2 + 18 - c.sy; c.dy = -up < 90 ? up : down; cy = c.sy + c.dy; } }
       const y0 = cy - hh, y1 = cy + hh; if (!c.must && taken.some((r) => x0 < r[2] && x1 > r[0] && y0 < r[3] && y1 > r[1])) continue;
       const one = c.same || (c.k === 'stop' && c.s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '')) || c.s, same = by.get(one); if (same && same.some((s) => Math.hypot(s[0] - c.sx, s[1] - cy) < (c.same ? 520 : c.line ? 340 : c.k === 'stop' ? 420 : 170))) continue; (same || by.set(one, []).get(one)).push([c.sx, cy]);
-      taken.push([x0, y0, x1, y1]); n++; const l = c.old && !c.old.want ? c.old : { a: 0 }; Object.assign(l, { k: c.k, s: c.s, x: c.x, y: c.y, z: c.z, line: c.line, t: c.t, i0: c.i0, i1: c.i1, a0: c.a0, a1: c.a1, b0: c.b0, b1: c.b1, pu: c.pu, pv: c.pv, id: c.id, ref: c.ref || null, to: c.dy || 0, dy: l.dy ?? (c.dy || 0), rot: c.rot || 0, sx: c.sx, sy: c.sy, want: 1, q: sprite(c.k, c.s), al: (c.a ?? 1) * st[3] }); if (!c.old) on.push(l); kept.push(l); }
+      taken.push([x0, y0, x1, y1]); n++; const l = c.old && !c.old.want ? c.old : { a: 0 }; Object.assign(l, { k: c.k, s: c.s, x: c.x, y: c.y, z: c.z, line: c.line, t: c.t, i0: c.i0, i1: c.i1, a0: c.a0, a1: c.a1, b0: c.b0, b1: c.b1, pu: c.pu, pv: c.pv, id: c.id, dot: c.dot || 0, ref: c.ref || null, to: c.dy || 0, dy: l.dy ?? (c.dy || 0), rot: c.rot || 0, sx: c.sx, sy: c.sy, want: 1, q: sprite(c.k, c.s), al: (c.a ?? 1) * st[3] }); if (!c.old) on.push(l); kept.push(l); }
     if (c0(on)) on = on.filter((l) => l.want || l.a > 0.02);
   }
   const c0 = (L) => L.length > 0, over = (S, x0, y0, x1, y1) => S.find((s) => x0 < s.x1 && x1 > s.x0 && y0 < s.y1 && y1 > s.y0 && s.parts.some((r) => x0 < r[2] && x1 > r[0] && y0 < r[3] && y1 > r[1]));
@@ -102,10 +102,12 @@ export default function names({ canvas, G, coarse = false, reduce = false }) {
     for (const l of on) if (Math.abs(l.want - l.a) > 0.004) { busy = true; l.a += (l.want - l.a) * (reduce ? 1 : 1 - Math.exp(-dt * (l.want ? 7 : 11))); if (Math.abs(l.want - l.a) < 0.01) l.a = l.want; }
     if (!busy && drawn) return; drawn = true; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, canvas.width, canvas.height);
     for (const l of on) { if (l.a < 0.01) continue; if (l.i1) lie(l); else if (l.line) lay(l); else { put(l, G.near(l.x), l.y, l.z); } const q = l.q; g.globalAlpha = l.a * l.al;
+      if (l.dot) { g.beginPath(); g.arc(l.sx * dpr, l.sy * dpr, l.dot * dpr, 0, 6.2832); g.lineWidth = 2 * dpr; g.strokeStyle = 'rgba(255,255,255,.9)'; g.stroke(); g.fillStyle = 'rgb(22,25,29)'; g.fill(); }
       if (l.rot) { const c = Math.cos(l.rot) , s = Math.sin(l.rot); g.setTransform(c, s, -s, c, l.sx * dpr, l.sy * dpr); g.drawImage(q.c, -q.c.width / 2, -q.c.height / 2); g.setTransform(1, 0, 0, 1, 0, 0); }
       else { const x = l.sx * dpr - q.c.width / 2, y = (l.sy + l.dy) * dpr - q.c.height / 2; g.drawImage(q.c, moved ? x : Math.round(x), moved ? y : Math.round(y)); } }
     g.globalAlpha = 1;
   }
   const hit = (x, y) => { for (let i = on.length - 1; i >= 0; i--) { const l = on[i]; if (l.a < 0.4 || l.line) continue; if (Math.abs(x - l.sx) < l.q.w / 2 + 2 && Math.abs(y - l.sy - l.dy) < l.q.h / 2 + 2) return { k: l.k, s: l.s, x: l.x, z: l.z, id: l.id }; } return null; };
-  return { frame, hit, get list() { return on.filter((l) => l.a > 0.3).map((l) => [l.k, l.s, Math.round(l.sx), Math.round(l.sy)]); }, again: () => { wait = 0; } };
+  const spot = (x, y, r, pre, pad = 2) => { let best = null, bd = 1e9; for (const l of on) { if (l.a < 0.4 || l.line || !String(l.id || '').startsWith(pre)) continue; const d = Math.hypot(x - l.sx, y - l.sy), w = Math.max(0, Math.abs(x - l.sx) - l.q.w / 2), h = Math.max(0, Math.abs(y - l.sy - l.dy) - l.q.h / 2), m = Math.min(d > r ? 1e9 : d, w + h > pad ? 1e9 : 3 + d * 0.2); if (m < bd) { bd = m; best = l; } } return best && { k: best.k, s: best.s, x: best.x, z: best.z, id: best.id }; };
+  return { frame, hit, spot, get list() { return on.filter((l) => l.a > 0.3).map((l) => [l.k, l.s, Math.round(l.sx), Math.round(l.sy)]); }, again: () => { wait = 0; } };
 }

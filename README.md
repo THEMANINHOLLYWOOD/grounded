@@ -2,7 +2,7 @@
 
 the whole world on one flat paper map, and everything that moves on it. planes, ships, trains and buses where they are right now, streets with their traffic when you come close, and a timeline you can pull back through the day without the map ever leaving
 
-it began as a replay of november 13 2026, the afternoon the faa stopped every departure in america. that day is still in here, the sky emptying out and filling back up, every airport a candle that burns with its traffic
+it began as a replay of november 13 2026, the afternoon the faa stopped every departure in america. that day is still in here, the sky emptying out and filling back up
 
 ## what you can do
 
@@ -11,7 +11,9 @@ it began as a replay of november 13 2026, the afternoon the faa stopped every de
 - drag the timeline: the same map glides to that moment. what was recorded is shown as it was, anything else is a typical day and says so
 - zoom from the whole planet down to one street: mountains, rivers, bridges, buildings, metro lines, little cars
 - find 122 famous landmarks where they really stand, at their real height among the streets: the eiffel tower, giza, the golden gate. tap one, search for it, send a link to it
-- type your flight number and follow it, on the map, as a film or from the plane. the number is enough: it works out the day, and one tap changes it. a confirmation code opens your flights once you have pasted the email it came in, on that device. share the link, a picture or a video, plan a trip with a group, get told when it takes off and lands
+- type your flight number and follow it, on the map, as a film or from the plane. the number is enough: it works out the day, and one tap changes it. a confirmation code opens your flights once you have pasted the email it came in, on that device. a picture or a video of it, a trip planned with a group, a message when it takes off and lands
+- share it: the link opens one quiet page with what is really happening, in the air and on the ground: where the plane is, what it flew before, where it goes next. what nobody knows yet, it says so
+- take a name: `/yourname` is your page. it opens on the flight you are on, else on your next one, and keeps all you have flown and what you still wish to fly. one flight can have an address of its own, `/anything-you-like`; that one ends a day after it lands, your page keeps the flight
 - open an airport and watch the planes on the ground
 - explore any town: its metro and tram lines, where to rent a car, a van or a scooter, skydive, zipline or drive a buggy, where to stay and eat, and the ride from the airport
 - switch on more, one layer at a time: ships, trains and buses, where it rains all over the world, hurricanes and typhoons turning on their way, lightning, rough air, quakes, fires, volcanoes or every starlink satellite
@@ -41,6 +43,9 @@ One Mercator map, 128 units around (`geo.js`), with no edge: going round the wor
 | `days.js`, `strip.js`, `packed.js` | any moment of any day, worked out in place, and the timeline |
 | `atlas.js`, `opener.js`, `off.js` | the big files, opened off the page's own thread |
 | `flat.js`, `year.js`, `marks.js`, `tz.js` | `/2026`: the same land, the lines, the landmarks, the local times |
+| `link.html`, `link.js`, `tell.js`, `chart.js` | the page behind every shared link: the page, its sentences, its map |
+| `me.js`, `own.js`, `mine.js`, `bell.js` | what a browser keeps of somebody's own flights, the owner's side of their page, flights in time, alerts from a link |
+| `leg.js`, `way.js`, `when.js` | one flight in the app with the flight before and after it, the way a plane flew as a short text, usual times |
 | `render.js` | light and finish, see below |
 
 Heights above the ground are drawn some twenty times too large from afar, so that the traffic is a layer over the land, and come down to their real size as you zoom in (`hy()` in `index.html`).
@@ -53,6 +58,20 @@ Heights above the ground are drawn some twenty times too large from afar, so tha
 - **Cars and city trains are modeled**: real streets, tracks and one-way signs, with as many vehicles as is usual there at that hour. In the Netherlands, Flanders, Luxembourg, France, Finland, Lithuania, Taiwan, Hong Kong, Minnesota, Cologne, Madrid, València and Vigo the roads' own counters set the speed (`api/_roads.js`), each on its own side of the road.
 - **Going back**: the solid part of the timeline was recorded here every five to twelve minutes (`api/_hist.js`, `api/tick.js`); up to forty minutes between two recordings the planes fly straight on, and those that are in only one of them come and go one by one (`between` in `packed.js`), so that as many are on the map as were counted. Anywhere else the sky is one typical day of the world's airline flights, 94,707 of them, made from two days of real tracks. The curve is one calm line through both (`curve` in `strip.js`), since the feeds count what they see and the model counts everything; the number under your finger is always the real one of that moment. Ships, trains and streets are for now only.
 - **Weather** is worldwide (`api/_weather.js`): rain from the radars where there are any, from satellites everywhere else between 60° north and south; hurricanes and typhoons with the way they came; fires as a satellite saw them that day; this week's volcanoes. Two things are not: storm warnings are the United States' own, and lightning is what NOAA's satellites see over the Americas.
+
+## One flight, and what really happens with it
+
+`api/_trip.js` finds the aircraft that flies a number on a day and says what was heard from it: when it left the ground and came down, the way it flew, its flight before this one and the one after. The page behind a link, a person's page and the app's flight view all read the same answer (`/api/info?do=trip&code=UA1880&date=2026-12-25`). The rules:
+
+- A time that was heard is said as it is. A usual time, or one that is worked out, says "about". A drawn line was heard, dots were not, or not yet.
+- What an aircraft did counts for more than what the route lists say of its number. On days when a number flies another route, the place it goes to is only known when it is there.
+- Nobody publishes which aircraft is planned for a flight, so before it moves the page says that this is not known yet, and an aircraft's next flight is shown once it flies it. The past reaches back about a day (adsb.lol keeps it that long); what was asked for is then kept here.
+
+## Names
+
+`/<name>` comes after every other address of the site (the last line of the rewrites in `vercel.json`), so a name can never hide a file or a page; `api/_name.js` refuses the site's own words, airlines, airports and flight numbers, with a reason and a few names that are free. Two kinds share them: a person's page, and an address for one flight or a few that belong together. The second ends 24 hours after the landing and still says how it went; a month after the flight the name is free again. A person's page goes three years after its last change.
+
+There are no accounts. The browser that takes a name keeps its key, the store only a fingerprint of it; the owner's own link (`#k=…`) opens the page for changes on another phone. A page holds flight numbers, days, airports and the name given to it, never a booking code, and it can be private. Every flight looked at in the app counts as theirs, one without a day as a wish.
 
 ## Rendering
 

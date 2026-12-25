@@ -8,6 +8,9 @@ import fs from 'node:fs';
 import { kvOn, allow, readBody, send, origin } from './_kv.js';
 import { create, load, change, shown, TOKEN_RE } from './_plan.js';
 import { parseCode, lookup, givenRoute, fmtDate, spaced } from './_flight.js';
+import { linkPage, flightSaid, flightPic, routeIn, first } from './_page.js';
+import { places } from './_name.js';
+import { known } from './_trip.js';
 
 let PAGE = null;
 async function page(req) {
@@ -22,38 +25,23 @@ const routeOf = (q) => { const f = parseCode(q.code); if (!f) return null; const
 const short = (d) => fmtDate(d).replace(/, \d{4}$/, '');
 
 async function sharePage(req, res, token) {
-  let html = await page(req), found = null;
-  if (kvOn() && TOKEN_RE.test(token)) { try { found = await load(token); } catch { found = null; } }
-  const host = origin(req), set = (re, rep) => { html = html.replace(re, rep); };
-  const invited = found && found.role === 'e' && found.rec.grp; // an invitation says what it is for, and nothing about who is going
-  const rich = found && found.role === 'v' && token === found.rec.k.view && found.rec.fl.length; // only the view link describes the plan
-  let title = 'A flight shared with you', desc = 'Open it to follow the flight live on Grounded: where it is now, and whether it is running late.', img = '';
-  if (rich) {
-    const P = found.rec, today = new Date().toISOString().slice(0, 10), fl = P.fl.slice().sort((a, b) => a.date.localeCompare(b.date)), main = fl.find((q) => q.date >= today) || fl[fl.length - 1], m = routeOf(main);
-    const one = (q) => { const x = routeOf(q); return x ? `${spaced(x.f.code)}${x.r ? ` ${x.r.o.code} → ${x.r.d.code}` : ''} ${short(q.date)}` : ''; };
-    if (fl.length === 1 && m) {
-      title = `${P.title ? P.title + ' · ' : ''}${spaced(m.f.code)}${m.r ? ` · ${m.r.o.code} → ${m.r.d.code}` : ''} · ${short(main.date)}`;
-      desc = m.r ? `Follow ${spaced(m.f.code)} from ${m.r.o.city || m.r.o.name} to ${m.r.d.city || m.r.d.name} on ${fmtDate(main.date)}, live: where it is now, and whether it is running late.` : `Follow ${spaced(m.f.code)} on ${fmtDate(main.date)}, live on Grounded.`;
-    } else {
-      title = `${P.title || 'A trip'} · ${fl.length} flights`;
-      desc = `${fl.slice(0, 6).map(one).filter(Boolean).join(' · ')}${fl.length > 6 ? ` · and ${fl.length - 6} more` : ''}. Follow each one live on Grounded.`;
-    }
-    if (m) img = `${host}/api/og?code=${encodeURIComponent(m.f.code)}&date=${main.date}${m.given ? `&r=${m.r.o.code}-${m.r.d.code}` : ''}`;
-  }
-  if (invited) { title = `Join ${found.rec.title || 'a group trip'}`; desc = 'Add your flight and see everyone on one live map: who is in the air, who is late, who has landed.'; }
-  set(/<title>[^<]*<\/title>/, `<title>${attr(title)} · Grounded</title>`);
-  set(/(<meta name="description" content=")[^"]*"/, `$1${attr(desc)}"`);
-  set(/(<meta property="og:title" content=")[^"]*"/, `$1${attr(title)}"`); set(/(<meta name="twitter:title" content=")[^"]*"/, `$1${attr(title)}"`);
-  set(/(<meta property="og:description" content=")[^"]*"/, `$1${attr(desc)}"`); set(/(<meta name="twitter:description" content=")[^"]*"/, `$1${attr(desc)}"`);
-  if (img) { set(/(<meta property="og:image" content=")[^"]*"/, `$1${attr(img)}"`); set(/(<meta name="twitter:image" content=")[^"]*"/, `$1${attr(img)}"`); }
-  set(/(<meta property="og:url" content=")[^"]*"/, `$1${attr(host + (rich ? '/t/' + token : '/'))}"`); // an owner or edit link is never written into the page
-  set(/\n?<meta property="og:video[^>]*>/g, '');
-  const pub = !!(rich && found.rec.acc.pub);
-  const head = `<head>\n${html.includes('<base href=') ? '' : '<base href="/">\n'}<meta name="referrer" content="same-origin">${pub ? '' : '\n<meta name="robots" content="noindex, nofollow">'}`;
-  html = html.replace('<head>', head);
-  res.statusCode = 200; res.setHeader('content-type', 'text/html; charset=utf-8'); res.setHeader('referrer-policy', 'same-origin');
-  if (!pub) res.setHeader('x-robots-tag', 'noindex, nofollow');
+  let found = null; if (kvOn() && TOKEN_RE.test(token)) { try { found = await load(token); } catch { found = null; } }
+  if (found && found.role === 'v' && token === found.rec.k.view && found.rec.fl.length) return viewPage(req, res, token, found.rec); // only the view link describes the plan
+  // an owner or edit link opens the app, says nothing about the flights and is never written into the page
+  let html = await page(req); const host = origin(req), set = (re, rep) => { html = html.replace(re, rep); }, invited = found && found.role === 'e' && found.rec.grp; // an invitation says what it is for, and nothing about who is going
+  const title = invited ? `Join ${found.rec.title || 'a group trip'}` : 'A flight shared with you', desc = invited ? 'Add your flight and see everyone on one live map: who is in the air, who is late, who has landed.' : 'Open it to follow the flight live on Grounded: where it is now, and whether it is running late.';
+  set(/<title>[^<]*<\/title>/, () => `<title>${attr(title)} | Grounded</title>`); const meta = (k, v) => set(new RegExp(`(<meta (?:name|property)="${k}" content=")[^"]*"`), (_, a) => `${a}${attr(v)}"`);
+  meta('description', desc); meta('og:title', title); meta('twitter:title', title); meta('og:description', desc); meta('twitter:description', desc); meta('og:url', host + '/'); set(/\n?<meta property="og:video[^>]*>/g, '');
+  html = html.replace('<head>', () => `<head>\n${html.includes('<base href=') ? '' : '<base href="/">\n'}<meta name="referrer" content="same-origin">\n<meta name="robots" content="noindex, nofollow">`);
+  res.statusCode = 200; res.setHeader('content-type', 'text/html; charset=utf-8'); res.setHeader('referrer-policy', 'same-origin'); res.setHeader('x-robots-tag', 'noindex, nofollow');
   res.setHeader('cache-control', 'public, max-age=0, s-maxage=30, stale-while-revalidate=120'); res.end(html);
+}
+async function viewPage(req, res, token, P) {
+  const today = new Date().toISOString().slice(0, 10), fl = P.fl.slice().sort((a, b) => a.date.localeCompare(b.date)), main = fl.find((q) => q.date >= today) || fl[fl.length - 1], m = routeOf(main), kn = await known(fl).catch(() => fl.map(() => ({}))), pub = !!P.acc.pub;
+  const L = fl.map((q, i) => { const x = routeOf(q); return { ...q, ...(x && x.r && !q.o ? { o: x.r.o.code, d: x.r.d.code } : {}), ...kn[i] }; }), ap = places(L), R = routeIn(L[fl.indexOf(main)], ap), F = flightSaid(m.f, R, main.date);
+  const one = (q) => { const x = routeOf(q), r = x && routeIn(q, ap); return x ? `${spaced(x.f.code)}${r ? ` ${r.o.code} to ${r.d.code}` : ''}, ${short(q.date).replace(/^\w+, /, '')}` : ''; };
+  const about = fl.length === 1 ? { title: P.title ? `${P.title}: ${F.title}` : F.title, desc: F.desc } : { title: `${P.title || 'A trip'}, ${fl.length} flights`, desc: `${L.slice(0, 6).map(one).filter(Boolean).join('; ')}${fl.length > 6 ? `; and ${fl.length - 6} more` : ''}.` };
+  return linkPage(req, res, { ...about, img: flightPic(m.f, R, main.date), path: '/t/' + token, list: pub, cache: 'public, max-age=0, s-maxage=30, stale-while-revalidate=120', boot: { k: 't', key: token, nm: P.title || '', who: P.names, v: P.v, fl: L, ap }, ...first({ fl: L, ap }, P.title, true) });
 }
 
 export default async function handler(req, res) {

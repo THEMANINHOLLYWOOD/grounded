@@ -37,7 +37,7 @@ export function parseCode(s) {
   if (!/[A-Z]/.test(al)) return null;
   const ic = IATA_ICAO[al]; return { iata: al, icao: ic || '', num, code: al + num + sfx, cs: ic ? ic + num + sfx : '', ...(sfx ? { sfx } : {}) };
 }
-export const validDate = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d || '') && !isNaN(Date.parse(d + 'T00:00:00Z')) ? d : '';
+export const validDate = (d) => { if (!/^\d{4}-\d{2}-\d{2}$/.test(d || '')) return ''; const t = Date.parse(d + 'T00:00:00Z'); return !isNaN(t) && new Date(t).toISOString().slice(0, 10) === d ? d : ''; }; // (30 February is none)
 const apOut = (A) => ({ code: A[0], name: A[1], city: A[2], region: A[3], lat: A[4], lon: A[5], country: A[6] });
 let AP = null; // IATA code -> airport, worldwide (for routes typed by hand, and the airports that line up with a partly seen leg)
 export const airport = (code) => { if (!AP) AP = new Map(AIRPORTS.map((A) => [A[0], { code: A[0], name: A[1], city: A[2], country: A[3], lat: A[4], lon: A[5] }])); return AP.get(String(code || '').toUpperCase()) || null; };

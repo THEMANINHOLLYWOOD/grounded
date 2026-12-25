@@ -1,6 +1,6 @@
 // Grounded: one small landmark per city, cut from paper. Each is a list of [colour, svg path]; the ground is y = 0, up is negative, and
 // it fits in 64 by 64. The page draws them with Path2D, the server puts the same paths in the link's picture.
-// colours: w paper, s its shaded side, i ink, c coral (one accent each), g candle light; l a thin ink line, k a coral line
+// colours: w paper, s its shaded side, i ink, c coral (one accent each), g warm light; l a thin ink line, k a coral line
 const f = (n) => +n.toFixed(2);
 const R = (x, y, w, h) => `M${f(x)} ${f(y)}h${f(w)}v${f(h)}h${f(-w)}Z`, P = (...q) => 'M' + q.reduce((s, v, i) => s + (i ? (i % 2 ? ' ' : 'L') : '') + f(v), '') + 'Z', L = (...q) => P(...q).slice(0, -1);
 const C = (x, y, r) => `M${f(x - r)} ${f(y)}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`, D = (x, y, r, h = r) => `M${f(x - r)} ${f(y)}A${r} ${h} 0 0 1 ${f(x + r)} ${f(y)}Z`; // a dome standing on y

@@ -68,7 +68,7 @@ export function apply(rec0, role, ops) {
 // ---- the store
 const kRec = (id) => 'g:pl:' + id, kVer = (id) => 'g:pv:' + id, kTok = (t) => 'g:pk:' + t;
 // write the record only if nobody else has since: the version beside it must still be the one that was read
-const CAS = "local v = redis.call('GET', KEYS[2]) if (v == ARGV[1]) or ((not v) and ARGV[1] == '') then redis.call('SET', KEYS[1], ARGV[2], 'EX', ARGV[4]) redis.call('SET', KEYS[2], ARGV[3], 'EX', ARGV[4]) return 1 end return 0";
+export const CAS = "local v = redis.call('GET', KEYS[2]) if (v == ARGV[1]) or ((not v) and ARGV[1] == '') then redis.call('SET', KEYS[1], ARGV[2], 'EX', ARGV[4]) redis.call('SET', KEYS[2], ARGV[3], 'EX', ARGV[4]) return 1 end return 0";
 async function write(rec, was) {
   const body = JSON.stringify(rec), ttl = String(TTL);
   let ok = null;
