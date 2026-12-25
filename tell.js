@@ -27,7 +27,8 @@ export function tell(T, now = Date.now()) {
   if (T.st === 'unseen') return { h: 'Not seen in the air yet', s: T.deaf ? 'The live feeds are not answering. Trying again.' : `${U ? `Usually leaves ${when === 'today' ? '' : when}${due}.`.replace('  ', ' ') + ' ' : ''}Nobody has heard it so far.` };
   if (T.st === 'past') return { h: `${O} to ${D}`, s: `${c} ${when}. Nobody recorded the way it flew, so the line is the direct one.` };
   if (U && now > U.t0) return { h: 'Due out about now', s: `Usually leaves${due}. Nobody has heard it yet.` };
-  const n = Math.round((Date.parse(T.date) - Date.parse(today)) / DAY); return { h: `Leaves ${when}${due}`, s: n > 1 ? `In ${n} days. The plane shows here on the day.` : 'The plane shows here once it powers up.' };
+  const n = Math.round((Date.parse(T.date) - Date.parse(today)) / DAY); if (!U && dayAt(now - 5 * HOUR, T.o) >= T.date) return { h: `Not seen yet${n ? '' : ' today'}`, s: 'When it leaves isn\u2019t known. The plane shows here once it powers up.' }; // the day has begun there: it may have left already without anybody hearing it
+  return { h: `Leaves ${when}${due}`, s: n > 1 ? `In ${n} days. The plane shows here on the day.` : 'The plane shows here once it powers up.' };
 }
 
 // how much of the way is flown, 0 to 1
