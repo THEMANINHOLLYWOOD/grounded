@@ -37,7 +37,7 @@ async function routeOf(f, r, date) {
 
 // ---- the last day of one aircraft: its flights and the way of each. One copy serves everybody; it is read again only when what is wanted is
 // not in it, and the more was read today the longer that takes
-const DAYS = new Map(), GOING = new Map(), kDay = (hex) => 'g:tr:' + hex, kSpent = () => 'g:trn:' + new Date().toISOString().slice(0, 10); let SPENT = { k: '', n: 0, at: 0 };
+const DAYS = new Map(), GOING = new Map(), kDay = (hex) => 'g:tr:' + hex, kSpent = () => 'g:trn:' + new Date(Date.now()).toISOString().slice(0, 10); let SPENT = { k: '', n: 0, at: 0 };
 const zip = (o) => zlib.gzipSync(JSON.stringify(o)).toString('base64'), unzip = (s) => { try { return JSON.parse(zlib.gunzipSync(Buffer.from(s, 'base64')).toString()); } catch { return null; } };
 async function spent() { const k = kSpent(); if (!kvOn()) return SPENT.k === k ? SPENT.n : 0; if (SPENT.k !== k || Date.now() - SPENT.at > MIN) { const [n] = await kv([['GET', k]]).catch(() => [0]); SPENT = { k, n: +n || 0, at: Date.now() }; } return SPENT.n; }
 async function count() { const k = kSpent(); SPENT = { k, n: (SPENT.k === k ? SPENT.n : 0) + 1, at: SPENT.at }; if (kvOn()) await kv([['INCR', k], ['EXPIRE', k, '172800']]).catch(() => {}); }

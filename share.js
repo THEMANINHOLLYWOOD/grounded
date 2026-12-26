@@ -159,13 +159,13 @@ export default function init(G) {
       const seed = JR.on && JR.f && JR.e ? [JR.e] : [], fl = seed.map((x) => ({ code: x.code, date: x.date, o: x.o || '', d: x.d || '', t: 0 }));
       const r = await api('', { title, group: true, names: [who.trim().slice(0, 24)], fl });
       if (r.s !== 200 || !r.j.plan) gsay(r.s === 429 ? 'That is a lot of trips in one hour. Try again later.' : r.s === 503 ? 'Group trips are not switched on here yet.' : 'Could not start the trip just now. Try again in a moment.');
-      else { G2.making = false; ENT.clear(); for (const x of seed) { x.t = 0; ENT.set(fkey({ code: x.code, date: x.date, o: x.o, d: x.d, t: 0 }), x); } take({ ...r.j, me: 0 }, r.j.links.own); $('flCode').value = ''; await refill(); classes(); drawHead(); SH.url(); drawList(); drawBell(); P.open = true; P.more = false; classes(); drawSheet(); say('Your trip is ready. Send everyone the link.', true); }
-    } else if (await joinAs(who.trim())) { drawHead(); if (!P.fl.some((q) => (q.t | 0) === P.me)) { panel.classList.add('adding'); $('flCode').value = ''; try { $('flCode').focus(); } catch { /* not shown */ } } logRender(); }
+      else { G2.making = false; ENT.clear(); for (const x of seed) { x.t = 0; ENT.set(fkey({ code: x.code, date: x.date, o: x.o, d: x.d, t: 0 }), x); } take({ ...r.j, me: 0 }, r.j.links.own); $('flCode').value = ''; await refill(); classes(); drawHead(); SH.url(); drawList(); drawBell(); P.open = true; P.more = false; classes(); drawSheet(); count('trip made', { flights: seed.length }); say('Your trip is ready. Send everyone the link.', true); }
+    } else if (await joinAs(who.trim())) { count('trip joined'); drawHead(); if (!P.fl.some((q) => (q.t | 0) === P.me)) { panel.classList.add('adding'); $('flCode').value = ''; try { $('flCode').focus(); } catch { /* not shown */ } } logRender(); }
     G2.busy = false;
   });
   async function invite(send) { const u = inviteUrl();
-    if (send && navigator.share) { try { await navigator.share({ title: P.title || 'Our trip', text: `Add your flight to ${P.title || 'our trip'}, and see everyone on one live map`, url: u }); return; } catch (err) { if (err && err.name === 'AbortError') return; } }
-    say(await copy(u) ? 'Link copied.' : u, true); }
+    if (send && navigator.share) { try { await navigator.share({ title: P.title || 'Our trip', text: `Add your flight to ${P.title || 'our trip'}, and see everyone on one live map`, url: u }); sent('trip', 'sent'); return; } catch (err) { if (err && err.name === 'AbortError') return; } }
+    const ok = await copy(u); sent('trip', ok ? 'copied' : 'shown'); say(ok ? 'Link copied.' : u, true); }
   $('plFollow').addEventListener('click', () => bell.click());
   function say(t, keep) { const el = $('shMsg'); if (!el) return; el.textContent = t || ''; clearTimeout(msgT); if (t && !keep) msgT = setTimeout(() => { if (el.textContent === t) el.textContent = ''; }, 7000); }
   const note = (t) => { $('flNote').textContent = t; };
@@ -244,6 +244,7 @@ export default function init(G) {
     try { await navigator.clipboard.writeText(text); return true; } catch { /* older browsers, or no permission */ }
     try { const t = document.createElement('textarea'); t.value = text; t.setAttribute('readonly', ''); t.style.cssText = 'position:fixed;left:-99px;top:0;opacity:0'; document.body.appendChild(t); t.select(); const ok = document.execCommand('copy'); t.remove(); return !!ok; } catch { return false; }
   }
+  const count = (n, p) => globalThis.tally?.(n, p), sent = (what, how) => count('shared', { what, how }); // (tally.js: what was passed on and how, never the link)
   const shortUrl = (u) => u.replace(/^https?:\/\//, '');
   const sw = (key, on, label) => `<button type="button" class="shSw" role="switch" data-a="acc" data-key="${key}" aria-checked="${on ? 'true' : 'false'}" aria-label="${label}"></button>`;
   // One field holds the end of the link: the flight's own address (its number and day), or the name of their page. It works as it stands; typed over, the
@@ -258,8 +259,8 @@ export default function init(G) {
     let ok, no; const text = new Promise((a, c) => { ok = a; no = c; }); text.catch(() => {}); const copying = send ? null : copySoon(text); let url = `${location.origin}/${N.was}`; N.busy = true; box.classList.add('busy'); clearTimeout(N.t); N.n++;
     if (fresh) { const M = await OWN.load(); if (M && !one) M.gather(); const r = M ? await (one ? M.link(N.v, q) : M.name(N.v)).catch(() => ({ say: 'That did not reach the server. Try again.' })) : { say: 'That did not reach the server. Try again.' }; if (r.error || !r.n) { no(new Error('taken')); N.busy = false; box.classList.remove('busy'); hint(r.say || 'That did not work. Try again.', true, tries(r)); return; } url = `${location.origin}/${r.n}`; N.key = ''; if (one) G.flUrl(); }
     N.busy = false; box.classList.remove('busy'); ok(url); if (fresh) drawSheet(); const title = one ? G.flTitle() : 'My flights';
-    if (send) { try { await navigator.share({ title, url }); return; } catch (e) { if (e && e.name === 'AbortError') return; if (fresh) { hint('It is yours. Tap Share to send it.'); return; } } } // (some phones let a page open the share sheet only right after the tap)
-    if ((await copying) || (await copy(url))) hint('Copied.'); else hint(url);
+    if (send) { try { await navigator.share({ title, url }); sent(one ? 'flight' : 'page', 'sent'); return; } catch (e) { if (e && e.name === 'AbortError') return; if (fresh) { hint('It is yours. Tap Share to send it.'); return; } } } // (some phones let a page open the share sheet only right after the tap)
+    const ok2 = (await copying) || (await copy(url)); sent(one ? 'flight' : 'page', ok2 ? 'copied' : 'shown'); hint(ok2 ? 'Copied.' : url);
   }
   function drawSheet() {
     box.hidden = !P.open; panel.classList.toggle('sh', P.open); if (!P.open) { box.innerHTML = ''; return; }
@@ -289,7 +290,7 @@ export default function init(G) {
     h += '<div id="shMsg" aria-live="polite"></div>';
     box.innerHTML = h; if (keepMsg) $('shMsg').textContent = keepMsg; if (typing && $('shIn')) $('shIn').focus();
   }
-  SH.sheet = () => { P.open = !P.open; P.ask = ''; P.more = false; N.key = ''; if (P.open && !P.on) { P.which = 'one'; OWN.load().then((M) => { if (M && P.open && !P.on && !N.busy) { M.gather(); if (N.v === N.was) drawSheet(); } }); } drawSheet(); if (P.open) { say(''); try { box.scrollIntoView({ block: 'nearest' }); } catch { /* nothing to scroll */ } } };
+  SH.sheet = () => { P.open = !P.open; if (P.open) count('panel opened', { panel: 'share' }); P.ask = ''; P.more = false; N.key = ''; if (P.open && !P.on) { P.which = 'one'; OWN.load().then((M) => { if (M && P.open && !P.on && !N.busy) { M.gather(); if (N.v === N.was) drawSheet(); } }); } drawSheet(); if (P.open) { say(''); try { box.scrollIntoView({ block: 'nearest' }); } catch { /* nothing to scroll */ } } };
   // the clipboard has to be asked for during the tap itself (Safari), before the link exists: it is handed a promise of the text
   function copySoon(p) { try { if (window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) return navigator.clipboard.write([new ClipboardItem({ 'text/plain': p.then((t) => new Blob([t], { type: 'text/plain' })) })]).then(() => true, () => false); } catch { /* an older browser */ } return Promise.resolve(false); }
   async function make(btn) {
@@ -302,11 +303,11 @@ export default function init(G) {
     if (r.s !== 200 || !r.j.plan) { refuse(new Error('no link')); for (const x of box.querySelectorAll('[data-a="make"]')) x.disabled = false; say(r.s === 429 ? 'That is a lot of links in one hour. Try again later.' : r.s === 503 ? 'Live links are not switched on here yet.' : 'Could not make the link just now. Try again in a moment.'); return; }
     ENT.clear(); for (const e of seed) ENT.set(fkey({ code: e.code, date: e.date, o: e.o, d: e.d, t: e.t }), e);
     take(r.j, r.j.links.own); await refill(); classes(); drawHead(); SH.url(); drawList();
-    P.more = false; given(viewUrl()); drawSheet(); drawBell();
+    P.more = false; given(viewUrl()); drawSheet(); drawBell(); count('live link made', { flights: fl.length });
     if (send) { const how = await sendLink(); say(how === 'sent' ? 'Sent. You can change who sees it here any time.' : how === 'stopped' ? 'Your live link is ready. Tap send whenever you like.' : 'Your live link is ready. Tap send.', true); return; }
-    const ok = (await copying) || (await copy(viewUrl())); say(ok ? 'Link copied.' : 'Your link is ready. Copy it above.', true);
+    const ok = (await copying) || (await copy(viewUrl())); sent('live link', ok ? 'copied' : 'shown'); say(ok ? 'Link copied.' : 'Your link is ready. Copy it above.', true);
   }
-  async function sendLink() { const n = P.fl.length, f = P.fl[0], title = P.title || (n > 1 ? `${n} flights` : f ? spacedCode(f.code) : 'A flight'); try { await navigator.share({ title, text: `Follow ${title} live on Grounded`, url: viewUrl() }); return 'sent'; } catch (e) { return e && e.name === 'AbortError' ? 'stopped' : 'blocked'; } }
+  async function sendLink() { const n = P.fl.length, f = P.fl[0], title = P.title || (n > 1 ? `${n} flights` : f ? spacedCode(f.code) : 'A flight'); try { await navigator.share({ title, text: `Follow ${title} live on Grounded`, url: viewUrl() }); sent('live link', 'sent'); return 'sent'; } catch (e) { return e && e.name === 'AbortError' ? 'stopped' : 'blocked'; } }
   box.addEventListener('click', async (ev) => {
     const b = ev.target.closest('button[data-a]'); if (!b) return; const a = b.dataset.a;
     if (a === 'which') { P.which = b.dataset.w === 'me' ? 'me' : 'one'; drawSheet(); return; }
@@ -315,16 +316,17 @@ export default function init(G) {
     if (a === 'make') return make(b);
     if (a === 'group') { P.open = false; drawSheet(); G2.making = false; SH.group(); return; }
     if (!P.on) return;
-    if (a === 'copy') { const l = b.dataset.l, u = `${location.origin}/t/${P.links[l] || ''}`; if (!P.links[l]) return; const ok = await copy(u);
+    if (a === 'copy') { const l = b.dataset.l, u = `${location.origin}/t/${P.links[l] || ''}`; if (!P.links[l]) return; const ok = await copy(u); sent(l === 'own' ? 'owner link' : l === 'edit' ? 'edit link' : 'live link', ok ? 'copied' : 'shown');
       say(ok ? (l === 'own' ? 'Owner link copied. Keep it to yourself.' : l === 'edit' ? 'Edit link copied. Whoever has it can change the plan.' : P.acc.view ? 'Link copied.' : 'Link copied. It will not open until you switch viewing on.') : u, !ok); return; }
     if (a === 'send') { await sendLink(); return; } if (a === 'invite' || a === 'invcopy') return invite(a === 'invite');
     if (P.role !== 'o') return;
     if (a === 'acc') { const key = b.dataset.key, on = b.getAttribute('aria-checked') !== 'true'; b.setAttribute('aria-checked', on ? 'true' : 'false'); const r = await post([{ op: 'access', [key]: on }]);
+      if (r.s === 200 && r.j.plan) count('link access changed', { who: key === 'pub' ? 'public' : key === 'edit' ? 'others can add' : 'others can look', on });
       if (r.s === 200 && r.j.plan) say(key === 'pub' ? (on ? 'Public. Search engines may list the link.' : 'No longer public.') : key === 'edit' ? (on ? 'The edit link works now. Copy it for the people planning with you.' : 'The edit link is off.') : on ? 'Anyone with the link can view.' : 'The link is off. Only you can open this plan.'); return; }
     if (a === 'reset' || a === 'delete') { P.ask = a; drawSheet(); return; }
     if (a === 'cancel') { P.ask = ''; drawSheet(); return; }
-    if (a === 'reset2') { P.ask = ''; const r = await post([{ op: 'reset' }]); if (r.s === 200 && r.j.plan) { drawSheet(); say('New links made. The old ones no longer work.'); alertSync(); } return; }
-    if (a === 'delete2') { P.ask = ''; await post([{ op: 'delete' }]); }
+    if (a === 'reset2') { P.ask = ''; const r = await post([{ op: 'reset' }]); if (r.s === 200 && r.j.plan) { drawSheet(); count('link reset'); say('New links made. The old ones no longer work.'); alertSync(); } return; }
+    if (a === 'delete2') { P.ask = ''; const r = await post([{ op: 'delete' }]); if (r.s === 200) count('link deleted'); }
   });
 
   box.addEventListener('input', (e) => { if (e.target.id === 'shIn') typed(e.target.value); }); box.addEventListener('keydown', (e) => e.stopPropagation()); box.addEventListener('submit', (e) => { e.preventDefault(); const b = box.querySelector('[data-a="give"]'); if (b) b.click(); });
@@ -389,20 +391,20 @@ export default function init(G) {
   }
   bell.addEventListener('click', async () => {
     if (AL.busy || !JR.on) return;
-    if (!AL.ok) { const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), home = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
-      tell(ios && !home ? 'On an iPhone, alerts come from the Home Screen app. Tap Share, then Add to Home Screen. It opens on this flight: tap alerts there.' : 'This browser cannot show alerts.'); return; }
-    if (Notification.permission === 'denied') { tell('Alerts are blocked for this site in your browser settings.'); return; }
+    const no = (why) => count('alerts refused', { why }); if (!AL.ok) { const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), home = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+      no(ios && !home ? 'needs the home screen' : 'browser cannot'); tell(ios && !home ? 'On an iPhone, alerts come from the Home Screen app. Tap Share, then Add to Home Screen. It opens on this flight: tap alerts there.' : 'This browser cannot show alerts.'); return; }
+    if (Notification.permission === 'denied') { no('blocked'); tell('Alerts are blocked for this site in your browser settings.'); return; }
     AL.busy = true;
     try {
       if (watching()) { const sub = await subscription(false), a = alerts(), del = P.on && a.pid === P.id ? a.fl.slice() : [{ code: JR.f.code, date: JR.date }];
-        if (sub) await alertPost(sub, [], del, false); else store.set(AKEY, JSON.stringify({ fl: [], pid: '' })); tell('Alerts are off.'); }
+        if (sub) await alertPost(sub, [], del, false); else store.set(AKEY, JSON.stringify({ fl: [], pid: '' })); count('alerts off'); tell('Alerts are off.'); }
       else {
-        const add = wanted(); if (!add.length) { tell(JR.route && JR.pts ? 'This flight has already landed.' : 'Alerts need the route. Pick the two airports first.'); AL.busy = false; return; }
-        const perm = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission(); if (perm !== 'granted') { tell('No alerts without your permission. Nothing was switched on.'); AL.busy = false; drawBell(); return; }
-        const sub = await subscription(true), ok = await alertPost(sub, add, [], true);
+        const add = wanted(); if (!add.length) { no(JR.route && JR.pts ? 'has landed' : 'no route'); tell(JR.route && JR.pts ? 'This flight has already landed.' : 'Alerts need the route. Pick the two airports first.'); AL.busy = false; return; }
+        const perm = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission(); if (perm !== 'granted') { no('not allowed'); tell('No alerts without your permission. Nothing was switched on.'); AL.busy = false; drawBell(); return; }
+        const sub = await subscription(true), ok = await alertPost(sub, add, [], true); if (ok) count('alerts on', { flights: add.length }); else no('failed');
         tell(ok ? `Alerts are on${add.length > 1 ? ` for ${add.length} flights` : ''}. You will hear if it is held up, when it takes off and when it is about to land.` : 'Could not switch alerts on just now. Try again in a moment.');
       }
-    } catch { tell('Could not switch alerts on just now. Try again in a moment.'); }
+    } catch { no('failed'); tell('Could not switch alerts on just now. Try again in a moment.'); }
     AL.busy = false; drawBell(); tickPing();
   });
   // someone has to look at the flights for alerts to go out: an open page asks the server to, at most once a minute (the server

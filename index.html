@@ -4,9 +4,11 @@
 <base href="/">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="strict-origin">
 <title>Grounded</title>
 <meta name="description" content="The whole world on one live map: planes, ships, trains, buses and street traffic, from every continent down to a single street. Follow your own flight, share it, and move back through the day.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23ffffff'/%3E%3Crect x='28' y='26' width='8' height='28' rx='2' fill='%23e9e6df'/%3E%3Cpath d='M32 8c5 7 7 11 7 14a7 7 0 0 1-14 0c0-3 2-7 7-14z' fill='%23f29a1f'/%3E%3C/svg%3E">
+<script>window.tally = window.tally || function () { (tally.q = tally.q || []).push([Date.now(), arguments]); }; /* what people do here, kept until tally.js has come */</script>
 <script>{ // start the downloads at once: the land, the day of flights, and a recorded stretch when the address asks for one
   let q = new URLSearchParams(location.search); const was = q.get('at') || '';
   if (was.includes(',')) { q.delete('at'); q.delete('big'); q.set('see', was); if (q.has('city')) { q.set('town', q.get('city')); q.delete('city'); } history.replaceState(null, '', '/?' + q.toString().replace(/%2C/g, ',')); } // a link of the old world page: the same place on this map
@@ -151,7 +153,7 @@
   #toast.on { opacity: 1; } #toast b { color: var(--ink); font-weight: 600; }
 
   #about { right: 22px; bottom: 84px; width: min(312px, calc(100vw - 44px)); max-height: calc(100vh - 140px); max-height: calc(100dvh - 140px); overflow: auto; overscroll-behavior: contain; padding: 18px 20px 14px; font-size: 13px; line-height: 1.45; color: var(--mid); transform-origin: 90% 100%; box-sizing: border-box; }
-  #about h2 { margin: 0 0 10px; font: 300 22px/1.15 ui-sans-serif, system-ui, sans-serif; letter-spacing: -.01em; color: var(--ink); } #about ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; } #about a { color: inherit; } #about b { color: var(--ink); font-weight: 600; }
+  #about h2 { margin: 0 0 10px; font: 300 22px/1.15 ui-sans-serif, system-ui, sans-serif; letter-spacing: -.01em; color: var(--ink); } #about ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; } #about a { color: inherit; } #about b { color: var(--ink); font-weight: 600; } #tallyBtn { padding: 0; color: var(--ink); text-decoration: underline; }
   #aboutFly { margin: 14px 0 2px; padding: 8px 15px; border-radius: 17px; background: var(--ink); color: #fff; font-weight: 600; } #aboutFly:active { transform: scale(.97); }
   #aboutSrc { margin-top: 8px; font-size: 11.5px; line-height: 1.55; } #aboutSrc summary { cursor: pointer; padding: 5px 0; color: var(--muted); list-style: none; } #aboutSrc summary::-webkit-details-marker { display: none; } #aboutSrc summary:hover, #aboutSrc[open] summary { color: var(--ink); } #aboutSrc p { margin: 6px 0 0; }
   #goto { right: 22px; bottom: 84px; width: min(290px, calc(100vw - 44px)); padding: 14px 16px; font-size: 11.5px; transform-origin: 80% 100%; }
@@ -399,8 +401,8 @@
 <script>{ // a start that fails (no connection, or a file that did not come) says so and tries again: at a tap, the moment the connection is back, and up to three times by itself. The page is only left once the site answers
   const f = document.getElementById('fade'), m = document.getElementById('loadMsg'), K = 'grounded.again', say = (t) => { m.textContent = t; f.classList.add('again'); f.onclick = go; }; let over = false, open = false, asks = 0, due = 0;
   const go = () => { clearTimeout(due); fetch('/manifest.webmanifest', { cache: 'no-store' }).then(() => { if (!open) location.reload(); }, () => { if (open) return; say('no connection · tap to try again'); clearTimeout(due); due = setTimeout(go, Math.min(30000, 3000 * 2 ** asks++)); }); };
-  const slow = setTimeout(() => { if (!over) say('slow connection · tap to restart'); }, 20000); // (it goes on loading; what has come is kept by the browser)
-  window.again = () => { if (over) return; over = true; clearTimeout(slow); let n = 3; try { n = +(sessionStorage.getItem(K) || 0); sessionStorage.setItem(K, n + 1); } catch { n = 3; /* it cannot count, so only by hand */ } say('did not load · tap to try again'); addEventListener('online', go); if (n < 3) due = setTimeout(go, [1500, 4000, 10000][n]); };
+  const count = (n, p) => window.tally && window.tally(n, p), slow = setTimeout(() => { if (!over) { say('slow connection · tap to restart'); count('start slow'); } }, 20000); // (it goes on loading; what has come is kept by the browser)
+  window.again = () => { if (over) return; over = true; clearTimeout(slow); let n = 3; try { n = +(sessionStorage.getItem(K) || 0); sessionStorage.setItem(K, n + 1); } catch { n = 3; /* it cannot count, so only by hand */ } say('did not load · tap to try again'); count('start failed', { try: n + 1 }); addEventListener('online', go); if (n < 3) due = setTimeout(go, [1500, 4000, 10000][n]); };
   window.started = () => { over = open = true; clearTimeout(slow); clearTimeout(due); // (open: a restart that was asked for a moment ago must not take it away again)
     f.classList.remove('again'); f.onclick = null; try { sessionStorage.removeItem(K); } catch { /* */ } }; }</script>
 <div id="veil"></div><canvas id="names" aria-hidden="true"></canvas><div id="foot"></div><div id="credit" hidden>© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> · <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a></div>
@@ -508,6 +510,8 @@ const lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a, b) => Math.min(b, Math
 const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+// what went wrong and was caught: said in the console each time, and counted once for each place
+const TOLD = new Set(), trouble = (at, e, how = 'warn') => { console[how](at, e); if (TOLD.has(at)) return; TOLD.add(at); tally('trouble', { at, said: String((e && e.message) || e).slice(0, 160) }); };
 const X_SVG = '<svg width="10" height="10" viewBox="0 0 10 10"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>';
 
 // ---------- projection: one flat map of the whole world (geo.js) ----------
@@ -520,7 +524,7 @@ function regionOfLL(lat, lon) { if (lat > 17.5 && lat < 24 && lon > -162 && lon 
 
 // ---------- renderer / camera. How a frame is lit and finished is in render.js ----------
 let NOGL = false;
-const renderer = (() => { try { return new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' }); } catch (e) { NOGL = true; console.warn('no WebGL', e);
+const renderer = (() => { try { return new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' }); } catch (e) { NOGL = true; trouble('no WebGL', e);
   const cv = document.createElement('canvas'), nop = () => {}, xr = new Proxy({ enabled: false, isPresenting: false }, { get: (t, k) => (k in t ? t[k] : nop), set: (t, k, v) => { t[k] = v; return true; } });
   const base = { domElement: cv, xr, capabilities: { maxTextureSize: 4096 }, info: { render: { calls: 0 } }, getSize: (v) => v.set(innerWidth, innerHeight), getPixelRatio: () => 1, getContext: () => null,
     setAnimationLoop: (fn) => { const tick = (t) => { fn(t); requestAnimationFrame(tick); }; requestAnimationFrame(tick); } };
@@ -583,7 +587,7 @@ if (!NOGL) { try {
   ENV = studio(THREE, renderer); BAL = balance(THREE, renderer, ENV, SUN_AT); scene.environment = ENV; scene.environmentIntensity = BAL.env; sun.intensity = BAL.sun; TEX.paper = paper(THREE); TEX.skin = skin(THREE);
   FIN = new Finish(THREE, renderer, { level: Q.has('og') || Q.has('shot') || cine ? 0 : Q.has('gfx') ? +Q.get('gfx') : coarse ? 2 : 3, start: Q.has('gfx') ? 0 : Math.max(SHARP > 1 ? 1 : 0, paceWas()), share: SHARP > 1 }); if (Q.has('gfx')) FIN.pace.locked = true; if (matchMedia('(prefers-reduced-motion: reduce)').matches) FIN.blur = 0;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; sun.castShadow = FIN.max > 0; const c = sun.shadow; c.mapSize.setScalar(coarse ? 1024 : 2048); c.radius = coarse ? 2.2 : 3.2; c.bias = -0.0006; c.normalBias = 0.004; c.camera.near = 1; c.camera.far = 90;
-} catch (e) { console.warn('light', e); } }
+} catch (e) { trouble('light', e); } }
 if (!ENV) { scene.add(new THREE.HemisphereLight(0xffffff, 0xe7e3db, 2.6)); sun.intensity = 1.4; }
 // painted, moulded or cut from paper: the three finishes
 const paint = (o = {}) => new THREE.MeshStandardMaterial({ roughness: 0.42, metalness: 0.08, normalMap: TEX.skin && TEX.skin[0], roughnessMap: TEX.skin && TEX.skin[1], normalScale: new THREE.Vector2(0.5, 0.5), ...o });
@@ -623,11 +627,11 @@ const NM = names({ canvas: $('names'), G, coarse, reduce: matchMedia('(prefers-r
 let warmT = 0; const warmSoon = (ms = 120) => { if (!FIN) return; clearTimeout(warmT); warmT = setTimeout(() => { if (!ready || XR.on) { warmSoon(600); return; } FIN.warm(scene, camera).catch(() => {}); }, ms); };
 const joins = async (list) => { if (!FIN) return; for (const q of list) FIN.track(q); if (ready && !XR.on) await Promise.race([FIN.warm(scene, camera).catch(() => {}), new Promise((r) => setTimeout(r, 1500))]); else warmSoon(); };
 // (one failed request must not leave the whole visit without a map: it is asked for again until it comes)
-let landTry = 0; const landAsk = (p) => G.load(p).then(() => { if (landTry > 1) toast('The map is here'); }).catch((e) => { console.warn('land', e); const n = landTry++; setTimeout(() => landAsk(off('land', '/d/w1/world.json?' + landTry)), [1500, 5000, 12000, 30000][Math.min(n, 3)]); if (n === 1) try { toast('The map is slow to arrive. Trying again.'); } catch { /* the page is still being put together */ } });
+let landTry = 0; const landAsk = (p) => G.load(p).then(() => { if (landTry > 1) toast('The map is here'); }).catch((e) => { trouble('land', e); const n = landTry++; setTimeout(() => landAsk(off('land', '/d/w1/world.json?' + landTry)), [1500, 5000, 12000, 30000][Math.min(n, 3)]); if (n === 1) try { toast('The map is slow to arrive. Trying again.'); } catch { /* the page is still being put together */ } });
 const landReady = landAsk(LANDP);
 // the graphics card dropped everything (a phone that was short of memory, a laptop waking up): three.js brings back what the page still holds; the
 // light has to be made again, and so do the tiles, whose copies were let go
-renderer.domElement.addEventListener('webglcontextrestored', () => { try { if (ENV) { ENV = studio(THREE, renderer); scene.environment = ENV; } } catch (e) { console.warn('light', e); } G.again(); RELIEF.again(); if (FIN) FIN.fresh = true; });
+renderer.domElement.addEventListener('webglcontextrestored', () => { try { if (ENV) { ENV = studio(THREE, renderer); scene.environment = ENV; } } catch (e) { trouble('light', e); } G.again(); RELIEF.again(); if (FIN) FIN.fresh = true; });
 // things that move and must hold still to the pixel close up are written relative to G.org, inside this group
 const NEARG = new THREE.Group(); scene.add(NEARG);
 
@@ -1214,7 +1218,7 @@ const ring = new THREE.Mesh(new THREE.RingGeometry(0.88, 1, 48), new THREE.MeshB
 const apRing = new THREE.Mesh((() => { const g = new THREE.RingGeometry(0.9, 1, 48); g.rotateX(-Math.PI / 2); return g; })(), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.0, 0.33, 0.035), depthTest: false })); apRing.visible = false; apRing.renderOrder = 8; scene.add(apRing);
 
 const ap = (i) => i >= 0 ? D.airports[i] : null;
-const airline = (cs) => AIRLINES[cs.slice(0, 3)] || '';
+const airline = (cs) => AIRLINES[cs.slice(0, 3)] || '', carrier = (cs) => airline(cs) || (/^[A-Z]{3}(?=\d)/.exec(cs) || ['other'])[0]; // (the second for the count: an airline we have no name for by its letters, a plane under its own sign as one of the others)
 // the picked flight's whole way, at the heights the planes are shown at, on the copy of the map that is on screen
 const PATHAT = { k: -1, off: 0, e: 0, c: 0 };
 function drawPath(force) { const k = selFlight; if (k < 0) return; const t = track(k), m = clamp(Math.round(time.T / STEP - FS[k]), 0, t.n - 1), off = nearX(t.X[m]) - t.X[m], P = PATHAT; if (!force && P.k === k && P.off === off && Math.abs(HY.c / P.c - 1) < 0.02 && Math.abs(HY.e / P.e - 1) < 0.02) return; P.k = k; P.off = off; P.e = HY.e; P.c = HY.c; const a = pathLine.geometry.attributes.position; for (let i = 0; i < t.n; i++) a.setXYZ(i, t.X[i] + off, hy(t.Y[i]), t.Z[i]); a.needsUpdate = true; }
@@ -1223,12 +1227,12 @@ function selectFlight(k, jump) {
   if (k < 0) { pathLine.visible = ring.visible = dropLine.visible = false; follow = false; $('card').classList.remove('on'); return; }
   pathLine.geometry.dispose(); pathLine.geometry = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(FN[k] * 3), 3)); pathLine.visible = true; drawPath(true);
   if (jump && !isActive(k, time.T)) seek(clamp(FS[k] * STEP + Math.min(600, (FN[k] - 1) * STEP * 0.3), 0, TMAX));
-  FI = analyseFlight(k); renderCard();
+  FI = analyseFlight(k); renderCard(); tally('plane opened', { airline: carrier(csOf(k) || ''), type: typeOf(k) || '', live: false });
 }
 function selectAirport(a) {
   dropMove();  selFlight = -1; pathLine.visible = ring.visible = dropLine.visible = false; follow = false; selAirport = a; document.body.classList.toggle('sel', a >= 0); cardKey = '';
   if (a < 0) { apRing.visible = false; $('card').classList.remove('on'); return; }
-  renderCard();
+  renderCard(); tally('airport opened', { code: D.airports[a][0] });
 }
 const clearSel = () => { selLive = null; selectFlight(-1); selectAirport(-1); };
 const oneCard = () => { document.body.classList.add('sel'); if (isOpen('flight') && !FV.on && !JR.on && matchMedia('(max-width: 640px)').matches) flToggle(false); }; // (a phone has room for one: what was tapped takes the place of an empty “add a flight”)
@@ -1270,7 +1274,7 @@ function renderCard() {
   card.classList.add('on');
 }
 // hand a link on: the phone's own share sheet, or the clipboard
-function passOn(title, url) { if (navigator.share && coarse) navigator.share({ title, url }).catch(() => {}); else navigator.clipboard.writeText(url).then(() => toast('Link copied')).catch(() => prompt('Copy this link', url)); }
+function passOn(title, url, what) { const did = (how) => tally('shared', { what, how }); if (navigator.share && coarse) navigator.share({ title, url }).then(() => did('sent')).catch(() => {}); else navigator.clipboard.writeText(url).then(() => { toast('Link copied'); did('copied'); }).catch(() => { did('shown'); prompt('Copy this link', url); }); }
 // a link to exactly this piece of the map: /?see=latitude,longitude,zoom
 const seeLink = (x = controls.target.x, z = controls.target.z, zoom = camera.zoom) => { const [la, lo] = GEO.unplaceXY(x, -z), Z = Math.log2(zoom * innerHeight / (camera.top - camera.bottom) * GEO.W / 512); return `${location.origin}/?see=${la.toFixed(4)},${lo.toFixed(4)},${Z.toFixed(1)}`; };
 $('card').addEventListener('click', (e) => {
@@ -1280,12 +1284,12 @@ $('card').addEventListener('click', (e) => {
   else if (b.id === 'cLine') { fx('press'); exFocus({ line: EX.sel.line, go: true }); }
   else if (b.id === 'cMark') { fx('press'); lmGo(EX.sel.mark.id, true); }
   else if (b.id === 'cAround') { const q = EX.sel.mark; fx('press'); const [x, y] = placeLL(q.lat, q.lon); exTown(townHere(x, -y) || { name: q.place, cc: ccAt(x, y), lat: q.lat, lon: q.lon }, { tab: 'do', fly: false }); }
-  else if (b.id === 'cShare' && EX.sel && EX.sel.mark) { const q = EX.sel.mark, v = lmView(q); fx('press'); passOn(`${q.name}, on Grounded`, `${seeLink(v.x, v.z, v.zoom)}&mark=${q.id}`); }
+  else if (b.id === 'cShare' && EX.sel && EX.sel.mark) { const q = EX.sel.mark, v = lmView(q); fx('press'); passOn(`${q.name}, on Grounded`, `${seeLink(v.x, v.z, v.zoom)}&mark=${q.id}`, 'landmark'); }
   else if (b.id === 'cRide') { const q = EX.sel.spot; fx('press'); exGuide('ride', { name: q.name, lat: q.lat, lon: q.lon }); }
-  else if (b.id === 'cShare' && MOV.sel) { const q = MOV.F.get(MOV.sel.kind, MOV.sel.id); if (q) { fx('press'); passOn(`${$('card').querySelector('h2').textContent}, live on Grounded`, seeLink(q.x, q.z, Math.max(camera.zoom, 40)) + (MOV.sel.kind === 'ship' ? '&ship=' + MOV.sel.id : '')); } }
+  else if (b.id === 'cShare' && MOV.sel) { const q = MOV.F.get(MOV.sel.kind, MOV.sel.id); if (q) { fx('press'); passOn(`${$('card').querySelector('h2').textContent}, live on Grounded`, seeLink(q.x, q.z, Math.max(camera.zoom, 40)) + (MOV.sel.kind === 'ship' ? '&ship=' + MOV.sel.id : ''), MOV.sel.kind); } }
   else if (b.id === 'cShare') { const p = selLive && LIVE.byHex.get(selLive); if (!p) return; fx('press'); const m = /^([A-Z]{3})(\d.*)$/.exec(p.cs || ''), code = m && ICAO_IATA_L[m[1]] ? ICAO_IATA_L[m[1]] + m[2] : p.cs, date = leftOn(ROUTES.get(p.cs), p, Date.now()).date, url = location.origin + (LEG ? LEG.pageOf({ code, date }) : `/f/${code}/${date}`); ownWish(p.cs);
-    passOn(`${spacedCode(code)}, live on Grounded`, url); }
-  else if (b.id === 'cFollow') { follow = !follow; fx('press'); const p = follow && selLive && LIVE.byHex.get(selLive); if (p) ownWish(p.cs); renderCard(); }
+    passOn(`${spacedCode(code)}, live on Grounded`, url, 'plane'); }
+  else if (b.id === 'cFollow') { follow = !follow; fx('press'); if (follow) tally('plane followed', { live: LIVE.on }); const p = follow && selLive && LIVE.byHex.get(selLive); if (p) ownWish(p.cs); renderCard(); }
   else if (b.id === 'cDest') { const k = selFlight, A = D.airports[FDE[k]]; fx('press'); flyTo(A[4], -A[5], Math.max(camera.zoom, 6)); selectAirport(FDE[k]); }
   else if (b.dataset.k) { fx('press'); selectFlight(+b.dataset.k, false); }
 });
@@ -1399,7 +1403,7 @@ function updateFlightCard(k, T, state) {
 // live: the same card from adsb.fi's fields (no route: the feed does not carry one)
 let selLive = null; const ROUTES = new Map(); // callsign -> the legs it usually flies, asked for once, when its card opens: the route on the card, and the right day in its link
 function selectLive(hex) { clearSel(); selLive = hex; cardKey = ''; oneCard(); renderCard(); liveDetails(LIVE.byHex.get(hex)); legLoad(); /* (makes the short address its Share hands out) */
-  const p = LIVE.byHex.get(hex); if (p && p.cs && !ROUTES.has(p.cs)) { ROUTES.set(p.cs, null); fetch('api/route?' + new URLSearchParams({ code: p.cs })).then((r) => (r.ok ? r.json() : null)).then((j) => { ROUTES.set(p.cs, j ? (j.now && j.now.length ? j.now.map((l) => ({ ...l, tods: l.tods || ((j.legs || []).find((q) => q.o && q.d && l.o && l.d && q.o.code === l.o.code && q.d.code === l.d.code) || {}).tods })) : j.legs) || [] : []); }).catch(() => ROUTES.delete(p.cs)); } }
+  const p = LIVE.byHex.get(hex); if (p) tally('plane opened', { airline: carrier(p.cs || ''), type: p.type || '', live: LIVE.at == null }); if (p && p.cs && !ROUTES.has(p.cs)) { ROUTES.set(p.cs, null); fetch('api/route?' + new URLSearchParams({ code: p.cs })).then((r) => (r.ok ? r.json() : null)).then((j) => { ROUTES.set(p.cs, j ? (j.now && j.now.length ? j.now.map((l) => ({ ...l, tods: l.tods || ((j.legs || []).find((q) => q.o && q.d && l.o && l.d && q.o.code === l.o.code && q.d.code === l.d.code) || {}).tods })) : j.legs) || [] : []); }).catch(() => ROUTES.delete(p.cs)); } }
 function liveCard(card) {
   const a = LIVE.byHex.get(selLive); if (!a) { clearSel(); return; }
   const past = LIVE.at != null; if (cardKey !== 'l' + past + selLive + a.r) { cardKey = 'l' + past + selLive + a.r;
@@ -1479,7 +1483,7 @@ gl.addEventListener('pointerdown', (e) => { if (CINE.on && !REC.on) { setView('m
 gl.addEventListener('pointerup', (e) => {
   if (!downAt || !D) return; const moved = Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y), dt = performance.now() - downAt.t; downAt = null;
   if (moved > (e.pointerType === 'touch' ? 10 : 6) || dt > 500 || FINGERS.caught) return;
-  if (overFilm(e.clientX, e.clientY)) { window.open(FILM_URL, '_blank', 'noopener'); fx('press'); return; }
+  if (overFilm(e.clientX, e.clientY)) { window.open(FILM_URL, '_blank', 'noopener'); fx('press'); tally('film house opened'); return; }
   const p = pick(e.clientX, e.clientY);
   if (p.loop != null) $('tip').classList.remove('on');
   if (p.kind === 'f') { if (LIVE.on) selectLive(LIVE.list[p.id].hex); else selectFlight(p.id, false); fx('open', 'card'); } else if (p.kind === 'a') { selectAirport(p.id); fx('open', 'card'); } else if (p.kind === 'g') { clearSel(); APT.pick = p.m; APT.M.setSel(p.m.hex); aptLine(null); fx('press'); } else if (p.kind === 'x') exTap(p.m); else if (p.kind === 'm') { selectMove(p.m); fx(p.m.kind === 'car' ? 'press' : 'open', p.m.kind === 'car' ? '' : 'card'); if (p.m.kind === 'car') { const t = $('tip'); t.innerHTML = moveTip(p.m); t.style.left = e.clientX + 'px'; t.style.top = e.clientY + 'px'; t.classList.add('on'); clearTimeout(hzTapT); hzTapT = setTimeout(() => t.classList.remove('on'), 2600); } } else { clearSel(); aptUnpick(); if (coarse) hzTap(e.clientX, e.clientY); }
@@ -1680,8 +1684,8 @@ function loopFrame(dt) {
   if (!LOOP) return; LP.far = G.Z < (LP.far ? 5.4 : 5); const could = loopCould(); LOOP.step(dt * (TOUR && TOUR.on ? TOUR.slow : 1), { rest: could && !TS.held && !TS.moving && !selLive && selAirport < 0 && !MOV.sel && !grab && !FL.size && !(EX.sel), now: Date.now() / 1000, Z: G.Z, hold: TS.down });
   const s = could ? (LOOP.C.off ? 'off' : LOOP.C.on ? 'on' : 'wait') : ''; if (s !== LP.was) { LP.was = s; syncButtons(); }
 }
-$('play').onclick = () => { fx('press'); if (FV.on) { fvPlay(!FV.playing); return; } if (LP.was) { loopStay(LP.was === 'on'); return; } if (LIVE.on && LIVE.at == null && !RUN) toTime(Date.now() / 1000 - 3600, { play: true, speed: 120 }); else setPlaying(!net.clock.playing); };
-$('speed').onclick = () => { fx('loop'); const i = (SPEEDS.findIndex((s) => s[0] === net.clock.speed) + 1) % SPEEDS.length; if (shared()) setClock(net.clock.playing, clockT(), SPEEDS[i][0], 'speed'); else own(net.clock.playing, SPEEDS[i][0]); syncButtons(); };
+$('play').onclick = () => { fx('press'); { const now = LIVE.on && LIVE.at == null && !RUN, goes = FV.on ? FV.playing : LP.was ? LP.was === 'on' : !now && net.clock.playing; tally(goes ? 'paused' : 'played', { what: FV.on ? 'flight' : LP.was ? 'day' : 'map' }); } if (FV.on) { fvPlay(!FV.playing); return; } if (LP.was) { loopStay(LP.was === 'on'); return; } if (LIVE.on && LIVE.at == null && !RUN) toTime(Date.now() / 1000 - 3600, { play: true, speed: 120 }); else setPlaying(!net.clock.playing); };
+$('speed').onclick = () => { fx('loop'); const i = (SPEEDS.findIndex((s) => s[0] === net.clock.speed) + 1) % SPEEDS.length; tally('speed set', { speed: SPEEDS[i][0] }); if (shared()) setClock(net.clock.playing, clockT(), SPEEDS[i][0], 'speed'); else own(net.clock.playing, SPEEDS[i][0]); syncButtons(); };
 // home: the whole world, turned to where you are
 function wide() { clearSel(); homeSet(); flyTo(HOME.target.x, HOME.target.z, HOME.zoom, true); }
 
@@ -1689,7 +1693,12 @@ function wide() { clearSel(); homeSet(); flyTo(HOME.target.x, HOME.target.z, HOM
 const POPS = ['find', 'you', 'people', 'about', 'goto', 'layers', 'hist', 'stats', 'guide'], TRIG = { guide: 'guideBtn', find: 'findBtn', you: 'me', people: 'here', about: 'aboutBtn', goto: 'histBtn', layers: 'layersBtn', hist: 'histBtn', stats: 'statsBtn' };
 const ptr = { x: -99, y: -99, in: false, ui: 'off', u: 0, v: 0, el: null, sent: 0, last: '' };
 const isOpen = (id) => $(id).classList.contains('on');
+// what is counted, said where it says where everything comes from, with the switch beside it. Where nothing is counted, nothing is said (tally.js)
+function countSay() { const el = $('aboutTally'), st = tally.state; if (!el) return; el.hidden = !st; if (st) el.innerHTML = st === 'asked' ? '<b>Counting.</b> Your browser asks sites not to track you, so your visit is not counted.' : `<b>Counting.</b> To see what works, visits are counted with <a href="https://posthog.com" target="_blank" rel="noopener">PostHog</a>: the city, pages, taps, the airline and route of a flight you add, errors and, outside Europe, a replay of the screen. Names, booking codes, typed words and files are left out. <button type="button" id="tallyBtn">${st === 'on' ? 'Turn it off' : 'Turn it on'}</button>`; }
+$('about').addEventListener('click', (e) => { if (!e.target.closest('#tallyBtn')) return; fx('press'); tally.turn(tally.state !== 'on'); countSay(); });
+const POPSAY = { find: 'search', stats: 'right now', you: 'your plane', people: 'who is here', hist: 'history', goto: 'date and time', about: 'how it works' };
 function openPop(id) {
+  tally('panel opened', { panel: POPSAY[id] || id }); if (id === 'about') countSay();
   for (const p of POPS) if (p !== id && isOpen(p)) closePop(p);
   if (id !== 'guide') document.body.classList.add('aside'); if (matchMedia('(max-width: 640px)').matches) { if (!FV.on && isOpen('flight')) flClose(); document.body.classList.add('pop'); } // a phone has room for one card: the flight's steps back, and returns when this closes
   const el = $(id), r = el.getBoundingClientRect();
@@ -1732,13 +1741,21 @@ function histRender(id) {
 $('hist').addEventListener('click', (e) => { const b = e.target.closest('[data-ev],[data-go],[data-t],[data-when]'); if (!b) return; fx('press');
   if (b.dataset.when != null) openPop('goto'); else if (b.dataset.go) openEvent(b.dataset.go); else if (b.dataset.t != null) toTime(+b.dataset.t); else histRender(b.dataset.ev); });
 // a real event, in place: the line travels to its day and that day's own timeline takes over
-function openEvent(id) { evLoad().then((L) => { const ev = L.find((e) => e.id === id), m = evModelOf(ev); if (!m) return; CLK.ev = id; if (m.recorded) toTime(WIN_A[0] + 60, { play: true, speed: 300, room: true }); else toTime(m.at, { play: true, speed: 120 }); if (innerWidth <= 640) closePop('hist'); else setTimeout(() => { if (isOpen('hist')) histRender(id); }, 60); }); }
+// how it runs on this device and how far people look, told once each: four seconds of frames, half a minute after the map shows; whether the map was touched
+// at all; and the closest it was looked at (a flight on screen moves the map by itself: that does not count)
+let pulses = 0, closest = 0, mapTouched = false; const NEAR = [[0, 'the world'], [5, 'a country'], [8, 'a region'], [11, 'a city'], [14.5, 'streets'], [16.5, 'houses']];
+function pulse() { const later = () => { if (++pulses < 12) setTimeout(pulse, 15000); }; if (document.hidden || XR.on || REC.on || CINE.on || CABIN) { later(); return; } let t0 = 0, last = 0, n = 0, late = 0;
+  requestAnimationFrame(function beat(t) { const dt = t - last; last = t; if (!t0) t0 = t; else { if (dt > 1000 || document.hidden) { later(); return; } n++; if (dt > 34) late++; } if (t - t0 < 4000) { requestAnimationFrame(beat); return; } tally('smoothness', { fps: Math.round(n / (t - t0) * 1000), late: Math.round(late / n * 100), level: FIN ? FIN.level : 'plain', eased: FIN ? FIN.pace.i : 0 }); }); }
+function depth() { if (document.hidden || !userTouched || fly || FV.on || APT.on || XR.on || CINE.on || (OPEN && OPEN.on) || (TOUR && TOUR.on)) return; if (!mapTouched) { mapTouched = true; tally('map touched'); }
+  let i = NEAR.length - 1; while (i && G.Z < NEAR[i][0]) i--; if (i > closest) { closest = i; tally('zoomed in', { to: NEAR[i][1] }); } }
+const hoursOff = (t) => Math.round((t - Date.now() / 1000) / 3600);
+function openEvent(id) { tally('history event opened', { event: id }); evLoad().then((L) => { const ev = L.find((e) => e.id === id), m = evModelOf(ev); if (!m) return; CLK.ev = id; if (m.recorded) toTime(WIN_A[0] + 60, { play: true, speed: 300, room: true }); else toTime(m.at, { play: true, speed: 120 }); if (innerWidth <= 640) closePop('hist'); else setTimeout(() => { if (isOpen('hist')) histRender(id); }, 60); }); }
 let histKey = ''; // the open event's page follows what is on the map
 function histFollow() { if (!isOpen('hist') || !$('histBody').dataset.ev) return; const k = [LIVE.on, EVT ? EVT.ev.id : '', STORY].join(); if (k !== histKey) { histKey = k; histRender($('histBody').dataset.ev); } }
 // the menu: the timeline sinks away and the options rise in its place; picking one brings the timeline back
 const menuOpen = () => document.body.classList.contains('menu');
 function setMenu(on) {
-  if (on === menuOpen()) return; document.body.classList.toggle('menu', on); const b = $('menuBtn'); b.setAttribute('aria-expanded', String(on)); b.lastElementChild.textContent = on ? 'Close' : 'Menu';
+  if (on === menuOpen()) return; if (on) tally('menu opened'); document.body.classList.toggle('menu', on); const b = $('menuBtn'); b.setAttribute('aria-expanded', String(on)); b.lastElementChild.textContent = on ? 'Close' : 'Menu';
   if (on) { let i = 0; for (const c of $('menu').children) if (getComputedStyle(c).display !== 'none') c.style.setProperty('--i', i++); fvHover = null; TS.hush(); readOff(); }
 }
 $('menuBtn').onclick = () => { setMenu(!menuOpen()); fx('press'); };
@@ -1772,12 +1789,12 @@ function showMe() { const b = $('me'), anon = madeUp(myName); b.classList.toggle
 $('sws').innerHTML = PALETTE.map((c, i) => `<button class="sw" id="sw${i}" data-c="${c}" style="--s:${c}" aria-label="Plane colour ${i + 1}"></button>`).join('');
 $('sws').addEventListener('click', (e) => { const b = e.target.closest('.sw'); if (b) setColor(b.dataset.c); });
 function setColor(c) {
-  if (!PALETTE.includes(c)) return; myColor = c; store.set('grounded.color', c); showMe(); fx('loop');
+  if (!PALETTE.includes(c)) return; tally('colour changed', { colour: c }); myColor = c; store.set('grounded.color', c); showMe(); fx('loop');
   if (ME) recolor(ME, c); net.send({ t: 'color', color: c }); renderPeople();
   const s = $('youShip'); s.classList.remove('go'); void s.offsetWidth; s.classList.add('go');
 }
 const cleanName = (v) => v.replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 20);
-function saveName() { const v = cleanName($('meIn').value); if (v && v !== myName) { myName = v; store.set('grounded.name', v); showMe(); if (ME) ME.label.textContent = v; net.send({ t: 'name', name: v }); renderPeople(); } }
+function saveName() { const v = cleanName($('meIn').value); if (v && v !== myName) { tally('name changed'); myName = v; store.set('grounded.name', v); showMe(); if (ME) ME.label.textContent = v; net.send({ t: 'name', name: v }); renderPeople(); } }
 $('meIn').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); saveName(); closePop('you'); } });
 $('meIn').addEventListener('input', () => { const v = cleanName($('meIn').value); if (v) { $('me').querySelector('span').textContent = v; $('me').classList.toggle('anon', madeUp(v)); } });
 function renderPeople() {
@@ -2070,7 +2087,7 @@ const TS = strip({ el: tl, canvas: tlc, read: $('tlRead'), coarse, reduce: REDUC
   key: () => [ZONE, SKYD ? SKYD.id : '', SKYR.size, LIVE.hidx.length, usK.toFixed(2), tlEvents.length, EVB ? 1 : 0, LIVE.on && LIVE.at == null ? LIVE.list.length >> 4 : 0].join(),
   press: () => { closePops(); fx('press'); if (!LIVE.on || LIVE.at != null) return; snapWarm(Date.now() / 1000); }, start: () => { RUN = null; CLK.gap = 0; CLK.ev = ''; },
   drag: (t) => { const n = performance.now(), q = (n - (CLK.rt || 0)) / 1000; if (q > 0.004) { CLK.rate += (Math.abs(t - CLK.was) / Math.min(0.2, q) - CLK.rate) * 0.25; CLK.was = t; CLK.rt = n; } if (LIVE.on && LIVE.at == null && Date.now() / 1000 - t < 20) return; showTime(t, false); },
-  settle: (t) => { CLK.rate = 0; if (Math.abs(t - Date.now() / 1000) < 20) { goLive(); return; } if (LIVE.on && LIVE.at == null) holdSnap(t); showTime(t, true); syncButtons(); address(); }, tap: (t) => { CLK.ev = ''; toTime(t); } } });
+  settle: (t) => { CLK.rate = 0; if (Math.abs(t - Date.now() / 1000) < 20) { goLive(); return; } if (LIVE.on && LIVE.at == null) holdSnap(t); showTime(t, true); syncButtons(); address(); tally('time moved', { how: 'slid', hours: hoursOff(t) }); }, tap: (t) => { CLK.ev = ''; tally('time moved', { how: 'tapped', hours: hoursOff(t) }); toTime(t); } } });
 // the readout over the line shares its place with the status text, so only one of the two is ever shown (the flight view uses it too)
 let readT = 0, tlTouch = false;
 function readOn(r, touch) { r.classList.add('on'); document.body.classList.add('tlr'); clearTimeout(readT); if (touch) readT = setTimeout(readOff, fvDrag ? 6000 : 1800); }
@@ -2154,12 +2171,14 @@ function runSearch() {
   hiResult();
 }
 const hiResult = () => $('res').querySelectorAll('button').forEach((b, i) => b.classList.toggle('hi', i === resHi));
+// (what was found is counted, never what was typed: of a search that finds nothing only its shape, letters as a and digits as 0)
+const FOUND = { t: 'town', w: 'landmark', rf: 'flight on a route', j: 'flight number', a: 'airport', l: 'plane in the air', f: 'flight that day' }, shapeOf = (s) => String(s).trim().slice(0, 60).replace(/\p{L}+/gu, 'a').replace(/\d+/g, '0').replace(/\s+/g, ' ');
 function goResult(r) {
-  if (!r || r.kind === 'note') return false;
+  if (!r || r.kind === 'note') return false; tally('searched', { found: r.kind === 'q' ? 'a question' : FOUND[r.kind] || r.kind, ...(r.kind === 'q' ? { about: r.q.kind } : {}), letters: $('q').value.trim().length });
   if (r.kind === 'q') return doAsk(r.q); if (r.kind === 't') { closePop('find'); exTake(r.p); return true; } if (r.kind === 'w') { closePop('find'); fx('press'); if (EX.on) exShow(false); lmGo(r.w.id); return true; }
-  if (r.kind === 'rf') { closePop('find'); fx('press'); flToggle(true, true); flEl('flCode').value = r.code; flOpen(r.code, r.date, { o: r.o, d: r.d, src: 'leg' }); return true; }
+  if (r.kind === 'rf') { closePop('find'); fx('press'); flToggle(true, true); flEl('flCode').value = r.code; VIA = 'search'; flOpen(r.code, r.date, { o: r.o, d: r.d, src: 'leg' }); return true; }
   if (r.kind === 'a') { const A = D.airports[r.id]; selectAirport(r.id); flyTo(A[4], -A[5], Math.max(camera.zoom, 6)); }
-  else if (r.kind === 'j') { closePop('find'); fx('press'); flToggle(true, true); flEl('flCode').value = r.code; flOpen(r.code, ''); return true; }
+  else if (r.kind === 'j') { closePop('find'); fx('press'); flToggle(true, true); flEl('flCode').value = r.code; VIA = 'search'; flOpen(r.code, ''); return true; }
   else if (r.kind === 'l') { const a = LIVE.byHex.get(r.hex) || LIVE.list[r.id]; if (a) { selectLive(a.hex); follow = true; const p = liveAt(a, lnow()); flyTo(p.x, p.z, Math.max(camera.zoom, 5)); } } // and the camera stays with it
   else { selectFlight(r.id, true); follow = true; const p = posAt(r.id, time.T, _a); flyTo(p.x, p.z, Math.max(camera.zoom, 4)); }
   closePop('find'); fx('press'); return true;
@@ -2169,7 +2188,7 @@ $('findHint').addEventListener('click', (e) => { const b = e.target.closest('[da
 // ---------- ask: plain words in the search box ("united from dulles to san diego today", "the ground stop", "fastest plane right
 // now", "hide the rain"). Read on this device by ask.js: no model and nothing sent anywhere; a route is then looked up at /api/route.
 let ASK = null, askP = null, askRows = null;
-const askLoad = () => askP || (askP = Promise.all([import('/ask.js'), loadAirports().catch(() => []), evLoad()]).then(([m]) => { ASK = m; if (isOpen('find')) runSearch(); return m; }).catch((e) => { console.warn('ask', e); return null; }));
+const askLoad = () => askP || (askP = Promise.all([import('/ask.js'), loadAirports().catch(() => []), evLoad()]).then(([m]) => { ASK = m; if (isOpen('find')) runSearch(); return m; }).catch((e) => { trouble('ask', e); return null; }));
 const askCtx = () => ({ airports: AIRPORTS || [], events: EVLIST || [], now: Date.now(), tz: Intl.DateTimeFormat().resolvedOptions().timeZone, lab: LAB, apt: !NOGL, land: !NOGL });
 const fmtMin = (m) => { const h = Math.floor(m / 60) % 24; return `${((h + 11) % 12) + 1}:${String(Math.round(m % 60)).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`; };
 async function routeRows(q) {
@@ -2178,7 +2197,7 @@ async function routeRows(q) {
   const date = q.date || '', inTod = (m) => !q.tod || (q.tod.from <= q.tod.to ? m >= q.tod.from && m <= q.tod.to : m >= q.tod.from || m <= q.tod.to);
   const rows = ((j && j.flights) || []).map((f) => { const o = apByIata(f.o), min = f.tods && f.tods.length && o ? (((f.tods[0] + offMin(apObj(o), REC_DAY)) % 1440) + 1440) % 1440 : null; return { kind: 'rf', code: f.code, o: f.o, d: f.d, date, min }; })
     .filter((r) => r.min == null || inTod(r.min)).sort((a, b) => (a.min == null) - (b.min == null) || a.min - b.min).slice(0, 12);
-  return { ok: !!j, rows };
+  tally('route looked up', { from: q.o[0], to: q.d[0], found: rows.length, answered: !!j }); return { ok: !!j, rows };
 }
 async function askRoute(q) {
   const v = $('q').value; askRows = { q: v, rows: [{ kind: 'note', text: 'Looking up the flights on that route.' }] }; runSearch();
@@ -2190,7 +2209,7 @@ async function askRoute(q) {
 const saidDay = (d, v) => (d && (d !== todayISO() || /\b(today|tonight|now|this (morning|afternoon|evening))\b/i.test(v)) ? d : '');
 function doAsk(q) {
   const done = () => { closePop('find'); fx('press'); return true; };
-  if (q.kind === 'flight') { const d = saidDay(q.date, $('q').value); done(); flToggle(true, true); flEl('flCode').value = q.code; flOpen(q.code, d); return true; }
+  if (q.kind === 'flight') { const d = saidDay(q.date, $('q').value); done(); flToggle(true, true); flEl('flCode').value = q.code; VIA = 'search'; flOpen(q.code, d); return true; }
   if (q.kind === 'route') { askRoute(q); return true; }
   if (q.kind === 'plan') { const l = q.legs && q.legs[0]; if (l && l.o && l.d) askRoute({ al: l.al, o: l.o, d: l.d, date: l.date }); else { done(); flToggle(true); } return true; }
   if (q.kind === 'airport') { if (APT_ON && /\b(go in|goes in|into|inside|enter|gates?|taxi|ground|runways?)\b/i.test($('q').value)) { done(); aptEnter(q.code); return true; } const i = D.airports.findIndex((A) => A && A[0] === q.code); done(); if (i >= 0) { const A = D.airports[i]; selectAirport(i); flyTo(A[4], -A[5], Math.max(camera.zoom, 6)); } else { const a = apByIata(q.code); if (a) { const [x, y] = placeLL(a[4], a[5]); flyTo(x, -y, Math.max(camera.zoom, 5)); } } return true; }
@@ -2210,13 +2229,13 @@ function doAsk(q) {
 }
 // ---------- right now: things worth a look in the live sky, worked out here from the planes on screen (stats.js). Estimates say so.
 let STATS = null, statsP = null, statsLong = null, statsLongAt = 0, statsSel = '';
-const statsLoad = () => statsP || (statsP = Promise.all([import('/stats.js'), cabLoad()]).then(([m]) => (STATS = m)).catch((e) => { console.warn('stats', e); return null; }));
+const statsLoad = () => statsP || (statsP = Promise.all([import('/stats.js'), cabLoad()]).then(([m]) => (STATS = m)).catch((e) => { trouble('stats', e); return null; }));
 async function statsLongest() { if (Date.now() - statsLongAt < 300000) return; statsLongAt = Date.now(); try { const j = await fetch('/api/info?do=longest').then((r) => (r.ok ? r.json() : null)); if (j && Array.isArray(j.list)) { statsLong = j; if (isOpen('stats')) statsRender(); } } catch { /* the stat is left out */ } }
 function statsRender() {
   const B = $('statsBody'), top = $('stats').scrollTop;
   if (!STATS || !LIVE.on || !LIVE.list.length) { B.innerHTML = `<div class="k">Right now</div><p class="hNote">${LIVE.on ? 'Reading the sky.' : 'Opening the live sky.'}</p>`; return; }
   const tr = liveTr ? apList.map((a, i) => ({ code: D.airports[a][0], n: liveTr[i] })) : [];
-  let L = []; try { L = STATS.liveStats(LIVE.list, { cab: CAB || {}, typeNames: TYPES, where: overWhat, apTraffic: tr, longest: statsLong ? statsLong.list : [], now: Date.now() }); } catch (e) { console.warn('stats', e); }
+  let L = []; try { L = STATS.liveStats(LIVE.list, { cab: CAB || {}, typeNames: TYPES, where: overWhat, apTraffic: tr, longest: statsLong ? statsLong.list : [], now: Date.now() }); } catch (e) { trouble('stats', e); }
   const hexAttr = (o) => `${o.hex ? ` data-hex="${esc(o.hex)}"` : ''}${o.ap ? ` data-ap="${esc(o.ap)}"` : ''}`;
   B.innerHTML = `<div class="k">Right now · ${LIVE.list.filter((a) => !a.goneT).length.toLocaleString()} flights</div><ul id="statList">${L.map((q) => { const open = q.id === statsSel, sub = q.id === 'busiest' ? String(q.sub || '').replace(/flights? right now/, 'aircraft low and near it') : q.sub;
     return `<li class="${open ? 'open' : ''}"><button type="button" data-s="${esc(q.id)}"${hexAttr(q)}><span>${esc(q.title)}${q.est ? ' · <i>estimate</i>' : ''}</span><b>${esc(q.value)}</b>${sub ? `<em>${esc(sub)}</em>` : ''}</button>${open && q.top && q.top.length > 1 ? `<ol>${q.top.slice(0, 5).map((t) => `<li><button type="button"${hexAttr(t)}><span>${esc(t.label)}</span><em>${esc(t.value)}</em></button></li>`).join('')}</ol>` : ''}${open && q.note ? `<p>${esc(q.note)}</p>` : ''}</li>`; }).join('')}</ul><p class="hNote" style="margin-top:8px">From the aircraft on screen (adsb.fi). Tap one to fly to it.</p>`;
@@ -2242,7 +2261,7 @@ $('res').addEventListener('click', (e) => { const b = e.target.closest('button[d
 $('find').addEventListener('submit', (e) => {
   e.preventDefault(); if (!D) return;
   const v = $('q').value; if (resQ !== v) { results = searchFor(v); resQ = v; resHi = 0; }
-  if (!goResult(results[resHi] || results[0])) { $('q').classList.add('miss'); setTimeout(() => $('q').classList.remove('miss'), 900); }
+  if (!goResult(results[resHi] || results[0])) { if (v.trim() && !results.length) tally('search missed', { shape: shapeOf(v), letters: v.trim().length }); $('q').classList.add('miss'); setTimeout(() => $('q').classList.remove('miss'), 900); }
 });
 
 // captions: a few beats while it plays
@@ -2355,14 +2374,14 @@ function setLive(on, past) { if (on === LIVE.on) return; if (!on) { liveOff(); r
   LIVE.status = LIVE.list.length ? '' : 'connecting to the live feed'; pollLive(); histIndex(true); if (!past) { address(); syncButtons(); }
 }
 function liveOff() { histExit(); LIVE.on = false; FL.clear(); loose(); clearSel(); document.body.classList.remove('live'); lastCount = -1; lastDown = ''; lastClock = ''; lastPhase = ''; clearTimeout(LIVE.timer); }
-$('liveBtn').onclick = () => { fx('press'); goLive(); };
-for (const id of ['down', 'liveInfo']) $(id).addEventListener('click', (e) => { if (e.target.closest('[data-live]')) { e.preventDefault(); goLive(); fx('press'); } }); // "back to live"
+$('liveBtn').onclick = () => { fx('press'); tally('back to live'); goLive(); };
+for (const id of ['down', 'liveInfo']) $(id).addEventListener('click', (e) => { if (e.target.closest('[data-live]')) { e.preventDefault(); tally('back to live'); goLive(); fx('press'); } }); // "back to live"
 $('liveBtn').addEventListener('pointerenter', () => livePrefetch());
 $('goto').addEventListener('submit', (e) => {
   e.preventDefault(); const v = $('goWhen').value; if (!v) return; fx('press');
   const w = Date.parse(v + ':00Z') / 1000; if (!isFinite(w)) return;
   const t = Math.round(w - tzOff(w - tzOff(w, MYZ), MYZ)); // that time on the clocks where you are, daylight saving included
-  if (t > 946684800 && t < 4102444800) { closePop('goto'); toTime(t); return; }
+  if (t > 946684800 && t < 4102444800) { closePop('goto'); tally('time moved', { how: 'date', hours: hoursOff(t) }); toTime(t); return; }
   $('goNote').className = 'miss'; $('goNote').textContent = 'Pick a date between 2000 and 2099.';
 });
 let OPEN = null; // the way the page opens (opening.js)
@@ -2676,7 +2695,7 @@ async function enterXR() {
   let s; try { s = await navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['local-floor', 'hand-tracking'] }); } catch (err) { toast('Immersive mode could not start'); return; }
   XR.floor = !s.enabledFeatures || s.enabledFeatures.includes('local-floor');
   renderer.xr.setFramebufferScaleFactor(1); renderer.xr.setReferenceSpaceType(XR.floor ? 'local-floor' : 'local');
-  try { await renderer.xr.setSession(s); } catch (err) { XR.floor = false; renderer.xr.setReferenceSpaceType('local'); try { await renderer.xr.setSession(s); } catch (err2) { s.end().catch(() => {}); toast('Immersive mode could not start'); return; } }
+  try { await renderer.xr.setSession(s); } catch (err) { XR.floor = false; renderer.xr.setReferenceSpaceType('local'); try { await renderer.xr.setSession(s); } catch (err2) { s.end().catch(() => {}); toast('Immersive mode could not start'); return; } } tally('vr started');
   try { renderer.xr.setFoveation(1); } catch { /* not every runtime has fixed foveation */ }
   s.addEventListener('selectstart', xrSelectStart); s.addEventListener('selectend', xrSelectEnd); s.addEventListener('end', xrEnded);
   XR.session = s; XR.on = true; XR.frames = 0; XR.dts = 0; closePops(); clearSel(); document.body.classList.add('xr');
@@ -2749,7 +2768,7 @@ function updateQuakes(now) {
 
 // rain and snow over the whole world, and the hurricanes, typhoons and cyclones (weather.js), loaded after the map
 let WX = null;
-function wxLoad() { return part('./weather.js').then((m) => { const w = m.default({ THREE, scene, HZ, near: nearX, here: () => HERE.x, wide: () => (camera.right - camera.left) / camera.zoom / 2, zoom: () => G.Z, px: hzPx, now: hzNow, live: () => LIVE.on && LIVE.at == null, small, card, land: LANDC, reduce: REDUCE, coarse, say: (s) => ET(s - D.t0), ago, esc, changed: () => { if (isOpen('layers')) renderLayers(); } }); return joins(w.meshes).then(() => { WX = w; window.__wx = w; renderLayers(); }); }).catch((e) => { console.warn('weather', e); setTimeout(wxLoad, 20000); }); }
+function wxLoad() { return part('./weather.js').then((m) => { const w = m.default({ THREE, scene, HZ, near: nearX, here: () => HERE.x, wide: () => (camera.right - camera.left) / camera.zoom / 2, zoom: () => G.Z, px: hzPx, now: hzNow, live: () => LIVE.on && LIVE.at == null, small, card, land: LANDC, reduce: REDUCE, coarse, say: (s) => ET(s - D.t0), ago, esc, changed: () => { if (isOpen('layers')) renderLayers(); } }); return joins(w.meshes).then(() => { WX = w; window.__wx = w; renderLayers(); }); }).catch((e) => { trouble('weather', e); setTimeout(wxLoad, 20000); }); }
 
 // storm warnings: the warning's own polygon, a thin outline and the faintest fill, in the colour of its kind
 const warnFill = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.13, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true }));
@@ -2878,8 +2897,8 @@ const shipsOn = () => MOV.on.ships === true || (MOV.on.ships === 'near' && G.Z >
 // a part of the page, fetched when it is first needed. When that fails (no connection) the next try has a new address: some browsers remember a failure
 const TRY = new Map(), part = (u) => { const n = TRY.get(u) || 0; return import(u + (n ? '?' + n : '')).catch((e) => { TRY.set(u, n + 1); throw e; }); };
 if (!HZ.hide) wxLoad();
-function moveLoad() { return MOV.load ||= part('./fleet.js').then(async (m) => { const F = m.default({ THREE, G, scene, group: NEARG, coarse, reduce: REDUCE }); await joins(F.meshes); MOV.F = F; MOV.cap = m.cap; }).catch((e) => { console.warn('ships', e); MOV.load = null; MOV.wait = performance.now() + 20000; }); }
-function streetLoad() { return MOV.streets ||= part('./traffic.js').then(async (m) => { MOV.hourly = m.hourly; const T = m.default({ THREE, G, scene, card, coarse, reduce: REDUCE }); T.speedOf = measured; T.real = (x, y) => MOV.on.trains && LIVE.on && LIVE.at == null && /^(FI|NO|ES|IE)$/.test(ccAt(x, y)); await joins(T.meshes || []); MOV.T = T; }).catch((e) => { console.warn('traffic', e); MOV.streets = null; MOV.wait2 = performance.now() + 20000; }); }
+function moveLoad() { return MOV.load ||= part('./fleet.js').then(async (m) => { const F = m.default({ THREE, G, scene, group: NEARG, coarse, reduce: REDUCE }); await joins(F.meshes); MOV.F = F; MOV.cap = m.cap; }).catch((e) => { trouble('ships', e); MOV.load = null; MOV.wait = performance.now() + 20000; }); }
+function streetLoad() { return MOV.streets ||= part('./traffic.js').then(async (m) => { MOV.hourly = m.hourly; const T = m.default({ THREE, G, scene, card, coarse, reduce: REDUCE }); T.speedOf = measured; T.real = (x, y) => MOV.on.trains && LIVE.on && LIVE.at == null && /^(FI|NO|ES|IE)$/.test(ccAt(x, y)); await joins(T.meshes || []); MOV.T = T; }).catch((e) => { trouble('traffic', e); MOV.streets = null; MOV.wait2 = performance.now() + 20000; }); }
 function moveFrame(dt) { exFrame(dt); lmFrame(dt); if (!ready || !moveOn()) return; const now = moment() * 1000, live = LIVE.on && LIVE.at == null && !FV.on && !REC.on && !(OPEN && OPEN.on && OPEN.cam) ? 1 : 0;
   if (!MOV.F) { if (live && performance.now() > Math.max(MOV_AT, MOV.wait || 0) && !document.body.classList.contains('touring')) moveLoad(); } else MOV.F.frame(camera, dt, { now: Date.now(), live, on: moveNow() });
   // the main roads from further off: small dashes that flow, as many as the hour has traffic there, each way on the side people drive on
@@ -2894,7 +2913,7 @@ function measured(lat, lon, cls, way = -1) { const s = MOV.slow; if (!s.n || !LI
 function movePick(cx, cy) { const a = MOV.F && MOV.F.pick(cx, cy, camera); if (a) return a; const t = MOV.T && G.Z > 13 && MOV.T.pick(cx / innerWidth * 2 - 1, 1 - cy / innerHeight * 2, camera); return t ? { kind: 'car', id: t.id ?? t.label, t } : null; }
 const lineSay = (l) => (!l ? 'Bus or tram' : /^\w{1,6}$/.test(l) ? 'Line ' + l : l);
 function moveTip(m) { if (m.kind === 'car') { const [a, ...b] = m.t.label.split(', '); return `${esc(a)}<em>${esc(b.join(', '))}</em>`; } const q = MOV.F.get(m.kind, m.id); if (!q) return ''; if (m.kind === 'ship') return `${esc(q.name ? MOV.cap(q.name) : q.word)}<em>${q.name ? q.word.toLowerCase() + ' · ' : ''}${q.go ? q.kn.toFixed(1) + ' kn' : 'not moving'}</em>`; return `${esc(m.kind === 'bus' ? lineSay(q.label) : q.label)}<em>${q.kmh > 3 ? Math.round(q.kmh) + ' km/h · ' : ''}live</em>`; }
-function selectMove(m) { clearSel(); if (m.kind === 'car') return; MOV.sel = { kind: m.kind, id: m.id }; MOV.F.select(m.kind, m.id); address(); cardKey = ''; oneCard(); renderCard(); }
+function selectMove(m) { clearSel(); if (m.kind === 'car') return; tally(`${m.kind} opened`); MOV.sel = { kind: m.kind, id: m.id }; MOV.F.select(m.kind, m.id); address(); cardKey = ''; oneCard(); renderCard(); }
 function moveCard(card) {
   const m = MOV.sel, q = MOV.F && MOV.F.get(m.kind, m.id); if (!q || !LIVE.on || LIVE.at != null) { clearSel(); return; } const [la, lo] = GEO.unplaceXY(q.x, -q.z), ship = m.kind === 'ship', name = ship ? (q.name ? MOV.cap(q.name) : q.word) : m.kind === 'bus' ? lineSay(q.label) : q.label;
   if (cardKey !== 'm' + m.kind + m.id) { cardKey = 'm' + m.kind + m.id; const row = (k, id) => `<dt>${k}</dt><dd id="${id}"></dd>`;
@@ -2911,20 +2930,20 @@ function dropMove() { if (EX.sel) { const k = EX.sel.mark; EX.sel = null; if (EX
 // close up a town shows its lines, its stations and the companies that rent or run something. The guide (guide.js) has the rest: stays, food, rides
 const EX = { on: false, kind: 'all', P: null, load: null, tab: '', sel: null, here: null, hereT: 0, hits: [], hi: -1, seek: 0, key: '' }, EX_SHOW = [['all', 'everything'], ['metro', 'metros'], ['fun', 'adventures'], ['wheels', 'cars & boats']], EX_DOCK = [['around', 'metro & bus'], ['fun', 'adventures'], ['wheels', 'cars & vans'], ['ride', 'airport ride'], ['sleep', 'stay'], ['eat', 'eat'], ['do', 'see & do'], ['fly', 'flights']];
 const zoomFor = (Z) => 2 ** Z * 512 / GEO.W * (camera.top - camera.bottom) / innerHeight, ccAt = (x, y) => { const n = G.pieceAt ? G.pieceAt(x, y) : -1; return n >= 0 ? ((G.cc || (G.cc = (G.data.cc || '').split(' ')))[n] || '') : ''; };
-function exLoad() { return EX.load ||= Promise.all([part('./places.js'), part('./models.js')]).then(([m, k]) => { const P = m.default({ THREE, G, group: NEARG, models: k.default, material: paint(), coarse, reduce: REDUCE }); P.changed = exDraw; P.left = () => { if (EX.sel) clearSel(); if (isOpen('guide')) closePop('guide'); exDraw(); }; if (FIN) P.born = (q) => FIN.track(q); return Promise.all([part('./hub.js'), joins(P.meshes)]).then(([h]) => { EX.H = h; EX.P = P; exDraw(); return P; }); }).catch((e) => { console.warn('places', e); EX.load = null; EX.wait = performance.now() + 20000; if (EX.on) toast('That did not load. Try again.'); return null; }); }
+function exLoad() { return EX.load ||= Promise.all([part('./places.js'), part('./models.js')]).then(([m, k]) => { const P = m.default({ THREE, G, group: NEARG, models: k.default, material: paint(), coarse, reduce: REDUCE }); P.changed = exDraw; P.left = () => { if (EX.sel) clearSel(); if (isOpen('guide')) closePop('guide'); exDraw(); }; if (FIN) P.born = (q) => FIN.track(q); return Promise.all([part('./hub.js'), joins(P.meshes)]).then(([h]) => { EX.H = h; EX.P = P; exDraw(); return P; }); }).catch((e) => { trouble('places', e); EX.load = null; EX.wait = performance.now() + 20000; if (EX.on) toast('That did not load. Try again.'); return null; }); }
 function exFrame(dt) { if (!ready || !moveOn()) return; if (FV.on) { if (EX.P) EX.P.frame(camera, dt, { stands: 0, lines: false, spots: false, rest: true }); return; } const now = performance.now(); if (!EX.P) { if (MOV.on.lines && G.Z > 10.2 && now > Math.max(MOV_AT, EX.wait || 0)) exLoad(); } else EX.P.frame(camera, dt, { stands: EX.on ? 1 : 0, kind: EX.kind, lines: MOV.on.lines, spots: EX.on && (/^(fun|wheels)$/.test(EX.tab) ? EX.tab : true) });
   if (now > EX.hereT) { EX.hereT = now + 500; const h = G.Z > 9.4 ? townHere() : null, n = h ? h.name : ''; if ((EX.here ? EX.here.name : '') !== n) { $('exName').textContent = n; $('exBtn').classList.toggle('near', !!n); } EX.here = h; } }
 // the town in the middle of the view, or at (ax, az): the biggest of the names close to it
 function townHere(ax = G.x, az = -G.y) { let b = null, bs = 1e9; ax = GEO.near(ax, G.x); for (const t of G.tiles()) for (const r of t.lab || []) { if (!/^(city|town|village)$/.test(r[0])) continue; const x = GEO.near(t.X + r[3] * t.s, G.x), z = t.Y + r[4] * t.s, d = Math.hypot(x - ax, z - az) * G.kmu, s = d / { city: r[1] <= 4 ? 7 : 4, town: 1.4, village: 0.6 }[r[0]] + r[1] * 0.4; if (d < 45 && s < bs) { bs = s; const [lat, lon] = GEO.unplaceXY(x, -z); b = { name: r[2], cc: ccAt(x, -z), lat, lon, pop: r[0] === 'city' ? 3e5 : 0 }; } } return b; }
 // ---------- the famous landmarks: paper models where they stand (landmarks.js, spots.js, monuments.js), from the view of a town down to its streets
 const LM = { L: null, load: null, wait: 0, due: SEE ? SEE.mark : '', say: () => '' };
-function lmLoad() { return LM.load ||= part('./landmarks.js').then(async (m) => { const L = m.default({ THREE, G, group: NEARG, material: card({ color: '#ffffff', vertexColors: true, normalMap: null, roughnessMap: null, transparent: true }), coarse, reduce: REDUCE }); LM.say = m.say; if (FIN) { L.born = (q) => FIN.track(q); L.gone = (q) => FIN.untrack(q); } await joins(L.meshes); return LM.L = L; }).catch((e) => { console.warn('landmarks', e); LM.load = null; LM.wait = performance.now() + 20000; return null; }); }
+function lmLoad() { return LM.load ||= part('./landmarks.js').then(async (m) => { const L = m.default({ THREE, G, group: NEARG, material: card({ color: '#ffffff', vertexColors: true, normalMap: null, roughnessMap: null, transparent: true }), coarse, reduce: REDUCE }); LM.say = m.say; if (FIN) { L.born = (q) => FIN.track(q); L.gone = (q) => FIN.untrack(q); } await joins(L.meshes); return LM.L = L; }).catch((e) => { trouble('landmarks', e); LM.load = null; LM.wait = performance.now() + 20000; return null; }); }
 function lmFrame(dt) { if (!ready || !moveOn()) return; const L = LM.L; if (!L) { if (G.Z > 9.8 && !wideNow() && performance.now() > Math.max(MOV_AT, LM.wait)) lmLoad(); return; } L.frame(camera, dt, { on: !wideNow() && !(OPEN && OPEN.on && OPEN.cam) });
   if (LM.due) { const s = L.get(LM.due), left = s && !fly && (G.Z < 9 || Math.hypot(nearX(s.x) - G.x, s.z + G.y) * G.pxu > Math.max(innerWidth, innerHeight)); if (!s || left || selLive || MOV.sel || EX.sel || FV.on) LM.due = ''; else if (!fly && s.on && s.m && s.t > 0.75) exTap({ kind: 'mark', mark: s }); } } // (the one a link or the search asked for: its card opens once it stands, however long its files take, unless the map has been moved away from it)
 const lmView = (s) => { const v = LM.L.view(s, innerWidth, innerHeight, Math.PI / 2 - controls.getPolarAngle(), innerWidth <= 640 ? innerHeight * 0.1 : 0); return { x: v.x, z: v.z, zoom: v.pxu * (camera.top - camera.bottom) / innerHeight }; };
 async function lmGo(id, kept) { const L = await lmLoad(), s = L && L.get(id); if (!s) return; if (!kept) { if (FV.on || JR.on) flClose(); clearSel(); LM.due = id; } const v = lmView(s); flyTo(v.x, v.z, v.zoom); }
 function exShow(on) { if (EX.on === on) return; EX.on = on; address(); document.body.classList.toggle('exploring', on); $('ex').classList.toggle('on', on); $('exBtn').setAttribute('aria-expanded', String(on)); if (on) { exLoad(); if (FV.on || JR.on) flClose(); } else { EX.tab = ''; $('exQ').value = ''; exHits([]); if (EX.sel) clearSel(); if (EX.P && EX.P.town && !EX.P.town.only) EX.P.shut(); if (isOpen('guide')) closePop('guide'); } exDraw(); }
-async function exTown(t, { tab = '', fly = true } = {}) { exShow(true); const P = await exLoad(); if (!P || !t) return; clearSel(); if (fly) exFly(t, tab ? 1 : 0); P.open({ name: t.name, cc: t.cc || '', lat: t.lat, lon: t.lon, kind: t.kind || '' }); EX.tab = tab; exDraw(); if (tab) exGuide(tab); }
+async function exTown(t, { tab = '', fly = true } = {}) { exShow(true); const P = await exLoad(); if (!P || !t) return; tally('town opened', { town: t.name, country: t.cc || '' }); clearSel(); if (fly) exFly(t, tab ? 1 : 0); P.open({ name: t.name, cc: t.cc || '', lat: t.lat, lon: t.lon, kind: t.kind || '' }); EX.tab = tab; exDraw(); if (tab) exGuide(tab); }
 // to a town. With the guide open on a phone the town goes above it, on a computer beside it
 function exFly(t, side) { const [x, y] = placeLL(t.lat, t.lon), Z = t.Z || (t.pop > 250000 || t.big ? 12 : 12.8), zoom = zoomFor(Z), px = (camera.top - camera.bottom) / innerHeight / zoom; flyTo(x + (side && innerWidth > 900 ? 150 * px : 0), -y + (side && innerWidth <= 640 ? 0.24 * innerHeight * px / Math.sin(HOME.el) : 0), zoom); }
 async function exGuide(tab, drop) { const p = EX.P && EX.P.town; if (!p) return; EX.tab = tab; exDraw(); const L = EX.H.airportsBy(await loadAirports(), p.lat, p.lon, p.name, 3), a = L[0] ? apObj(L[0]) : { code: '', name: p.name, country: p.cc, region: '' }; if (EX.P.town !== p) return; await guideShow(tab, { here: true, drop: drop ? { ...drop, of: p.name } : null, kind: EX.H.FUN.includes(p.kind) ? p.kind : '', to: { ...a, city: p.name, country: p.cc || a.country, lat: p.lat, lon: p.lon, ap: L[0] ? { lat: a.lat, lon: a.lon } : null } }); }
@@ -2944,14 +2963,14 @@ async function exSeek(q, me) { const L = await towns(q); if (me !== EX.seek) ret
 $('exQ').addEventListener('keydown', (e) => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); EX.hi = clamp(EX.hi + (e.key === 'ArrowDown' ? 1 : -1), 0, EX.hits.length - 1); $('exHits').querySelectorAll('button').forEach((b, i) => b.classList.toggle('hi', i === EX.hi)); } else if (e.key === 'Escape') { e.stopPropagation(); if ($('exQ').value) { $('exQ').value = ''; exHits([]); } else exShow(false); } });
 const exTake = (p) => { if (!p) return; EX.seek++; $('exQ').value = ''; $('exQ').blur(); exHits([]); fx('press'); exTown(p); };
 $('exF').addEventListener('submit', (e) => { e.preventDefault(); const q = $('exQ').value.trim(); if (!q) return; if (EX.hitsOf === q) { exTake(EX.hits[EX.hi]); return; } clearTimeout(EX.qT); const me = EX.take = ++EX.seek; exSeek(q, me); }); $('exHits').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) exTake(EX.hits[+b.dataset.i]); });
-$('exBtn').onclick = () => { fx('press'); if (EX.on) { exShow(false); return; } if (EX.here && G.Z > 9.4) exTown(EX.here, { fly: false }); else { exShow(true); if (G.Z > 7.5) flyTo(controls.target.x, controls.target.z, zoomFor(4.2)); } };
+$('exBtn').onclick = () => { fx('press'); if (EX.on) { exShow(false); return; } tally('explore opened'); if (EX.here && G.Z > 9.4) exTown(EX.here, { fly: false }); else { exShow(true); if (G.Z > 7.5) flyTo(controls.target.x, controls.target.z, zoomFor(4.2)); } };
 $('exC').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; const k = b.dataset.k; fx('press'); if (EX.P && EX.P.town) { if (EX.tab === k && isOpen('guide')) { closePop('guide', true); return; } exGuide(k); } else { EX.kind = k; exDraw(); } });
 $('exBack').onclick = () => { fx('press'); if (EX.P) EX.P.shut(4); EX.tab = ''; clearSel(); if (isOpen('guide')) closePop('guide'); exDraw(); flyTo(controls.target.x, controls.target.z, zoomFor(4.2)); };
-$('exShare').onclick = () => { const t = EX.P && EX.P.town; if (!t) return; fx('press'); passOn(`${t.name}, on Grounded`, `${seeLink(t.at[0], -t.at[1])}&town=${encodeURIComponent(t.name)}${t.cc ? '&cc=' + t.cc : ''}`); };
+$('exShare').onclick = () => { const t = EX.P && EX.P.town; if (!t) return; fx('press'); passOn(`${t.name}, on Grounded`, `${seeLink(t.at[0], -t.at[1])}&town=${encodeURIComponent(t.name)}${t.cc ? '&cc=' + t.cc : ''}`, 'town'); };
 // what a tap on it says: a place, a line or a company
 const HEX6 = /^#[0-9a-f]{6}$/, exSpot = (s) => (EX.H.KINDS[s.k] || [''])[0], exLine = (l) => (l.from && l.to ? `${l.from} – ${l.to}` : l.name);
 const exTip = (m) => (m.kind === 'mark' ? `${esc(m.mark.name)}<em>${esc(m.mark.place)}</em>` : m.kind === 'place' ? `${esc(m.place.name)}<em>${esc(m.place.sort === 'metro' ? 'its lines, up close' : exSpot({ k: m.place.kind }))}</em>` : m.kind === 'spot' ? `${esc(m.spot.name)}<em>${esc(exSpot(m.spot))}</em>` : `${esc([m.line, ...(m.also || [])].map((l) => l.say).filter((r, i, a) => r && a.indexOf(r) === i).slice(0, 6).join(' · ') || EX.H.SAY[m.line.kind])}<em>${esc(exLine(m.line))}</em>`);
-function exTap(m) { if (m.kind === 'place') { fx('open'); exTown(m.place); return; } clearSel(); EX.sel = m; if (m.kind === 'mark') { LM.due = ''; LM.L.hot = m.mark; LM.L.hop(m.mark); address(); } else EX.P.focus(m.kind === 'spot' ? { spot: m.spot } : { line: m.line }); cardKey = ''; oneCard(); fx('open', 'card'); renderCard(); }
+function exTap(m) { if (m.kind === 'place') { fx('open'); exTown(m.place); return; } { const town = EX.P && EX.P.town ? EX.P.town.name : ''; if (m.kind === 'mark') tally('landmark opened', { name: m.mark.name }); else if (m.kind === 'spot') tally('company opened', { kind: exSpot(m.spot), town }); else tally('line opened', { kind: m.line.kind, town }); } clearSel(); EX.sel = m; if (m.kind === 'mark') { LM.due = ''; LM.L.hot = m.mark; LM.L.hop(m.mark); address(); } else EX.P.focus(m.kind === 'spot' ? { spot: m.spot } : { line: m.line }); cardKey = ''; oneCard(); fx('open', 'card'); renderCard(); }
 // a line's own colour under its name, and black or white on it, whichever can be read
 const lnInk = (c) => { const h = HEX6.test(c) ? c : '#5b6470', [r, g, b] = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)); return `background:${h};color:${r * 0.299 + g * 0.587 + b * 0.114 > 165 ? '#16191d' : '#fff'}`; };
 function exCard(card) { const m = EX.sel, key = 'x' + m.kind + (m.kind === 'mark' ? m.mark.id : m.kind === 'spot' ? m.spot.name + m.spot.lat : m.line.id); if (cardKey === key) return; cardKey = key; const X = `<button class="x" id="cardX" aria-label="Close">${X_SVG}</button>`, town = EX.P && EX.P.town ? EX.P.town.name : '', out = (u) => `href="${esc(u)}" target="_blank" rel="noopener noreferrer"`;
@@ -2975,7 +2994,7 @@ const LAYERS = [['sat', 'Satellites', '#3355cc', ['sat']], ['rain', 'Rain and st
   ['earth', 'Quakes, volcanoes and fires', HZC.quake, ['quake', 'volc', 'fire']], ['water', 'Rivers and lakes', '#5b8fc0', ['rivers', 'lakes']]].filter((r) => !NOGL || !r[3].some((k) => k in TERR.on));
 const LWORD = { radar: ['radar', 'storm', 'warn', 'light'], trains: ['trains', 'bus', 'lines'], water: ['rivers', 'lakes'] };
 const LKEEP = new Map([[HZ.on, 'grounded.layers2'], [MOV.on, 'grounded.moving2'], [TERR.on, 'grounded.land2']]), layerBox = (k) => (k in HZ.on ? HZ.on : k in TERR.on ? TERR.on : MOV.on), layerIs = (k) => (k === 'ships' ? shipsOn() : !!layerBox(k)[k]);
-function layerSet(ks, on) { const B = new Set(); for (const k of ks) { const b = layerBox(k); b[k] = on; B.add(b); } for (const b of B) store.set(LKEEP.get(b), JSON.stringify(b)); renderLayers(); }
+function layerSet(ks, on) { tally(on ? 'layer on' : 'layer off', { layer: ks[0] }); const B = new Set(); for (const k of ks) { const b = layerBox(k); b[k] = on; B.add(b); } for (const b of B) store.set(LKEEP.get(b), JSON.stringify(b)); renderLayers(); }
 function layerNote(id) {
   const n = (v) => (v || 0).toLocaleString(), live = LIVE.on && LIVE.at == null, i = MOV.F && MOV.F.info, was = (k) => HZ.on[k] && HZ.err[k];
   if (id === 'planes') return n(LIVE.on ? act.all : D ? inAirAt(time.T) : 0);
@@ -3035,7 +3054,7 @@ function step(dt, nowS) {
   // HUD (shown only in the share image and the film)
   if (!XR.on) drawTimeline(dt); status(n);
   if (capUntil && performance.now() > capUntil) { $('caption').classList.remove('on'); capUntil = 0; }
-  if (LIVE.on) { liveHud(n); $('veil').style.opacity = 0; $('veil').dataset.v = ''; time.prev = T; return pf0; }
+  if (LIVE.on) { liveHud(n); if ($('veil').dataset.v) { $('veil').style.opacity = 0; $('veil').dataset.v = ''; } time.prev = T; return pf0; }
   if (n !== lastCount) { lastCount = n; $('count').innerHTML = `<b>${n.toLocaleString()}</b> in the air`; }
   const dl = T >= LIFT_T && STORY ? `<b>${(countBefore(DEPT, T) - countBefore(DEPT, LIFT_T)).toLocaleString()}</b> takeoffs since the lift` : T >= STOP_T && STORY ? `<b>${down.toLocaleString()}</b> landed since the stop` : '';
   if (dl !== lastDown) { lastDown = dl; $('down').innerHTML = dl; }
@@ -3310,7 +3329,7 @@ function flDays() {
 async function flDayTo(d) {
   if (!/^\d{4}-\d\d-\d\d$/.test(d || '') || !JR.on || !JR.f || d === JR.date) return; const code = JR.f.code, t = JR.t, from = JR.date, was = logFind(code, from, t), r = JR.route;
   const hint = r && r.o.code && r.d.code && !/^(guess|recorded|live)$/.test(JR.src) ? { o: r.o.code, d: r.d.code, src: /^(pass|ticket|you)$/.test(JR.src) ? JR.src : 'saved' } : null;
-  if (await flOpen(code, d, hint, { t, days: true, fast: true, keep: was ? undefined : false }) && was && JR.date !== from) { if (LOG.list.includes(was)) logRemove(was); BOOK.put(CODE.moveBooked(BOOK.get(), code, from, d)); flUrl(); }
+  VIA = 'day'; if (await flOpen(code, d, hint, { t, days: true, fast: true, keep: was ? undefined : false }) && was && JR.date !== from) { if (LOG.list.includes(was)) logRemove(was); BOOK.put(CODE.moveBooked(BOOK.get(), code, from, d)); flUrl(); }
 }
 // an airline's booking code is known here once a pass or an email read on this device came with it, or once it was typed and its flight added: kept on the device, and never part of a link, a plan or a request
 const BOOK = { want: '', at: 0, get: () => { try { return JSON.parse(store.get('grounded.booked') || '{}') || {}; } catch { return {}; } }, put: (B) => store.set('grounded.booked', JSON.stringify(B)), add: (pnr, L) => BOOK.put(CODE.keepBooked(BOOK.get(), pnr, L, Date.now())) };
@@ -3424,13 +3443,15 @@ function cabinOpts() {
 }
 async function cabinOpen() {
   await cabLoad(); const o = cabinOpts(); if (!o) { toast('No cabin for this aircraft yet'); return; }
-  try { const m = await import('/cabin.js'); CABIN = await m.openCabin(o); CABIN.key = o.key; } catch (e) { console.warn('cabin', e); CABIN = null; toast('The cabin could not be drawn on this device'); }
+  try { const m = await import('/cabin.js'); CABIN = await m.openCabin(o); CABIN.key = o.key; tally('cabin opened', { type: o.type.name || '' }); } catch (e) { trouble('cabin', e); CABIN = null; toast('The cabin could not be drawn on this device'); }
 }
 flEl('flCabin').onclick = () => { fx('press'); cabinOpen(); };
 setInterval(() => { if (!CABIN) return; if (!document.getElementById('cabin')) { CABIN = null; return; } const o = cabinOpts(); if (o && o.key !== CABIN.key) { CABIN.key = o.key; CABIN.update(o); } }, 4000); // the real aircraft, once it is seen
 // ---- your flights: the log. Kept on this device only (localStorage grounded.flights): per flight its number, date, origin and
 // destination, and which traveller's thread it is on (a number). A shared link carries the same set in its address (?trip=).
 const LOG = { list: [], shared: false, ver: 0 }, LOG_KEY = 'grounded.flights';
+// for the count (tally.js): how the flight that is being opened came here, and what is told of one: the airline, the two airports and about when
+const soonness = (date) => { const n = Math.round((Date.parse(date) - Date.parse(todayISO())) / 864e5); return n < 0 ? 'past' : n === 0 ? 'today' : n < 8 ? 'this week' : n < 32 ? 'this month' : 'later'; }; let VIA = ''; const flTold = (e, how) => ({ how, airline: (e.f && airline(e.f.cs || '')) || String(e.code).slice(0, 2), from: e.o || (e.route && e.route.o && e.route.o.code) || '', to: e.d || (e.route && e.route.d && e.route.d.code) || '', when: soonness(e.date) });
 const PLN = {}; // live links and shared plans (share.js) hook in here; empty until it loads, and the page works without it
 const routeCache = new Map();
 const routeLookup = (code) => { const k = canonCode(code); if (!routeCache.has(k)) routeCache.set(k, fetch('api/route?' + new URLSearchParams({ code: String(code || '').trim().slice(0, 40) })).then((r) => (r.ok ? r.json() : r.status === 400 ? null : { net: true })).catch(() => ({ net: true })).then((j) => { if (!j || j.net) routeCache.delete(k); return j; })); return routeCache.get(k); };
@@ -3534,7 +3555,7 @@ function logSave() { if (PLN.save && PLN.save()) return; if (LOG.loading) return
 const OWN = { M: null, p: null, had: new Map(), load: () => OWN.p || (OWN.p = import('/me.js').then((m) => (OWN.M = m), () => { OWN.p = null; return null; })) }, ownQ = (e) => ({ code: e.code, date: e.date, o: e.o || '', d: e.d || '' });
 function ownKeep() { const now = new Map(LOG.list.filter((e) => !(e.t | 0)).map((e) => [e, ownQ(e)])), gone = []; for (const [e, q] of OWN.had) { const n = now.get(e); if (q.gone || (n && (n.date !== q.date || (q.o && (n.o !== q.o || n.d !== q.d))))) gone.push(q); } OWN.had = now; OWN.load().then((M) => { if (!M) return; for (const q of gone) M.remove(q); M.gather(); if (JR.on) flUrl(); }); }
 const ownWish = (cs) => { const m = /^([A-Z]{3})(\d.*)$/.exec(cs || ''), a = m && ICAO_IATA_L[m[1]], r = ROUTES.get(cs), L = r && r.legs ? r.legs : r; if (!a) return; const q = { code: a + m[2], date: '', o: '', d: '' }, o = L && (L.o || (L[0] && L[0].o)), d = L && (L.d || (L[0] && L[0].d)); if (o && d) { q.o = o.code || o; q.d = d.code || d; } OWN.load().then((M) => M && M.wish(q)); };
-function logUpsert(e) { const i = LOG.list.findIndex((q) => sameFlight(q, e.code, e.date, e.t)), was = i >= 0 ? LOG.list[i] : null; if (was && was !== e && OWN.had.has(was)) { OWN.had.set(e, OWN.had.get(was)); OWN.had.delete(was); } if (was) LOG.list[i] = e; else LOG.list.push(e); if (LOG.loading) LOG.added.push(e); LOG.ver++; logSave(); logRender(); return e; }
+function logUpsert(e, how = '') { const i = LOG.list.findIndex((q) => sameFlight(q, e.code, e.date, e.t)), was = i >= 0 ? LOG.list[i] : null; if (!was && how) tally('flight added', { ...flTold(e, how), flights: LOG.list.length + 1 }); if (was && was !== e && OWN.had.has(was)) { OWN.had.set(e, OWN.had.get(was)); OWN.had.delete(was); } if (was) LOG.list[i] = e; else LOG.list.push(e); if (LOG.loading) LOG.added.push(e); LOG.ver++; logSave(); logRender(); return e; }
 function logRemove(e) { const h = OWN.had.get(e) || (e.t | 0 ? null : ownQ(e)), i = LOG.list.indexOf(e); if (h) OWN.had.set(e, { ...h, gone: true }); if (i >= 0) LOG.list.splice(i, 1); if (LOG.loading) LOG.added = LOG.added.filter((q) => q !== e); LOG.ver++; logSave(); logRender(); }
 const logSorted = () => LOG.list.slice().sort((a, b) => (a.t | 0) - (b.t | 0) || (a.plan ? a.plan.t0 : Date.parse(a.date)) - (b.plan ? b.plan.t0 : Date.parse(b.date)));
 // connecting legs: the next flight on the same traveller's thread leaves from where the last one landed, within a day and a half
@@ -3589,14 +3610,14 @@ function flUrl() { if (PLN.url && PLN.url()) { homeLink(); return; } const q = n
 function homeLink() { const l = document.querySelector('link[rel="manifest"]'); if (!l) return; const m = /^\/(?:f\/[A-Za-z0-9]{2,8}(?:\/\d{4}-\d\d-\d\d)?|t\/[\w-]{6,80}|[a-z0-9][a-z0-9_-]{2,29})$/.exec(location.pathname), h = '/manifest.webmanifest' + (m ? '?s=' + encodeURIComponent(m[0]) : ''); if (l.getAttribute('href') !== h) l.setAttribute('href', h); }
 homeLink();
 async function flOpen(code, date, hint, opt = {}) {
-  const q = { code, o: hint && hint.o, d: hint && hint.d, src: hint && hint.src, weak: hint && hint.weak, t: opt.t ?? (hint && hint.t) ?? 0 }, day = date ? null : await dayFor(q), e = await entryResolve({ ...q, date: date || day.date });
-  if (!e || e.net) { flEl('flNote').textContent = e ? 'Could not reach the route lookup just now. Try again in a moment.' : 'That does not look like a flight number. Try something like UA1880, UAL1880 or United 1880.'; return false; }
+  const how = VIA || 'link'; VIA = ''; const q = { code, o: hint && hint.o, d: hint && hint.d, src: hint && hint.src, weak: hint && hint.weak, t: opt.t ?? (hint && hint.t) ?? 0 }, day = date ? null : await dayFor(q), e = await entryResolve({ ...q, date: date || day.date });
+  if (!e || e.net) { tally('flight not found', { how, why: e ? 'no answer' : 'not a flight number', shape: shapeOf(code) }); flEl('flNote').textContent = e ? 'Could not reach the route lookup just now. Try again in a moment.' : 'That does not look like a flight number. Try something like UA1880, UAL1880 or United 1880.'; return false; }
   await loadAirports().catch(() => {}); recCut(); if (APT.on) aptLeave(true);
   Object.assign(JR, { T: null, cut: null, leg: '', wait: true, keep: opt.keep !== false, inb: null, on: true, f: e.f, e, date: e.date, t: e.t, route: e.route, src: e.src, pts: null, track: [], live: null, heard: 0, last: null, framed: null, scrub: null, rec: -1, gone: false, seenAt: 0, why: '', delay: 0, ph: null, editing: false, noTime: false, est: false, matched: false, base: null, realT0: 0, auto: !!day && day.why !== 'mine', days: opt.days || (!!day && day.why !== 'mine') });
   flEl('flNote').textContent = ''; flEl('flManual').hidden = !!e.route; flPrefill(); apClose(); cabLoad(); $('flight').classList.remove('more'); $('flMore').setAttribute('aria-expanded', 'false'); $('flMore').textContent = 'details';
   if (e.route) jrPlan(); else JR.why = flWhy(e);
   jrRecorded();
-  if (e.route && opt.keep !== false) logUpsert(e);
+  if (e.route && opt.keep !== false) logUpsert(e, how); tally(how === 'day' ? 'flight day changed' : 'flight opened', { ...flTold(e, how), known: !!e.route });
   if (!e.route && !isTouch) setTimeout(() => { const i = !flEl('flO').value ? flEl('flO') : !flEl('flD').value ? flEl('flD') : null; if (i && JR.on && !JR.pts) i.focus(); }, 60);
   flUrl(); flRender(); logRender(); if (JR.rec < 0) { jrPoll(true); await Promise.race([tripLoad(true), new Promise((ok) => setTimeout(ok, 1100))]); if (JR.e !== e || !JR.on) return true; } // (the map sets off once it knows where to: most answers are there in less than a second)
   JR.wait = false; if (JR.pts || jrGlass) { jrRedraw(); sideBuild(); } if (JR.pts) fvEnter(opt.fast); else jrFrame(); flRender();
@@ -3802,12 +3823,13 @@ const canonCode = (c) => String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '')
 // the first) is opened. A day that was not printed is worked out
 async function flAll(list, hintOf) {
   for (const f of list) if (!f.date) { f.date = (await dayFor({ code: f.code, ...hintOf(f) })).date; f.auto = true; }
-  if (list.length > 1) { for (const f of list) { const e = await logEntry({ code: f.code, date: f.date, ...hintOf(f) }); if (e) logUpsert(e); } logLater(); }
+  if (list.length > 1) { for (const f of list) { const e = await logEntry({ code: f.code, date: f.date, ...hintOf(f) }); if (e) logUpsert(e, VIA || 'typed'); } logLater(); }
   const now = Date.now(), plans = list.map((f) => logFind(f.code, f.date, f.t)).filter(Boolean), next = plans.filter((e) => !e.plan || e.plan.t1 > now).sort((a, b) => (a.plan ? a.plan.t0 : 0) - (b.plan ? b.plan.t0 : 0))[0];
   const focus = list.length > 1 && next ? list.find((f) => f.code === next.code && f.date === next.date && f.t === next.t) || list[0] : list[0], hint = hintOf(focus);
   flEl('flCode').value = focus.code; JR.hint = hint.o ? hint : null; JR.hintFor = focus.code; FV.frameAll = list.length > 1;
   return (await flOpen(focus.code, focus.date, hint, { t: focus.t, days: !!focus.auto })) ? focus : null;
 }
+const sortOf = (x) => (typeof x === 'string' ? 'words' : x.type || (/\.([a-z0-9]{1,8})$/i.exec(x.name || '') || [])[1] || 'file').toLowerCase();
 async function readAny(...items) {
   items = items.flat().filter(Boolean); if (!items.length) return null;
   const my = ++readGen; if (!isOpen('flight')) flToggle(true, true);
@@ -3816,7 +3838,7 @@ async function readAny(...items) {
   for (const src of items) { try { const r = await readOne(src); if (r) r.found = r.found.filter((f) => f.code); if (r && r.found.length) { how = how || r.how; for (const f of r.found) got.push({ ...f, how: f.how || r.how }); } } catch (e) { fail = e && e.heic ? 'heic' : fail; FV.readErr = String((e && e.message) || e); } }
   flEl('flFile').value = ''; FV.reading = false;
   if (my !== readGen) return null;
-  if (!got.length) {
+  if (!got.length) { tally('file read', { files: items.length, sort: sortOf(items[0]), found: 0, ...(fail ? { why: fail } : {}) });
     flEl('flNote').textContent = fail === 'heic' ? 'This browser cannot open HEIC photos. Try a screenshot or the PDF, or type the flight number.' : 'No flight found in that. Type the flight number instead.';
     if (!coarse) flEl('flCode').focus(); return null;
   }
@@ -3826,7 +3848,7 @@ async function readAny(...items) {
     if (!list.some((q) => q.code === f.code && q.date === f.date && q.t === t)) list.push(f); }
   const booked = list.filter((f) => f.pnr).map((f) => [f.pnr, f]); for (const f of list) delete f.pnr; // (the airline's booking code: kept on this device with its flights, and in nothing else)
   const hintOf = (f) => (f.o && f.d ? { o: f.o, d: f.d, src: f.how === 'barcode' || f.how === 'printed text' ? 'pass' : 'ticket', weak: !!f.weak, t: f.t } : { t: f.t });
-  const focus = await flAll(list, hintOf), ok = !!focus; for (const [p, f] of booked) { const e = logFind(f.code, f.date, f.t); BOOK.add(p, [e || f]); }
+  tally('file read', { files: items.length, sort: sortOf(items[0]), how, found: list.length }); VIA = how || 'file'; const focus = await flAll(list, hintOf), ok = !!focus; for (const [p, f] of booked) { const e = logFind(f.code, f.date, f.t); BOOK.add(p, [e || f]); }
   if (ok && !booked.length) bookWanted(); else if (booked.length) BOOK.want = '';
   if (ok && my === readGen) flEl('flNote').innerHTML = list.length > 1 ? `Read ${list.length} flights on your device: ${list.map((f) => `<b>${esc(spacedCode(f.code))}</b>`).join(', ')}`
     : `Read from the ${esc(focus.how || how)}, on your device: <b>${esc(spacedCode(focus.code))}</b>${focus.o && focus.d && !(focus.weak && JR.src === 'schedule') ? ` · ${esc(focus.o)} → ${esc(focus.d)}` : ''}`;
@@ -3917,7 +3939,7 @@ function setView(v) {
   for (const b of $('views').children) { const k = b.dataset.v === v; b.classList.toggle('on', k); b.setAttribute('aria-pressed', String(k)); }
   if (on) { if (APT.on) aptLeave(true); if (camera.zoom > 8 || camera.zoom < 0.35) { const q = jrPose() || JR.pts[0]; fly = null; camera.zoom = clamp(Math.max(jrFrameFit(JR.pts).zoom * 1.6, 3), 0.35, 8); controls.target.set(nearX(q.x), 0, q.z); fitCam(); } clearSel(); closePops(); } else if (FV.on && JR.pts) { FV.follow = !!JR.live && JR.scrub == null; }
 }
-$('views').addEventListener('click', (e) => { const b = e.target.closest('button[data-v]'); if (!b) return; fx('press'); setView(b.dataset.v); });
+$('views').addEventListener('click', (e) => { const b = e.target.closest('button[data-v]'); if (!b) return; fx('press'); tally('view changed', { view: b.dataset.v }); setView(b.dataset.v); });
 function recPose() { if (!JR.pts) return null; const p = clamp((performance.now() - REC.t0) / REC.ms, 0, 1), q = smooth(0, 1, p) * 0.04 + p * 0.96; jrFade = smooth(0, 0.07, p) * smooth(1, 0.93, p); const P = JR.pts, t = lerp(P[0].t, P[P.length - 1].t, q), a = jrAt(t); if (a && a.dx == null) { const i = Math.min(P.length - 2, a.i); a.dx = P[i + 1].x - P[i].x; a.dz = P[i + 1].z - P[i].z; } return a; }
 function recCamera() { // the video is filmed by the cinematic camera; the map camera only sets the scale things are drawn at
   if (camera.zoom !== REC.zoom) { camera.zoom = REC.zoom; camera.updateProjectionMatrix(); }
@@ -3952,8 +3974,8 @@ async function recordOnce(ms, type) {
 const flTitle = () => { const r = JR.route, n = (a) => a.city || a.name || a.code; return `${spacedCode(JR.f.code)}${r && r.o.code ? `, ${n(r.o)} to ${n(r.d)}` : ''}`; };
 async function shareFlight() {
   const url = location.origin + flLink().path, title = flTitle();
-  if (navigator.share) { try { await navigator.share({ title, url }); return 'shared'; } catch { /* cancelled, or not allowed: copy instead */ } }
-  try { await navigator.clipboard.writeText(url); toast('Link copied'); return 'copied'; } catch { prompt('Copy this link', url); return 'shown'; }
+  const did = (how) => tally('shared', { what: 'flight', how }); if (navigator.share) { try { await navigator.share({ title, url }); did('sent'); return 'shared'; } catch { /* cancelled, or not allowed: copy instead */ } }
+  try { await navigator.clipboard.writeText(url); toast('Link copied'); did('copied'); return 'copied'; } catch { did('shown'); prompt('Copy this link', url); return 'shown'; }
 }
 
 // ---- the flight view. When a flight is found, every other plane lands at an airport near it (or at its own destination when that
@@ -4120,26 +4142,26 @@ function flPicks(html) { const el = $('flPick'); el.innerHTML = html; el.hidden 
 function flAdding(on) { $('flight').classList.toggle('adding', on); $('flAdd').setAttribute('aria-expanded', String(on)); if (!on) flPicks(''); else { flEl('flCode').value = ''; if (!isTouch) flEl('flCode').focus(); try { $('flight').scrollTo({ top: 0 }); } catch { /* an old browser */ } } }
 let sayGen = 0;
 // words that came in whole (pasted, dropped): a message is read as one; a few words are taken as if they had been typed
-function flTake(s) { s = String(s || '').trim(); if (CODE.whole(s)) return readAny(s); if (!isOpen('flight')) flToggle(true, true); flEl('flCode').value = s; return flSay(s); }
-async function flSay(v) {
+function flTake(s) { s = String(s || '').trim(); if (CODE.whole(s)) return readAny(s); if (!isOpen('flight')) flToggle(true, true); flEl('flCode').value = s; return flSay(s, 'pasted'); }
+async function flSay(v, via = 'typed') {
   if (CODE.whole(v)) return readAny(v); const my = ++sayGen; flPicks(''); flEl('flNote').textContent = '';
-  const go = async (code, date, hint) => { const ok = await flOpen(code, date, hint, { t: myT() }); if (ok) { flAdding(false); bookWanted(); } return ok; };
+  const go = async (code, date, hint) => { VIA = via; const ok = await flOpen(code, date, hint, { t: myT() }); if (ok) { flAdding(false); bookWanted(); } return ok; };
   // an airline's booking code: opened here when this device has seen its flights; else it says who can open it, and is kept for the flight added next
-  const only = (p) => { BOOK.want = p; BOOK.at = Date.now(); flEl('flNote').innerHTML = `Only the airline can open <b>${esc(p)}</b>. <button type="button" data-a="paste">Paste the email</button> it came in, or type the flight number.`; };
-  const pnr = CODE.bookingCode(v); if (pnr) { const L = CODE.booked(BOOK.get(), pnr); if (L.length) { const f = await flAll(L.map((x) => ({ ...x, t: myT() })), (x) => (x.o && x.d ? { o: x.o, d: x.d, src: 'saved', t: x.t } : { t: x.t })); if (f) flAdding(false); return f; } if (!CODE.beside(v, pnr)) return only(pnr); BOOK.want = pnr; BOOK.at = Date.now(); v = v.replace(new RegExp(pnr, 'i'), ' ').replace(/\s+/g, ' ').trim(); }
+  const only = (p) => { tally('booking code typed', { known: false }); BOOK.want = p; BOOK.at = Date.now(); flEl('flNote').innerHTML = `Only the airline can open <b>${esc(p)}</b>. <button type="button" data-a="paste">Paste the email</button> it came in, or type the flight number.`; };
+  const pnr = CODE.bookingCode(v); if (pnr) { const L = CODE.booked(BOOK.get(), pnr); if (L.length) { tally('booking code typed', { known: true, flights: L.length }); VIA = 'booking code'; const f = await flAll(L.map((x) => ({ ...x, t: myT() })), (x) => (x.o && x.d ? { o: x.o, d: x.d, src: 'saved', t: x.t } : { t: x.t })); if (f) flAdding(false); return f; } if (!CODE.beside(v, pnr)) return only(pnr); BOOK.want = pnr; BOOK.at = Date.now(); v = v.replace(new RegExp(pnr, 'i'), ' ').replace(/\s+/g, ' ').trim(); }
   const one = canonCode(v); if (/^([A-Z]{3}|[A-Z][A-Z0-9]|[0-9][A-Z])\d{1,4}[A-Z]?$/.test(one) && !/\s\S+\s/.test(v)) return go(v, '', JR.hint && JR.hintFor === one ? JR.hint : null);
   if (!(await askLoad())) return go(v, '', null);
   let it = []; try { it = ASK.parseAsk(v, { ...askCtx(), events: [] }).intents; } catch { it = []; } if (my !== sayGen) return;
   const said = (d) => saidDay(d, v);
   const fl = it.filter((q) => q.kind === 'flight');
-  if (fl.length) { for (const q of fl.slice(1)) { const e = await logEntry({ code: q.code, date: said(q.date), t: myT() }); if (e) logUpsert(e); } logLater(); return go(fl[0].code, said(fl[0].date), null); }
+  if (fl.length) { for (const q of fl.slice(1)) { const e = await logEntry({ code: q.code, date: said(q.date), t: myT() }); if (e) logUpsert(e, via); } logLater(); return go(fl[0].code, said(fl[0].date), null); }
   let q = it.find((x) => x.kind === 'route' && x.o.length && x.d.length); const l = it.find((x) => x.kind === 'plan'); if (!q && l && l.legs && l.legs[0] && l.legs[0].o && l.legs[0].d) q = l.legs[0];
-  if (!q) { if (v.length > 24) return readAny(v); const w = it.length ? [] : v.split(/[\s,;]+/).map((x) => CODE.bookingCode(x, true)).filter(Boolean).sort((a, b) => /\d/.test(b) - /\d/.test(a)); if (pnr || w[0]) return only(pnr || w[0]); flEl('flNote').textContent = 'Try a flight number like UA1880, or two cities: Atlanta to LA.'; return; }
+  if (!q) { if (v.length > 24) return readAny(v); const w = it.length ? [] : v.split(/[\s,;]+/).map((x) => CODE.bookingCode(x, true)).filter(Boolean).sort((a, b) => /\d/.test(b) - /\d/.test(a)); if (pnr || w[0]) return only(pnr || w[0]); tally('flight not found', { how: via, why: 'not understood', shape: shapeOf(v) }); flEl('flNote').textContent = 'Try a flight number like UA1880, or two cities: Atlanta to LA.'; return; }
   flPicks('<li class="note">Looking up the flights on that route.</li>');
   const { ok, rows } = await routeRows({ ...q, date: said(q.date) }); if (my !== sayGen) return;
   flPicks(rows.length ? rows.map((x) => `<li><button type="button" data-c="${esc(x.code)}" data-d="${x.date}" data-o="${esc(x.o)}" data-e="${esc(x.d)}"><b>${esc(spacedCode(x.code))}</b><span>${esc(x.o)} → ${esc(x.d)}</span><em>${x.min != null ? 'about ' + esc(fmtMin(x.min)) : 'time not public'}</em></button></li>`).join('') + `<li class="note">Usual times${rows[0].date ? ` for ${esc(new Date(rows[0].date + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }))}` : ''}. Tap yours.</li>` : `<li class="note">${ok ? 'No nonstop flights found between those airports. If you have the flight number, type it.' : 'Could not reach the route lookup. Try again in a moment.'}</li>`);
 }
-$('flPick').addEventListener('click', async (e) => { const b = e.target.closest('button[data-c]'); if (!b) return; fx('press'); flEl('flCode').value = b.dataset.c; if (await flOpen(b.dataset.c, b.dataset.d, { o: b.dataset.o, d: b.dataset.e, src: 'leg' }, { t: myT() })) { flAdding(false); bookWanted(); } });
+$('flPick').addEventListener('click', async (e) => { const b = e.target.closest('button[data-c]'); if (!b) return; fx('press'); flEl('flCode').value = b.dataset.c; VIA = 'route'; if (await flOpen(b.dataset.c, b.dataset.d, { o: b.dataset.o, d: b.dataset.e, src: 'leg' }, { t: myT() })) { flAdding(false); bookWanted(); } });
 $('flDay').onclick = () => { JR.days = true; flDays(); fx('press'); }; $('flDays').addEventListener('click', (e) => { const b = e.target.closest('button[data-d]'); if (b) { fx('press'); flDayTo(b.dataset.d); } });
 $('flDate').addEventListener('change', () => flDayTo($('flDate').value)); $('flDate').addEventListener('click', () => { try { $('flDate').showPicker(); } catch { /* it opens by itself, or cannot */ } });
 $('flNote').addEventListener('click', (e) => { if (e.target.closest('[data-a="paste"]')) $('flPaste').click(); });
@@ -4206,9 +4228,9 @@ $('fvOthers').onclick = () => { fvShowOthers(!FV.others); fx('press'); };
 $('fvNow').onclick = () => { JR.scrub = null; fvPlay(false); fx('press'); };
 $('fvExit').onclick = () => { flClose(); fx('press'); };
 flEl('flShare').onclick = () => (PLN.sheet ? PLN.sheet() : shareFlight());
-flEl('flObj').onclick = () => downloadOBJ();
-flEl('flPng').onclick = async () => { const b = await stillPNG(); if (b) download(b, `${JR.f.code}-${JR.date}.png`); };
-flEl('flVid').onclick = async () => { flEl('flVid').textContent = 'recording…'; const b = await recordLoop(9000); flEl('flVid').textContent = 'video'; if (b && b.size) download(b, `${JR.f.code}-${JR.date}.${b.type.includes('mp4') ? 'mp4' : 'webm'}`); };
+flEl('flObj').onclick = () => { if (downloadOBJ()) tally('saved', { what: 'model', of: 'flight' }); };
+flEl('flPng').onclick = async () => { const b = await stillPNG(); if (b) { download(b, `${JR.f.code}-${JR.date}.png`); tally('saved', { what: 'picture', of: 'flight' }); } };
+flEl('flVid').onclick = async () => { flEl('flVid').textContent = 'recording…'; const b = await recordLoop(9000); flEl('flVid').textContent = 'video'; if (b && b.size) { download(b, `${JR.f.code}-${JR.date}.${b.type.includes('mp4') ? 'mp4' : 'webm'}`); tally('saved', { what: 'video', of: 'flight' }); } };
 // paste from the clipboard with a tap (phones: there is nothing to drop onto); the browser asks first
 $('flPaste').onclick = async () => {
   try { const C = navigator.clipboard;
@@ -4249,13 +4271,13 @@ async function flFromPath() { const m = (Q.has('f') ? '/f/' + Q.get('f') : locat
 $('flLog').addEventListener('click', async (ev) => {
   const b = ev.target.closest('button[data-a]'); if (!b) return; const e = LOG.list[+b.dataset.i]; if (!e) return; fx('press');
   if (b.dataset.a === 't') { const used = Math.max(0, ...LOG.list.map((q) => q.t | 0)); const was = isFocus(e); e.t = ((e.t | 0) + 1) % Math.min(8, used + 2); if (was) JR.t = e.t; LOG.ver++; logSave(); logRender(); if (JR.on) flUrl(); return; }
-  if (b.dataset.a === 'rm') { const was = isFocus(e); logRemove(e); if (!was) { if (JR.on) flUrl(); return; }
+  if (b.dataset.a === 'rm') { const was = isFocus(e); logRemove(e); tally('flight removed', { flights: LOG.list.length }); if (!was) { if (JR.on) flUrl(); return; }
     const now = Date.now(), next = logSorted().filter((q) => q.plan).sort((a, c) => Math.abs(a.plan.t0 - now) - Math.abs(c.plan.t0 - now))[0];
-    if (next) flOpen(next.code, next.date, next.o ? { o: next.o, d: next.d, src: 'saved' } : null, { t: next.t, keep: false }); else flClose(); return; }
-  if (b.dataset.a === 'go') { flEl('flCode').value = e.code; flOpen(e.code, e.date, e.o ? { o: e.o, d: e.d, src: LOG.shared ? 'shared' : 'saved' } : null, { t: e.t, keep: false }); }
+    if (next) VIA = 'the next one'; if (next) flOpen(next.code, next.date, next.o ? { o: next.o, d: next.d, src: 'saved' } : null, { t: next.t, keep: false }); else flClose(); return; }
+  if (b.dataset.a === 'go') { flEl('flCode').value = e.code; VIA = 'list'; flOpen(e.code, e.date, e.o ? { o: e.o, d: e.d, src: LOG.shared ? 'shared' : 'saved' } : null, { t: e.t, keep: false }); }
 });
 // live links, shared plans and alerts live in their own file; if it does not load, sharing falls back to the plain link
-const shReady = import('/share.js').then((m) => m.default({ $, esc, store, LOG, JR, FV, SH: PLN, OWN, flLink, flTitle, toast, coarse, threadColor, flOpen, flToggle, flUrl, entryResolve, logLoad, logRender, spacedCode, fmtSpan, shareFlight, offMin })).catch((e) => { console.warn('share', e); });
+const shReady = import('/share.js').then((m) => m.default({ $, esc, store, LOG, JR, FV, SH: PLN, OWN, flLink, flTitle, toast, coarse, threadColor, flOpen, flToggle, flUrl, entryResolve, logLoad, logRender, spacedCode, fmtSpan, shareFlight, offMin })).catch((e) => { trouble('share', e); });
 // coming back with one of your flights in the air: the map opens on right now, where it is
 function autoLive() {
   if (JR.on || ['replay', 'at', 'event', 't', 'paused', 'og', 'cine', 'shot', 'd'].some((k) => Q.has(k)) || (Q.has('qa') && !Q.has('autolive'))) return;
@@ -4276,14 +4298,14 @@ async function aptEnter(code) {
   const [x, y] = placeLL(a[4], a[5]), got = Promise.all([import('/airport.js'), fetch('/api/airport?id=' + code).then((r) => (r.ok ? r.json() : null))]).catch(() => null);
   APT.back = FV.on ? { x: controls.target.x, z: controls.target.z, zoom: camera.zoom } : null; follow = false; FV.follow = false;
   Object.assign(APT, { on: true, id: code, L: null, M: null, pick: null, x, z: -y, srcL: '', now: false }); document.body.classList.add('apt'); aptLock = FV.on; // (in the flight view nothing else may move the camera meanwhile)
-  setText('aptCode', code); setText('aptName', a[2] && a[1] && !a[1].includes(a[2]) ? `${a[2]} · ${a[1]}` : a[1] || a[2] || ''); $('aptSay').textContent = ''; $('aptSrc').textContent = ''; aptLine(); $('apt').classList.add('on'); address();
+  setText('aptCode', code); setText('aptName', a[2] && a[1] && !a[1].includes(a[2]) ? `${a[2]} · ${a[1]}` : a[1] || a[2] || ''); $('aptSay').textContent = ''; $('aptSrc').textContent = ''; aptLine(); $('apt').classList.add('on'); address(); tally('airport entered', { code });
   // straight there; its real size is usually known a moment later, in time to set out for the right frame
   const q = await Promise.race([got, new Promise((r) => setTimeout(r, 700, 'late'))]); APT.busy = false; if (!APT.on || APT.id !== code) return; if (q === 'late') flyTo(x, -y, zoomFor(13.4), false, true);
   const [m, L] = (q === 'late' ? await got : q) || []; if (!APT.on || APT.id !== code) return;
   if (!m || !L || !Array.isArray(L.rw)) { toast('That airport could not be loaded just now'); aptLeave(); return; }
   try { APT.M = m.openAirport({ THREE, parent: scene, camera, near: nearX, placeLL, up: (ft) => hy(0.02 + clamp(ft, 0, 45000) / 40000), heroGeometry, paint: ENV ? () => gloss({ color: 0xffffff }) : null, casts, dpr: dotsNow, L, coarse, accent: JR.on ? threadColor(JR.t) : '#ff6b4a', mark: aptMark(), codeOf: csSay,
     lenOf: (t) => { const k = cabType(t), ty = k && CAB ? CAB.types[k] : null; return ty && ty.length_m ? ty.length_m : 0; }, say: aptSay }); }
-  catch (e) { console.warn('airport', e); toast('That airport could not be drawn on this device'); aptLeave(); return; }
+  catch (e) { trouble('airport', e); toast('That airport could not be drawn on this device'); aptLeave(); return; }
   APT.L = L; APT.x = APT.M.x; APT.z = APT.M.z; joins(APT.M.meshes); if (q !== 'late') flyTo(...aptAim(), false, true);
   const parts = [L.tw.length && 'taxiways', L.tm.length && 'terminals', L.gt.length && 'gates'].filter(Boolean);
   APT.srcL = L.src === 'osm' ? `Runways${parts.length ? ', ' + parts.join(', ') : ''} from OpenStreetMap.` : `Runways from OurAirports${parts.length ? ', ' + parts.join(' and ') + ' from OpenStreetMap' : ''}.`; $('aptSrc').textContent = APT.srcL; aptPoll();
@@ -4327,7 +4349,7 @@ function aptLine(j) {
 function aptUnpick() { if (!APT.pick) return; APT.pick = null; if (APT.M) { APT.M.setSel(''); aptLine(null); } }
 function aptSay(s) { const el = $('aptSay'); el.textContent = s; el.style.opacity = '1'; APT.sayT = performance.now(); }
 $('aptX').onclick = () => { fx('close', 'card'); aptLeave(); };
-$('aptShare').onclick = () => { fx('press'); passOn(`${$('aptName').textContent || APT.id}, live on Grounded`, `${location.origin}/?apt=${APT.id}`); };
+$('aptShare').onclick = () => { fx('press'); passOn(`${$('aptName').textContent || APT.id}, live on Grounded`, `${location.origin}/?apt=${APT.id}`, 'airport'); };
 document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('[data-apt]'); if (b) { e.preventDefault(); aptEnter(b.dataset.apt); } });
 
 let XRF = null; // the current XRFrame while immersive
@@ -4350,7 +4372,7 @@ const HOME_PAGE = location.pathname === '/' && !Q.has('f') && !Q.has('plan'); //
 const OPEN_AT = Q.has('og') || Q.has('shot') || cine || !HOME_PAGE ? null : import('/opening.js').then((m) => m.whereabouts()).catch(() => null); 
 resize();
 let slips = 0; // one bad frame is not the end of the page: what was picked or held is let go, and the next frame goes on
-renderer.setAnimationLoop((now, xrFrame) => { try { frame(now, xrFrame); } catch (e) { if (slips++ < 8) console.error('frame', e); if (slips < 200) { try { loose(); RUN = null; FL.clear(); clearSel(); } catch { /* the next frame tries again */ } } } }); // window frames normally, the headset's frames while immersive
+renderer.setAnimationLoop((now, xrFrame) => { try { frame(now, xrFrame); } catch (e) { if (slips++ < 8) trouble('frame', e, 'error'); if (slips < 200) { try { loose(); RUN = null; FL.clear(); clearSel(); } catch { /* the next frame tries again */ } } } }); // window frames normally, the headset's frames while immersive
 let DEPT = null, DEP = null, LIFT_T = 0, MIDNIGHT_ET = 0, QUIET = [0, 0], LOW = [0, 0];
 // the recorded afternoon's own numbers, once it is open: takeoffs a minute, the empty stretch, the low, and what the captions say when
 const evening = (h, m) => (h * 3600 + m * 60) - (WIN_A[0] % 86400); // UTC hours on the 13th; 24+ is the 14th
@@ -4386,7 +4408,7 @@ load().then(async () => {
     <p><b>Modeled.</b> Left alone, the map plays a typical day: ${SCHED ? SCHED.n.toLocaleString() : '94,707'} airline flights, each on its route with a climb, a cruise and a descent. The same day stands in for any moment that was not recorded. The solid part of the timeline was recorded here; November 13, 2026 is a recording too. Cars and city trains run on the real streets and tracks, as many as is usual at that hour, and at the measured speed where the roads have public counters: ${OUT('https://opendata.ndw.nu', 'NDW')} (Netherlands), ${OUT('https://www.verkeerscentrum.be', 'Agentschap Wegen en Verkeer')} (Flanders), ${OUT('https://www.cita.lu', 'CITA')} (Luxembourg), ${OUT('https://www.bison-fute.gouv.fr', 'Bison Futé')} and ${OUT('https://opendata.bordeaux-metropole.fr', 'Bordeaux Métropole')} (Licence Ouverte 2.0), ${OUT('https://data.rennesmetropole.fr', 'Rennes')} and ${OUT('https://data.nantesmetropole.fr', 'Nantes Métropole')} (ODbL), ${OUT('https://datos.madrid.es', 'Madrid')}, ${OUT('https://opendata.vlci.valencia.es', 'València')}, ${OUT('https://www.digitraffic.fi/en/', 'Fintraffic')} and ${OUT('https://eismoinfo.lt', 'Via Lietuva')} (CC BY 4.0), ${OUT('https://datos.vigo.org', 'Vigo')} (ODC-BY 1.0), ${OUT('https://www.stadt-koeln.de', 'Stadt Köln')}, ${OUT('https://511mn.org', 'Minnesota DOT')}, Hong Kong’s ${OUT('https://data.gov.hk', 'Transport Department')}, Taiwan’s ${OUT('https://thbtrafficapp.thb.gov.tw', 'Highway Bureau')} and ${OUT('https://data.gov.tw/license', 'Taipei City')} (Open Government Data License 1.0).</p>
     <p><b>Weather and ground.</b> Rain from the world’s radars, ${OUT('https://www.rainviewer.com/', 'weather data by RainViewer')}, with NOAA’s NEXRAD in the US (through the ${OUT('https://mesonet.agron.iastate.edu', 'Iowa Environmental Mesonet')}) and satellites where no radar looks (${OUT('https://chrsdata.eng.uci.edu/', 'PDIR-Now')}, UC Irvine). Hurricanes and typhoons from ${OUT('https://eonet.gsfc.nasa.gov/', 'NASA EONET')}, US storm warnings from the National Weather Service, lightning from NOAA’s GOES satellites (the Americas only), rough air from the Aviation Weather Center and pilots’ reports. Earthquakes from ${OUT('https://earthquake.usgs.gov', 'USGS')}, volcanoes from the ${OUT('https://volcano.si.edu/', 'Smithsonian')} and the USGS, fires from ${OUT('https://firms.modaps.eosdis.nasa.gov/', 'NASA FIRMS')} and NIFC. Starlink orbits from CelesTrak, good to about 10 km.</p>
     <p><b>The map.</b> Streets, buildings, water, airports, transit lines and names © ${OUT('https://www.openstreetmap.org/copyright', 'OpenStreetMap')} contributors, through ${OUT('https://openfreemap.org', 'OpenFreeMap')} and ${OUT('https://openmaptiles.org', 'OpenMapTiles')}. Coasts, borders, rivers and lakes from Natural Earth, which draws borders as they are held. Heights from ${OUT('https://registry.opendata.aws/terrain-tiles/', 'Terrain Tiles')} (SRTM, GMTED2010, ETOPO1, EU-DEM and others). Flights and airports from ${OUT('https://adsb.lol', 'adsb.lol')} (ODbL) and ${OUT('https://github.com/davidmegginson/ourairports-data', 'OurAirports')}. It is a Mercator map, so land near the poles looks far too big.</p>
-    <p><b>You.</b> The map opens near the city your network address points to, rounded to about 10 km, and that is not kept. Others who are here see your plane and the name you gave it. Boarding passes and tickets are read on your device.</p></details>`;
+    <p><b>You.</b> The map opens near the city your network address points to, rounded to about 10 km, and does not keep it. Others who are here see your plane and the name you gave it. Boarding passes and tickets are read on your device.</p><p id="aboutTally" hidden></p></details>`;
   $('aboutX').onclick = () => closePop('about', true);
   if (SOLO) own(!Q.has('paused'), EVT ? 120 : 300); else if (isDay()) own(!Q.has('paused'), 60);
   syncButtons(); if (shared()) time.T = clockT(); time.prev = time.T;
@@ -4429,40 +4451,41 @@ load().then(async () => {
     classes: () => { const c = new Array(NCLS).fill(0); for (let i = 0; i < NCLS; i++) c[i] = PM[i].count; return { counts: c, names: CLASS_NAME, rel: Array.from(REL, (v) => +v.toFixed(2)) }; }, typeClass, FCL: () => FCL,
     get D() { return D; }, time, net, seek, setPlaying, setClock, clockT, selectFlight, selectAirport, flyTo, wide, camera, controls, act, scene, renderer, FL, fling, story: () => ({ STOP_T, LIFT_T, QUIET, LOW }), groundAt, pick, LIVE, setLive, openPop, closePop, me: () => ME, myColor: () => shownColor(), PALETTE,
     streakCount: () => streaks.geometry.drawRange.count, loop: () => LOOP, tour: () => TOUR, open: () => OPEN, pace: () => FIN && { step: FIN.pace.i, share: FIN.k, level: FIN.level } };
-  const plainLive = !(['replay', 'at', 'event', 't', 'paused', 'og', 'shot', 'cine', 'd', 'solo', 'qa', 'map', 'apt', 'trip'].some((k) => Q.has(k))) && HOME_PAGE && !SEE, opens = (plainLive || Q.has('opening')) && !NOGL && !calmMotion;
-  const uncover = () => { window.started(); $('fade').classList.add('gone'); }, cameFor = ['see', 'mark', 'at'].some((k) => Q.has(k));
+  const TOURED = 'grounded.flight2', plainLive = !(['replay', 'at', 'event', 't', 'paused', 'og', 'shot', 'cine', 'd', 'solo', 'qa', 'map', 'apt', 'trip'].some((k) => Q.has(k))) && HOME_PAGE && !SEE, opens = (plainLive || Q.has('opening')) && !NOGL && !calmMotion;
+  const has = (k) => { try { return JSON.parse(store.get(k)) || {}; } catch { return {}; } }, uncover = () => { let tries = 0; try { tries = +sessionStorage.getItem('grounded.again') || 0; } catch { /* it cannot say */ } window.started(); $('fade').classList.add('gone'); tally('map ready', { secs: Math.round(performance.now() / 100) / 10, opening: opens, first: !store.get(TOURED), tries, drawn: !NOGL, flights: has(LOG_KEY).length || 0, named: !!has('grounded.me').n }); if (!NOGL && !cine) { setTimeout(pulse, 30000); setInterval(depth, 2500); } }, cameFor = ['see', 'mark', 'at'].some((k) => Q.has(k));
   // the first flight round the page (journey.js): once, on the first visit; not over a place or a moment someone was sent to (then on the next one);
   // test pages only when they ask for it; and again whenever someone asks (How it works, or ?tour)
-  let tourFile = null, tourLoop = null; const TOURED = 'grounded.flight2', tourFree = () => !(FV.on || JR.on || XR.on || APT.on || CINE.on || REC.on || !LIVE.on || LIVE.at != null || G.Z > 5), tourDue = !cine && !NOGL && !Q.has('og') && !Q.has('shot') && !Q.has('paused') && HOME_PAGE && (Q.has('tour') || (!(Q.has('qa') || cameFor) && !store.get(TOURED)));
+  let tourFile = null, tourLoop = null; const tourFree = () => !(FV.on || JR.on || XR.on || APT.on || CINE.on || REC.on || !LIVE.on || LIVE.at != null || G.Z > 5), tourDue = !cine && !NOGL && !Q.has('og') && !Q.has('shot') && !Q.has('paused') && HOME_PAGE && (Q.has('tour') || (!(Q.has('qa') || cameFor) && !store.get(TOURED)));
   const tourLoad = () => (tourFile ||= import('/journey.js').then((m) => { const T = m.default({ THREE, scene, camera, controls, renderer, G, coarse, calm: calmMotion, sun, home: HOME, color: shownColor, pointer: () => ptr, loop: () => LOOP, place: () => PLACE, rise: (k) => { G.rise = k; }, strip: () => TS, planes: () => PF, ground: () => NEARG, trigger, busy: () => !tourFree(), shift: (x) => { if (FIN) FIN.shift(x, 0, 0); },
     jet: () => { const j = new THREE.Mesh(JET_GEO, gloss({ color: shownColor() })); if (!JET_GEO.attributes.uv) dress(THREE, JET_GEO, 2, true); return j; }, cursor: () => ME || makeCursor('tour', myName, shownColor(), true), takeOver: (c, [x, y], a) => { c.X = c.px = x; c.Y = c.py = y; c.ang = a; c.vx = c.vy = c.bank = c.nose = 0; c.uiWas = ''; c.anim = null; },
     names: (i) => { const S = SCHED, f = S && LOOP ? LOOP.flight(i) : -1, n = (a) => (a >= 0 ? S.airports[a][2] || '' : ''), o = f >= 0 ? n(S.o[f]) : '', d = f >= 0 ? n(S.d[f]) : ''; return o && d && o !== d ? [o, d] : null; },
     warm: (sc, to = null) => { if (!FIN) return; const was = renderer.getRenderTarget(); renderer.setRenderTarget(to); const m = renderer.compile(sc, camera); renderer.setRenderTarget(was); FIN.settled(m).then(() => FIN.warm(null, camera)).catch(() => {}); },
-    done: (c) => { if (LOOP && tourLoop != null) LOOP.C.off = tourLoop; tourLoop = null; ptr.last = ''; if (c && c !== ME) { c.el.classList.add('off'); dropJet(c); setTimeout(() => { c.el.remove(); c.line.remove(); }, 400); } } }); T.load(); T.ready(); return T; }).catch((e) => { console.warn('flight', e); tourFile = null; throw e; }));
-  tourBroke = (e) => { console.error('first flight', e); try { TOUR.end(); } catch { TOUR.on = TOUR.cam = TOUR.over = false; const o = $('touring'); if (o) o.remove(); controls.enabled = true; if (camera.view) camera.clearViewOffset(); } document.body.classList.remove('touring'); TOUR = null; tourFile = null; }; // (whatever goes wrong in it: the page itself goes on)
-  const tourGo = (T, take = null, bare = false) => { if (T.on) return; if (!tourFree()) { document.body.classList.remove('touring'); return; } TOUR = T; store.set(TOURED, '1'); closePops(); fly = null; zoomGoal = null; if (LOOP && !calmMotion) { tourLoop = LOOP.C.off; LOOP.C.off = false; } T.start(take, bare); };
+    done: (c) => { if (LOOP && tourLoop != null) LOOP.C.off = tourLoop; tourLoop = null; ptr.last = ''; if (c && c !== ME) { c.el.classList.add('off'); dropJet(c); setTimeout(() => { c.el.remove(); c.line.remove(); }, 400); } } }); T.load(); T.ready(); return T; }).catch((e) => { trouble('flight', e); tourFile = null; throw e; }));
+  tourBroke = (e) => { trouble('first flight', e, 'error'); try { TOUR.end('broke'); } catch { TOUR.on = TOUR.cam = TOUR.over = false; const o = $('touring'); if (o) o.remove(); controls.enabled = true; if (camera.view) camera.clearViewOffset(); } document.body.classList.remove('touring'); TOUR = null; tourFile = null; }; // (whatever goes wrong in it: the page itself goes on)
+  const tourGo = (T, take = null, bare = false, from = take ? 'opening' : 'start') => { if (T.on) return; if (!tourFree()) { document.body.classList.remove('touring'); return; } TOUR = T; store.set(TOURED, '1'); closePops(); fly = null; zoomGoal = null; if (LOOP && !calmMotion) { tourLoop = LOOP.C.off; LOOP.C.off = false; } T.start(take, bare); tally('tour started', { from, layers: !bare && !calmMotion }); };
   // it goes once it has something to show. On a slow connection the map waits for that a while, and whoever has begun to look round by themselves is left alone (and is shown it another time)
   const tourWaits = async (T, stop = () => false) => { const till = performance.now() + 8000; if (LOOP && !calmMotion) LOOP.load(true); while (!calmMotion && !T.worth() && !stop() && performance.now() < till) await new Promise((r) => setTimeout(r, 100)); return calmMotion || T.worth(); };
   let tourNext = tourDue; const tourSoon = (ms) => { if (!tourNext) return; tourNext = false; let busy = false; const touch = () => { busy = true; }, on = ['pointerdown', 'wheel', 'keydown']; for (const n of on) addEventListener(n, touch, { capture: true, passive: true });
     const go = async () => { try { const T = await tourLoad(), full = await tourWaits(T, () => busy); if (full || !busy) tourGo(T, null, !full); else document.body.classList.remove('touring'); } catch { document.body.classList.remove('touring'); } for (const n of on) removeEventListener(n, touch, { capture: true }); }; if (ms) setTimeout(go, ms); else go(); };
   if (tourDue) { document.body.classList.add('touring'); setTimeout(() => tourLoad().then((T) => { TOUR ||= T; }).catch(() => {}), opens ? 2600 : 200); } // (its files and shaders come while the page opens)
-  $('aboutFly').onclick = async () => { closePop('about', true); fx('press'); if (FV.on || JR.on) flClose(); if (APT.on) aptLeave(); exShow(false); clearSel(); if (!LIVE.on || LIVE.at != null) goLive(); if (G.Z > 3.4) wide(); try { const T = await tourLoad(); for (let i = 0; i < 120 && (fly || !tourFree()); i++) await new Promise((r) => setTimeout(r, 100)); tourGo(T, null, !(await tourWaits(T))); } catch { toast('That did not load. Try again.'); } };
+  $('aboutFly').onclick = async () => { closePop('about', true); fx('press'); if (FV.on || JR.on) flClose(); if (APT.on) aptLeave(); exShow(false); clearSel(); if (!LIVE.on || LIVE.at != null) goLive(); if (G.Z > 3.4) wide(); try { const T = await tourLoad(); for (let i = 0; i < 120 && (fly || !tourFree()); i++) await new Promise((r) => setTimeout(r, 100)); tourGo(T, null, !(await tourWaits(T)), 'asked'); } catch { toast('That did not load. Try again.'); } };
   if (opens) document.body.classList.add('opening'); // (nothing on screen but the map: opening.js takes this off again)
   if (OPEN_AT) OPEN_AT.then((at) => { PLACE = at; });
-  if (opens) Promise.all([import('/opening.js'), OPEN_AT]).then(([m, at]) => { if (JR.on || FV.on || !LIVE.on) { document.body.classList.remove('opening'); uncover(); return; } OPEN = m.default({ THREE, camera, controls, HOME, LIVE, esc, tall: TALL, keep: (z, zoom) => clamp(z, ...southOf(zoom)), day: () => LOOP, rise: (k) => { G.rise = k; }, done: () => tourSoon(0), onward: tourNext ? () => { if (!tourNext || !TOUR || !tourFree() || !(calmMotion || TOUR.worth())) return null; return (w) => { tourNext = false; tourGo(TOUR, w); }; } : null }); OPEN.aim(at); uncover(); loadSchedule().catch(() => {}); /* (the day first, then its flights as lines, loop.js: both in the background, in that order) */ }).catch((e) => { console.warn('opening', e); document.body.classList.remove('opening'); uncover(); tourSoon(1400); });
+  if (opens) Promise.all([import('/opening.js'), OPEN_AT]).then(([m, at]) => { if (JR.on || FV.on || !LIVE.on) { document.body.classList.remove('opening'); uncover(); return; } OPEN = m.default({ THREE, camera, controls, HOME, LIVE, esc, tall: TALL, keep: (z, zoom) => clamp(z, ...southOf(zoom)), day: () => LOOP, rise: (k) => { G.rise = k; }, done: () => { tally('opening finished', { hurried: !!OPEN && OPEN.rate > 1 }); tourSoon(0); }, onward: tourNext ? () => { if (!tourNext || !TOUR || !tourFree() || !(calmMotion || TOUR.worth())) return null; return (w) => { tourNext = false; tally('opening finished', { hurried: w.rate > 1 }); tourGo(TOUR, w); }; } : null }); OPEN.aim(at); uncover(); loadSchedule().catch(() => {}); /* (the day first, then its flights as lines, loop.js: both in the background, in that order) */ }).catch((e) => { trouble('opening', e); document.body.classList.remove('opening'); uncover(); tourSoon(1400); });
   else uncover();
   if (SEE && !NOGL && HOME_PAGE) { // a link to a place: from above it, down to it
     const [x, y] = placeLL(SEE.lat, SEE.lon); controls.target.set(x, 0, -y); camera.zoom = clamp(zoomFor(Math.max(1.8, SEE.Z - 3.4)), controls.minZoom, controls.maxZoom); camera.position.copy(controls.target).add(homeOffset()); camera.updateProjectionMatrix(); fitCam(); if (REDUCE) { camera.zoom = zoomFor(SEE.Z); fitCam(); } else flyTo(x, -y, zoomFor(SEE.Z));
     if (SEE.town) exTown({ name: SEE.town, cc: SEE.cc, lat: SEE.lat, lon: SEE.lon }, { fly: false });
     if (SEE.ship) { let n = 0; const look = () => { if (MOV.sel || EX.sel || selLive || ++n > 60) { shipDue = 0; address(); return; } if (MOV.F && MOV.F.get('ship', SEE.ship)) { shipDue = 0; selectMove({ kind: 'ship', id: SEE.ship }); } else setTimeout(look, 500); }; setTimeout(look, 1500); } }
   if (!NOGL && !cine && !Q.has('og') && !Q.has('shot') && !Q.has('paused') && HOME_PAGE) import('/loop.js').then((m) => { // the day that goes round, for whoever just looks on
-    LOOP = m.default({ THREE, scene, controls, coarse, ask: (o) => off('loop', null, o).catch(() => off('wake', '/d/w1/day.json').then(() => off('loop', null, o))), warm: (g) => { if (FIN) FIN.warm(g, camera, scene).catch(() => {}); } }); LOOP.C.off = calmMotion || store.get(LP.key) === '0'; }).catch((e) => console.warn('loop', e));
+    LOOP = m.default({ THREE, scene, controls, coarse, ask: (o) => off('loop', null, o).catch(() => off('wake', '/d/w1/day.json').then(() => off('loop', null, o))), warm: (g) => { if (FIN) FIN.warm(g, camera, scene).catch(() => {}); } }); LOOP.C.off = calmMotion || store.get(LP.key) === '0'; }).catch((e) => trouble('loop', e));
   connect();
   // the sky right now is what the page opens on; the recorded afternoon, a modeled day, the film and the share image ask for themselves
   if (Q.has('live') || !(['replay', 'at', 'event', 't', 'paused', 'og', 'shot', 'cine', 'd', 'solo', 'qa'].some((k) => Q.has(k)))) setLive(true); else { setTimeout(livePrefetch, 2500); if (!cine && !Q.has('og') && !Q.has('shot')) histIndex(true); }
   if (!cine && !Q.has('og') && !Q.has('shot')) setTimeout(() => { evLoad(); if (!SKYR.has('day')) skyOf('day', null, moment()).catch(() => {}); }, isDay() ? 9000 : 2500);
   if (!opens) tourSoon(1400);
-}).catch((err) => { console.error(err); window.again(); });
+}).catch((err) => { trouble('start', err, 'error'); window.again(); });
 </script>
+<script type="module" async fetchpriority="low" src="/tally.js"></script>
 </body>
 </html>

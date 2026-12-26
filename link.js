@@ -115,7 +115,7 @@ let whole = 0; export function draw() {
     C.set(M.L, M.st, M.jet, whole ? null : M.frame); } }
   layout(); $('live').href = q && q.code && T && T.st !== 'past' ? `/?f=${q.code}/${T.date || q.date}${q.o && T.o && T.o.code === q.o ? `&r=${q.o}-${q.d}` : ''}` : '/'; $('back').textContent = q ? 'Back to the flight' : 'Show everything';
 }
-export function choose(id) { if (S.sel === id) id = ''; const was = S.sel; S.sel = id; if (!was && id) history.pushState({ sel: id }, ''); $('panel').scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' }); msg(''); const q = shown(); if (q && q.code && q.date.length === 10) ask(q); draw(); }
+export function choose(id) { if (S.sel === id) id = ''; const was = S.sel; S.sel = id; if (id) globalThis.tally?.('flight opened', { how: 'list' }); if (!was && id) history.pushState({ sel: id }, ''); $('panel').scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' }); msg(''); const q = shown(); if (q && q.code && q.date.length === 10) ask(q); draw(); }
 const back = () => { if (history.state && history.state.sel) history.back(); else choose(''); };
 addEventListener('popstate', () => { if (S.sel) { S.sel = ''; msg(''); draw(); } });
 
@@ -135,8 +135,8 @@ function acts(q, T) {
 document.addEventListener('click', async (e) => {
   const b = e.target.closest('button'); if (!b) return; const a = b.dataset.a, li = b.closest('[data-id]'), leg = b.closest('[data-leg]'), q = shown(), T = answer(q);
   if (b.id === 'up') return back(); if (b.id === 'back') { C.home(); return; } if (b.id === 'all') { S.all = true; draw(); return; } if (leg) { pick(`${idOf(q)} ${leg.dataset.leg}`); return; } if (li && b.classList.contains('row')) { choose(li.dataset.id); return; }
-  if (a === 'share') { const how = await hand(address(q, T), T || q ? document.title.replace(/ \| Grounded$/, '') : S.nm || S.n); if (how === 'copied') { b.textContent = 'Link copied'; clearTimeout(hand.t); hand.t = setTimeout(() => { drawn.acts = ''; draw(); }, 1800); } else if (how === 'no') msg(address(q, T)); return; }
-  if (a === 'bell') { b.disabled = true; try { bell = bell || await import('./bell.js'); msg(await bell.turn(T)); } catch { msg('Alerts could not be switched on. Try again in a moment.'); } drawn.acts = ''; draw(); return; }
+  if (a === 'share') { const how = await hand(address(q, T), T || q ? document.title.replace(/ \| Grounded$/, '') : S.nm || S.n); if (how) globalThis.tally?.('shared', { what: S.sel || S.k === 'f' || S.k === 'l' ? 'flight' : S.k === 't' ? 'trip' : 'page', how: { shared: 'sent', copied: 'copied' }[how] || 'shown' }); if (how === 'copied') { b.textContent = 'Link copied'; clearTimeout(hand.t); hand.t = setTimeout(() => { drawn.acts = ''; draw(); }, 1800); } else if (how === 'no') msg(address(q, T)); return; }
+  if (a === 'bell') { b.disabled = true; try { bell = bell || await import('./bell.js'); msg(await bell.turn(T)); } catch { globalThis.tally?.('alerts refused', { why: 'failed' }); msg('Alerts could not be switched on. Try again in a moment.'); } drawn.acts = ''; draw(); return; }
   if (S.own && a) S.own.click(a, b, q, T);
 });
 

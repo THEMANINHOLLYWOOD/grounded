@@ -10,6 +10,7 @@ import { askFi } from './_src.js';
 import { row } from './_sky.js';
 import { known } from './live.js';
 import { ahead } from '../packed.js';
+import { tell } from './_tally.js';
 
 const MIN = 60000, HOUR = 3600000, ABOUT = 'https://grounded.inchipala.com';
 const kDoc = (id) => 'g:w:' + id, SET = 'g:ws', MAX_FL = 60, MAX_SUBS = 20000;
@@ -151,5 +152,6 @@ export async function tick(opt = {}) {
   }
   for (const [id, doc] of writes) await save(id, doc);
   if (dead.length) await kv([['DEL', ...dead.map(kDoc)], ['SREM', SET, ...dead]]);
+  if (sent) await tell('alerts sent', { alerts: sent, devices: docs.length });
   return { on: true, subs: docs.length, sent, looked: near };
 }

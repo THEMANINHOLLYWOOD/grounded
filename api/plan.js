@@ -32,8 +32,9 @@ async function sharePage(req, res, token) {
   const title = invited ? `Join ${found.rec.title || 'a group trip'}` : 'A flight shared with you', desc = invited ? 'Add your flight and see everyone on one live map: who is in the air, who is late, who has landed.' : 'Open it to follow the flight live on Grounded: where it is now, and whether it is running late.';
   set(/<title>[^<]*<\/title>/, () => `<title>${attr(title)} | Grounded</title>`); const meta = (k, v) => set(new RegExp(`(<meta (?:name|property)="${k}" content=")[^"]*"`), (_, a) => `${a}${attr(v)}"`);
   meta('description', desc); meta('og:title', title); meta('twitter:title', title); meta('og:description', desc); meta('twitter:description', desc); meta('og:url', host + '/'); set(/\n?<meta property="og:video[^>]*>/g, '');
-  html = html.replace('<head>', () => `<head>\n${html.includes('<base href=') ? '' : '<base href="/">\n'}<meta name="referrer" content="same-origin">\n<meta name="robots" content="noindex, nofollow">`);
-  res.statusCode = 200; res.setHeader('content-type', 'text/html; charset=utf-8'); res.setHeader('referrer-policy', 'same-origin'); res.setHeader('x-robots-tag', 'noindex, nofollow');
+  // (the address holds a key: no request from this page says it, not even to this site, where /in/ goes on to PostHog)
+  html = html.replace(/<meta name="referrer"[^>]*>\n?/g, '').replace('<head>', () => `<head>\n${html.includes('<base href=') ? '' : '<base href="/">\n'}<meta name="referrer" content="no-referrer">\n<meta name="robots" content="noindex, nofollow">`);
+  res.statusCode = 200; res.setHeader('content-type', 'text/html; charset=utf-8'); res.setHeader('referrer-policy', 'no-referrer'); res.setHeader('x-robots-tag', 'noindex, nofollow');
   res.setHeader('cache-control', 'public, max-age=0, s-maxage=30, stale-while-revalidate=120'); res.end(html);
 }
 async function viewPage(req, res, token, P) {

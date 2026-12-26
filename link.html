@@ -4,6 +4,8 @@
 <base href="/">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<script>window.tally = window.tally || function () { (tally.q = tally.q || []).push([Date.now(), arguments]); }; /* what people do here, kept until tally.js has come */</script>
 <script>try { // in the tab where the app itself wrote this address, a reload goes back to the app (index.html, stay)
   const a = JSON.parse(sessionStorage.getItem('grounded.app') || 'null'); if (a && a.p === location.pathname && /^(f|plan)=/.test(a.q)) location.replace('/?' + a.q); } catch { /* no storage: the page */ }</script>
 <!--about-->
@@ -86,5 +88,6 @@
   const go = () => { clearTimeout(due); fetch('/manifest.webmanifest', { cache: 'no-store' }).then(() => location.reload(), () => { say('No connection. Tap to try again.'); clearTimeout(due); due = setTimeout(go, Math.min(30000, 3000 * 2 ** asks++)); }); };
   window.again = () => { let n = 3; try { n = +(sessionStorage.getItem(K) || 0); sessionStorage.setItem(K, n + 1); } catch { n = 3; } say('This did not load. Tap to try again.'); document.addEventListener('click', (e) => { if (!e.target.closest('a')) go(); }); addEventListener('online', go); if (n < 3) due = setTimeout(go, [1500, 4000, 10000][n]); }; }</script>
 <script type="module" src="/link.js" onerror="again()"></script>
+<script type="module" async fetchpriority="low" src="/tally.js"></script>
 </body>
 </html>

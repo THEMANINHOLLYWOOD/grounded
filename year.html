@@ -4,6 +4,7 @@
 <base href="/">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="strict-origin">
 <title>Your grounded 2026</title>
 <meta name="description" content="Every flight you took in 2026 on one map. Type them in plain words or drop in your boarding passes. Read on your device.">
 <link rel="icon" href="/icon-192.png"><link rel="apple-touch-icon" href="/icon-180.png">
@@ -14,6 +15,7 @@
 <meta property="og:url" content="https://grounded.inchipala.com/2026">
 <meta property="og:type" content="website"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
+<script>window.tally = window.tally || function () { (tally.q = tally.q || []).push([Date.now(), arguments]); }; /* what people do here, kept until tally.js has come */</script>
 <script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.min.js"}}</script>
 <link rel="preload" as="fetch" crossorigin="anonymous" href="/world.json"><link rel="modulepreload" href="/flat.js"><link rel="modulepreload" href="/geo.js"><link rel="modulepreload" href="/marks.js"><link rel="modulepreload" href="/year.js">
 <style>
@@ -113,7 +115,8 @@
 <script>{ // the page's script did not come (no connection, or a file that was lost): say so and try again, as the live map does (index.html)
   const K = 'grounded.again', $ = (id) => document.getElementById(id), say = (t) => { $('note').textContent = t; }; let asks = 0, due = 0;
   const go = () => { clearTimeout(due); fetch('/manifest.webmanifest', { cache: 'no-store' }).then(() => location.reload(), () => { say('No connection. Tap to try again.'); clearTimeout(due); due = setTimeout(self, Math.min(30000, 3000 * 2 ** asks++)); }); }, self = () => { if (!$('say').value) go(); }; // (self: not while somebody is typing)
-  window.again = () => { let n = 3; try { n = +(sessionStorage.getItem(K) || 0); sessionStorage.setItem(K, n + 1); } catch { n = 3; /* it cannot count, so only by hand */ } say('This did not load. Tap to try again.'); document.addEventListener('click', (e) => { if (!e.target.closest('a')) go(); }); addEventListener('online', self); if (n < 3) due = setTimeout(self, [1500, 4000, 10000][n]); }; }</script>
+  window.again = () => { let n = 3; try { n = +(sessionStorage.getItem(K) || 0); sessionStorage.setItem(K, n + 1); } catch { n = 3; /* it cannot count, so only by hand */ } say('This did not load. Tap to try again.'); if (window.tally) window.tally('start failed', { try: n + 1 }); document.addEventListener('click', (e) => { if (!e.target.closest('a')) go(); }); addEventListener('online', self); if (n < 3) due = setTimeout(self, [1500, 4000, 10000][n]); }; }</script>
 <script type="module" src="/year.js" onerror="again()"></script>
+<script type="module" async fetchpriority="low" src="/tally.js"></script>
 </body>
 </html>

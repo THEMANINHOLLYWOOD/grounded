@@ -97,6 +97,23 @@ On a map of the whole world a plane needs about a minute for one pixel. So from 
 
 When something the page is made of does not arrive, the white start screen says so and the page tries again: at a tap, the moment the connection is back, and up to three times by itself. It only leaves the page once the site answers, so nobody ends on the browser's own error page. That is the small script before the big one in `index.html`; `/2026` has the same (`test/start.test.mjs`).
 
+## Counting
+
+What people do here is counted with [PostHog](https://posthog.com). `tally.js` is on every page and comes last: it waits until the opening is over, and whatever goes wrong in it stays in it. The library (posthog-js 1.467.13, only the parts used here) is kept with the site in `vendor/tl-1.467.13/`, and everything goes through the site's own address (`/in/`, `vercel.json`).
+
+It is on when `KEY` in `tally.js` holds the project's public key (`phc_…`, never a personal one), on the live address only, not on pages opened with `qa`, `og`, `shot` or `cine`, not for browsers that ask not to be tracked, and not for whoever turned it off (How it works, under Where it comes from). `REGION` there and the three `/in/` lines in `vercel.json` say where the project lives.
+
+- By itself: pages, taps, heatmaps, how fast the page is, errors, and a film of the screen where the project has recordings on. The map is drawn, so the film shows the panels and the taps on a white sheet.
+- By name, once something has worked: `tally('flight added', { how: 'typed', airline, from, to, when })`. Every event also says which kind of `page` it was on.
+  - the start: `map ready`, `opening finished`, `tour started`, `tour ended`, `smoothness`, `start slow`, `start failed`, `trouble` (what went wrong and was caught)
+  - the map: `plane`, `airport`, `ship`, `train`, `bus`, `town`, `landmark`, `line` and `company opened`, `plane followed`, `airport entered`, `cabin opened`, `layer on` and `off`, `map touched`, `zoomed in`, `time moved`, `back to live`, `history event opened`, `panel opened`, `searched`, `search missed`, `guide opened`, `guide link opened`
+  - flights: `flight added`, `opened`, `removed`, `not found`, `flight day changed`, `booking code typed`, `file read`, `route looked up`, `view changed`, `saved`
+  - links: `shared`, `page named`, `link named`, `name refused`, `trip made`, `trip joined`, `live link made`, `alerts on`, `alerts off`, `alerts refused`; from the server, `alerts sent`
+  - `/2026`: `year flights added`, `year played`, `year finished`, `year replayed`
+- Never: names of people, pages and trips, booking codes, typed words, files, and the keys in links. `clean()` takes them out of everything on its way out, the film too, and an address keeps only its kind (`/[name]`, `/t/[trip]`). To the browser `/in/` is this site, so it would say with each request which page it came from, key and all: `<meta name="referrer">` on every page stops that. Events say an airline, a route and about when, not the flight's number or its day; the film can show those, as they stand on the screen. Visits to one link are held together by a short sign made from its address: it tells two links apart, and is no secret. In Europe nothing is stored on the device and nothing is filmed.
+
+`test/tally.test.mjs` checks all of that. A new place on a page that can show a name belongs in `PRIVATE`.
+
 ## Tools
 
 - `tools/dev.mjs`: the site on your own machine, with the API and the shared room.

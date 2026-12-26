@@ -61,7 +61,7 @@ body.opening #addBtn, body.opening #exBtn, body.opening #bar, body.opening #who,
     const head = `<h2>${esc(O.title())}</h2>`; if (here) { const n = Math.round(D.left(T(t), Math.min(past, (O.to - O.from) / 1000)) / 100) * 100;
       say(t < HOLD + DAY * 0.985 || !LIVE.list.length || round ? `${head}<p><b>${clock.format(O.from + Math.floor(Math.min(past, (O.to - O.from) / 1000) / 600) * 600e3)}</b> · ${n.toLocaleString('en-US')} flights${innerWidth < 600 ? '' : ' worldwide'} ${O.midnight ? 'since midnight' : 'in 24 hours'}<small>a typical day, modeled</small></p>` : `${head}<p><i></i><b>Live</b> · ${clock.format(Date.now())}</p>`); } else say(`${head}<p><b>${clock.format(Date.now())}</b></p>`);
     if (here && t >= TAKE && t < TAKE + 1 && onward) { const go = onward(); if (go) { hand(go); return; } }
-    if (t > END - 1.25) el.classList.remove('on'); if (t > END - 0.7) document.body.classList.remove('opening'); if (t >= END) { release(); if (round ? ready : O.swap >= 1) O.end(); } };
+    if (t > END - 1.25) el.classList.toggle('on', false); if (t > END - 0.7) document.body.classList.toggle('opening', false); if (t >= END) { release(); if (round ? ready : O.swap >= 1) O.end(); } };
   O.title = () => O.city || (O.home ? 'The world' : 'Today'); O.view = (t) => viewAt(t, V); O.time = () => T(O.t);
   function letGo() { for (const n of HANDS) removeEventListener(n, hurry); document.body.classList.remove('opening'); }
   // the camera is the visitor's again

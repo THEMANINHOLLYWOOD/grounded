@@ -13,9 +13,12 @@ export function watch(T) {
 async function sub(ask) { const reg = await navigator.serviceWorker.register('/sw.js'); await navigator.serviceWorker.ready; const s = await reg.pushManager.getSubscription(); if (s || !ask) return s; const r = await fetch('/api/alerts?do=key'), j = r.ok ? await r.json() : null; if (!j || !j.key) throw new Error('key'); return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(j.key) }); }
 async function post(s, add, del, hello) { const r = await fetch('/api/alerts?do=sub', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ sub: s.toJSON(), add, del, hello }) }), j = await r.json().catch(() => ({})); if (r.ok && Array.isArray(j.fl)) localStorage.setItem(KEY, JSON.stringify({ fl: j.fl, pid: kept().pid })); return r.ok && !!j.ok; }
 // switch them on or off for this flight. Gives the sentence to show
+const count = (n, p) => globalThis.tally?.(n, p); // (tally.js)
 export async function turn(T) {
+  if (Notification.permission === 'denied') count('alerts refused', { why: 'blocked' });
   if (Notification.permission === 'denied') return 'Notifications are blocked for this site in your browser\u2019s settings.';
-  if (on(T)) { const s = await sub(false); if (s) await post(s, [], [{ code: T.code, date: T.date }], false); else localStorage.setItem(KEY, JSON.stringify({ ...kept(), fl: kept().fl.filter((q) => !(q.code === T.code && q.date === T.date)) })); return 'Alerts are off.'; }
-  if (Notification.permission !== 'granted' && (await Notification.requestPermission()) !== 'granted') return 'Alerts need your permission to show notifications.';
-  return (await post(await sub(true), [watch(T)], [], true)) ? (T.off ? 'You\u2019ll hear when it is about to land.' : 'You\u2019ll hear when it takes off, is late, or is about to land.') : 'Alerts could not be switched on. Try again in a moment.';
+  if (on(T)) { const s = await sub(false); if (s) await post(s, [], [{ code: T.code, date: T.date }], false); else localStorage.setItem(KEY, JSON.stringify({ ...kept(), fl: kept().fl.filter((q) => !(q.code === T.code && q.date === T.date)) })); count('alerts off'); return 'Alerts are off.'; }
+  if (Notification.permission !== 'granted' && (await Notification.requestPermission()) !== 'granted') { count('alerts refused', { why: 'not allowed' }); return 'Alerts need your permission to show notifications.'; }
+  const ok = await post(await sub(true), [watch(T)], [], true); if (ok) count('alerts on', { flights: 1 }); else count('alerts refused', { why: 'failed' });
+  return ok ? (T.off ? 'You\u2019ll hear when it is about to land.' : 'You\u2019ll hear when it takes off, is late, or is about to land.') : 'Alerts could not be switched on. Try again in a moment.';
 }

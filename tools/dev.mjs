@@ -7,6 +7,7 @@ const rules = conf.rewrites.map((r) => { const names = []; return { re: new RegE
 const rewrite = (p) => { for (const r of rules) { const m = r.re.exec(p); if (m) return r.names.reduce((s, n, i) => s.replace(':' + n, m[i + 1]), r.to); } return null; };
 const server = http.createServer(async (req, res) => {
   const u = new URL(req.url, 'http://x'), moved = (conf.redirects || []).find((r) => r.source === u.pathname), real = u.pathname === '/' || u.pathname.startsWith('/api/') || (!u.pathname.includes('..') && fs.statSync(path.join(root, decodeURIComponent(u.pathname)), { throwIfNoEntry: false })?.isFile()), to = real ? null : rewrite(u.pathname); if (moved) { res.writeHead(moved.permanent ? 308 : 307, { location: moved.destination + u.search }).end(); return; }
+  if (/^https:/.test(to || '')) { req.resume(); res.writeHead(204).end(); return; } // (what is counted goes to PostHog only from the live site)
   if (to) { const t = new URL(to, 'http://x'); for (const [k, v] of u.searchParams) if (!t.searchParams.has(k)) t.searchParams.set(k, v); u.pathname = t.pathname; u.search = t.search; req.url = t.pathname + t.search; }
   const api = /^\/api\/([a-z]+)$/.exec(u.pathname);
   if (api) { res.status = (c) => { res.statusCode = c; return res; }; res.json = (o) => { res.setHeader('content-type', 'application/json'); res.end(JSON.stringify(o)); return res; }; res.send = (b) => { res.end(b); return res; }; req.query = Object.fromEntries(u.searchParams); // the platform's own helpers
