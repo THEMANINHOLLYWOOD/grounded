@@ -101,7 +101,7 @@ When something the page is made of does not arrive, the white start screen says 
 
 What people do here is counted with [PostHog](https://posthog.com). `tally.js` is on every page and comes last: it waits until the opening is over, and whatever goes wrong in it stays in it. The library (posthog-js 1.467.13, only the parts used here) is kept with the site in `vendor/tl-1.467.13/`, and everything goes through the site's own address (`/in/`, `vercel.json`).
 
-It is on when `KEY` in `tally.js` holds the project's public key (`phc_…`, never a personal one), on the live address only, not on pages opened with `qa`, `og`, `shot` or `cine`, not for browsers that ask not to be tracked, and not for whoever turned it off (How it works, under Where it comes from). `REGION` there and the three `/in/` lines in `vercel.json` say where the project lives.
+It is on: `KEY` in `tally.js` holds the project's public key (`phc_…`, never a personal one; without a key nothing is loaded or sent). The project is shared with the owner's other sites, and `$host` tells them apart: `grounded.inchipala.com` is this one. It counts on the live address only, not on pages opened with `qa`, `og`, `shot` or `cine`, not for browsers that ask not to be tracked, and not for whoever turned it off (How it works, under Where it comes from). `REGION` there and the three `/in/` lines in `vercel.json` say where the project lives.
 
 - By itself: pages, taps, heatmaps, how fast the page is, errors, and a film of the screen where the project has recordings on. The map is drawn, so the film shows the panels and the taps on a white sheet.
 - By name, once something has worked: `tally('flight added', { how: 'typed', airline, from, to, when })`. Every event also says which kind of `page` it was on.

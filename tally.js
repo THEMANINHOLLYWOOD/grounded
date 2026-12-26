@@ -3,11 +3,12 @@
 // loaded and nothing is sent.
 // The pages say tally('flight added', { how: 'photo' }) once something has worked. What the library sees by itself (pages, taps, errors, speed, the
 // screen as it moves) leaves the same way: through clean(), which takes out keys, names, booking codes, and every address that holds one.
-export const KEY = ''; // the project's public key, phc_…: it can add to the project and never read it, so it may stand in a page. Never a personal key (phx_…)
+export const KEY = 'phc_A6kiJ5uwcU3rxvd6wYWyQAGLqffzjDXcwXHwzkAM67pH'; // the project's public key: it can add to the project and never read it, so it may stand in a page. Never a personal key (phx_…)
 export const REGION = 'us'; // where the project lives, us or eu. vercel.json sends /in/ to the same place
 export const LIB = '/vendor/tl-1.467.13/'; // posthog-js 1.467.13, only the parts used here: core.js; rec.js, the film; dead.js, taps that do nothing (README, Counting)
 
-const HOST = 'grounded.inchipala.com', LIVE = /^(grounded|air)\.inchipala\.com$/, OFF = 'grounded.tally', GONE = '[…]';
+export const HOST = 'grounded.inchipala.com'; // (other sites are counted in the same project: their addresses, $host, tell them apart)
+const LIVE = /^(grounded|air)\.inchipala\.com$/, OFF = 'grounded.tally', GONE = '[…]';
 // where a name, somebody's flights or a booking code can stand: stars in the film, and a tap there is not looked at
 export const PRIVATE = '#res, #me, #you, #people, #cursors, #toast, #caption, #flNote, #flCode, #plHead, #flLog, #plList, #shBox, #grpBox, #panel #who, #say, #lists, #own, #msg, #list, #note, #tap, #leg, #found, #info, #ask, #tell, #pic, .ph-no-capture';
 
@@ -25,7 +26,7 @@ export function pageOf(p, boot = null, v = '') {
 const LONG = /[A-Za-z0-9_-]{16,}/g, longs = (s) => (/\d/.test(s) ? /[a-z]/i.test(s) : /[a-z]/.test(s) && /[A-Z]/.test(s) && !/^[a-z_-]*([A-Z]+[a-z]{2,}[_-]?)*[A-Z]*$/.test(s)) ? GONE : s;
 const WHOLE = /\b(?:https?:\/\/|(?=grounded\.inchipala\.com))[^\s"'<>()\\]+/gi, PATH = /(^|["'(=\s>])(\/(?![\s/])[^\s"'<>()\\;,]*)/g, KEEP = /^(utm_\w+|v|apt|tour|from)$/;
 export function address(s) {
-  const bare = !/^[a-z][a-z0-9+.-]*:/i.test(s), here = bare && s.startsWith(HOST); let u; try { u = new URL(here ? 'https://' + s : s, 'https://' + HOST); } catch { return '[address]'; }
+  if (s === HOST) return s; const bare = !/^[a-z][a-z0-9+.-]*:/i.test(s), here = bare && s.startsWith(HOST); let u; try { u = new URL(here ? 'https://' + s : s, 'https://' + HOST); } catch { return '[address]'; }
   if (!/^https?:$/.test(u.protocol)) return u.protocol + GONE; if (!LIVE.test(u.hostname)) return u.origin + u.pathname.replace(LONG, longs);
   const q = [...u.searchParams].filter(([k, v]) => KEEP.test(k) && /^[\w .+-]{1,40}$/.test(v) && longs(v) === v).map((x) => x.join('=')).join('&'); return (here ? HOST : bare ? '' : u.origin) + pageOf(u.pathname).path + (q ? '?' + q : '');
 }
