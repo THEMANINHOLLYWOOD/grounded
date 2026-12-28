@@ -67,6 +67,16 @@ Heights above the ground are drawn some twenty times too large from afar, so tha
 - What an aircraft did counts for more than what the route lists say of its number. On days when a number flies another route, the place it goes to is only known when it is there.
 - Nobody publishes which aircraft is planned for a flight, so before it moves the page says that this is not known yet, and an aircraft's next flight is shown once it flies it. The past reaches back about a day (adsb.lol keeps it that long); what was asked for is then kept here.
 
+## A group trip
+
+`/trip` asks for a name and makes the trip. After that there is one page for it, `/t/<key>`, for those who add to it and for those who look (`crew.js` on top of `link.js`; what goes where is thought out in `outing.js`, without a page or a network, so `test/outing.test.mjs` covers it).
+
+- Flights go in several at once: tickets of any kind, or words ("Maya UA 1626 Dec 30 back UA 427 Jan 2, Sam DL 924 Dec 30"). They are read on the device. The first name comes off the ticket; the same name is the same person; without one the page asks.
+- Two places: home, and what everybody came for. Proper is known by its name (`EVENTS` in `outing.js`, only what the city's own page says); anything else is searched.
+- The rides follow from the flights: airport to home, home to the festival and back, home to the airport two hours (three abroad) and the drive before a flight. Who lands within 45 minutes shares one. Uber and Lyft open with both ends filled in. No prices are shown, because nobody gives them out before their app is open.
+- `POST /api/ride` finds addresses (Photon) and drives (OSRM), both over OpenStreetMap. It is asked with a body so that no address stands in a log. Drives are timed on free roads.
+- The home address goes only to who holds the invite link. The look-only link, the page's own text, its preview and the counting never contain it (`placesFor` in `api/_plan.js`, tested in `test/plan.test.mjs`).
+
 ## Names
 
 `/<name>` comes after every other address of the site (the last line of the rewrites in `vercel.json`), so a name can never hide a file or a page; `api/_name.js` refuses the site's own words, airlines, airports and flight numbers, with a reason and a few names that are free. Two kinds share them: a person's page, and an address for one flight or a few that belong together. The second ends 24 hours after the landing and still says how it went; a month after the flight the name is free again. A person's page goes three years after its last change.

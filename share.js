@@ -31,7 +31,6 @@ const CSS = `
 .shName { display: flex; align-items: center; margin-top: 12px; padding: 0 12px; border-radius: 14px; background: var(--faint); font-size: 13.5px; } .shName label { flex: none; color: var(--muted); } @media (max-width: 350px) { .shName label { font-size: 12.5px; } } .shName input { flex: 1; min-width: 0; padding: 10px 0; border: 0; background: none; color: var(--ink); font: 600 13.5px/1.3 ui-sans-serif, system-ui, sans-serif; outline: none; } .shName input::placeholder { color: var(--muted); font-weight: 400; } .shName:focus-within { box-shadow: inset 0 0 0 1.5px var(--ink); }
 #shBox #shHint { margin: 7px 2px 0; min-height: 17px; } #shHint.no { color: var(--stop); } #shHint button { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line); } #shBox.busy .two { opacity: .5; pointer-events: none; }
 .shMore { list-style: none; margin: 10px 0 0; padding: 0; } .shMore li + li { border-top: 1px solid var(--faint); } .shMore button { display: block; width: 100%; padding: 8px 2px; text-align: left; } .shMore b { display: block; color: var(--ink); font-weight: 600; } .shMore small { font-size: 11.5px; color: var(--muted); }
-#flight.mk :is(#flOut, #flLog) { display: none; }
 body.fv #flight.sh.gt:not(.more) :is(.flHead, #flStatus) { display: none; }
 body.fv #flight.sh:not(.more) :is(#flLine, #flFacts, #flRide, #flDelay, #flAlert) { display: none; }
 .shRow { display: flex; align-items: flex-start; gap: 10px; margin-top: 11px; } .shRow > div { flex: 1; min-width: 0; } .shRow b { display: block; color: var(--ink); font-weight: 600; } .shRow small { display: block; font-size: 10.5px; color: var(--muted); }
@@ -132,12 +131,11 @@ export default function init(G) {
 
   // ---- a group trip: one link, everyone adds their own flight under their own name, all of them on one map
   const DOT = ['#ff5530', '#2f80ed', '#17a673', '#8b5cf6', '#f2a20c', '#0ea5b7', '#d9488b', '#6b7280'];
-  const G2 = { making: false, busy: false, msg: '' };
+  const G2 = { busy: false, msg: '' };
   function drawGroup() {
-    const show = G2.making && !P.on || P.on && P.grp; grp.hidden = !show; panel.classList.toggle('mk', G2.making && !P.on); $('flGroup').hidden = P.on && P.grp; const act = document.activeElement; if (show && act && grp.contains(act) && act.tagName === 'INPUT') return; if (!show) { grp.innerHTML = ''; return; }
+    const show = P.on && P.grp; grp.hidden = !show; $('flGroup').hidden = P.on && P.grp; const act = document.activeElement; if (show && act && grp.contains(act) && act.tagName === 'INPUT') return; if (!show) { grp.innerHTML = ''; return; }
     grp.classList.toggle('done', P.on && (P.me != null || !canEdit())); panel.classList.toggle('join', P.on && P.me == null && canEdit()); let h = '';
-    if (!P.on) h = `<b class="t">Start a group trip</b><p>One link for everyone. Each person adds their own flight, and you all see each other on one live map.${JR.on && JR.f && JR.e ? ` ${esc(spacedCode(JR.e.code))} goes on it first.` : ''}</p><form data-f="make"><input name="title" maxlength="60" placeholder="Trip name, like Lisbon in May" aria-label="Trip name" autocomplete="off"></form><form data-f="make"><input name="who" maxlength="24" placeholder="Your name" aria-label="Your name" autocomplete="given-name"><button type="submit" class="ink">Create</button></form>`;
-    else {
+    {
       if (P.me == null && canEdit()) h += `<b class="t">Join ${esc(P.title || 'this trip')}</b><p>Add your name, then your flight.</p><form data-f="join"><input name="who" maxlength="24" placeholder="Your name" aria-label="Your name" autocomplete="given-name"><button type="submit" class="ink">Join</button></form>`;
       else if (canEdit() && !P.fl.some((q) => (q.t | 0) === P.me)) h += `<p><b style="color:var(--ink)">You are in, ${esc(P.names[P.me])}.</b> Now add your flight: the number, the two cities, or your boarding pass.</p>`;
       const n = P.me == null && P.role === 'e' ? [] : P.names.map((x, t) => [x, t, P.fl.filter((q) => (q.t | 0) === t)]).filter(([x, , f]) => x || f.length); if (n.length) h += `<ul>${n.map(([x, t, f]) => `<li style="--s:${G.threadColor ? G.threadColor(t) : DOT[t]}">${esc(x || 'Traveller ' + (t + 1))} <i>${f.length ? esc(f.slice(0, 2).map((q) => spacedCode(q.code)).join(', ')) + (f.length > 2 ? ` +${f.length - 2}` : '') : 'no flight yet'}</i></li>`).join('')}</ul>`;
@@ -148,19 +146,15 @@ export default function init(G) {
   const inviteUrl = () => `${location.origin}/t/${P.links.edit}`;
   const joinAs = async (name) => { const r = await post([{ op: 'join', name }]); if (r.j.error === 'crowded') gsay('This trip already has eight people, which is the most it can hold.'); return r.s === 200 && r.j.plan; };
   SH.me = () => (P.on && P.me != null ? P.me : 0);
-  SH.group = () => { G2.making = !G2.making; if (document.activeElement) document.activeElement.blur(); drawGroup(); if (G2.making) { const i = grp.querySelector('input'); if (i) i.focus(); } };
-  $('flightX').addEventListener('click', (e) => { if (G2.making && !P.on) { e.stopImmediatePropagation(); SH.group(); } }, true); // the cross leaves the form, not the flight under it
+  // a new one is made on its own page (crew.js), with the flight that is open here, if there is one
+  SH.group = () => { const x = JR.on && JR.f && JR.e; SH.go('/trip' + (x ? `?f=${x.code}/${x.date}${x.o && x.d ? `/${x.o}-${x.d}` : ''}` : '')); };
+  SH.go = (u) => location.assign(u);
   $('flGroup').addEventListener('click', () => { if (P.on && P.grp) { P.open = false; drawSheet(); } else SH.group(); });
   grp.addEventListener('keydown', (e) => e.stopPropagation());
   grp.addEventListener('submit', async (e) => {
-    e.preventDefault(); if (G2.busy) return; const who = (grp.querySelector('[name="who"]') || {}).value || '', kind = e.target.dataset.f; if (!who.trim()) { gsay('Your name goes first, so people know which plane is yours.'); const i = grp.querySelector('[name="who"]'); if (i) i.focus(); return; }
-    G2.busy = true; const title = ((grp.querySelector('[name="title"]') || {}).value || '').trim().slice(0, 60); if (document.activeElement) document.activeElement.blur();
-    if (kind === 'make') {
-      const seed = JR.on && JR.f && JR.e ? [JR.e] : [], fl = seed.map((x) => ({ code: x.code, date: x.date, o: x.o || '', d: x.d || '', t: 0 }));
-      const r = await api('', { title, group: true, names: [who.trim().slice(0, 24)], fl });
-      if (r.s !== 200 || !r.j.plan) gsay(r.s === 429 ? 'That is a lot of trips in one hour. Try again later.' : r.s === 503 ? 'Group trips are not switched on here yet.' : 'Could not start the trip just now. Try again in a moment.');
-      else { G2.making = false; ENT.clear(); for (const x of seed) { x.t = 0; ENT.set(fkey({ code: x.code, date: x.date, o: x.o, d: x.d, t: 0 }), x); } take({ ...r.j, me: 0 }, r.j.links.own); $('flCode').value = ''; await refill(); classes(); drawHead(); SH.url(); drawList(); drawBell(); P.open = true; P.more = false; classes(); drawSheet(); count('trip made', { flights: seed.length }); say('Your trip is ready. Send everyone the link.', true); }
-    } else if (await joinAs(who.trim())) { count('trip joined'); drawHead(); if (!P.fl.some((q) => (q.t | 0) === P.me)) { panel.classList.add('adding'); $('flCode').value = ''; try { $('flCode').focus(); } catch { /* not shown */ } } logRender(); }
+    e.preventDefault(); if (G2.busy) return; const who = (grp.querySelector('[name="who"]') || {}).value || ''; if (!who.trim()) { gsay('Your name goes first, so people know which plane is yours.'); const i = grp.querySelector('[name="who"]'); if (i) i.focus(); return; }
+    G2.busy = true; if (document.activeElement) document.activeElement.blur();
+    if (await joinAs(who.trim())) { count('trip joined'); drawHead(); if (!P.fl.some((q) => (q.t | 0) === P.me)) { panel.classList.add('adding'); $('flCode').value = ''; try { $('flCode').focus(); } catch { /* not shown */ } } logRender(); }
     G2.busy = false;
   });
   async function invite(send) { const u = inviteUrl();
@@ -179,7 +173,7 @@ export default function init(G) {
     drawDelay(); drawBell(); return true;
   }
   // leaving: the page goes back to the flights kept on this device (the caller reloads them)
-  function teardown() { G2.making = false; if (!P.on) { drawGroup(); return false; } P.on = false; P.grp = false; P.me = null; P.open = false; P.ask = ''; clearTimeout(syncT); ENT.clear(); classes(); drawHead(); drawSheet(); drawList(); return true; }
+  function teardown() { if (!P.on) { drawGroup(); return false; } P.on = false; P.grp = false; P.me = null; P.open = false; P.ask = ''; clearTimeout(syncT); ENT.clear(); classes(); drawHead(); drawSheet(); drawList(); return true; }
   async function lost(text) { const k = P.k; if (!teardown()) return; forget(k); try { history.replaceState(null, '', '/'); } catch { /* an odd address */ } await logLoad().catch(() => {}); if (JR.on) G.flUrl(); note(text); drawList(); drawBell(); }
 
   // ---- changes made here go to the server; a viewer's are put back
@@ -314,7 +308,7 @@ export default function init(G) {
     if (a === 'give') return give(b); if (a === 'more') { P.more = true; drawSheet(); try { box.scrollIntoView({ block: 'end', behavior: 'smooth' }); } catch { /* an old browser */ } return; }
     if (a === 'try') { const i = $('shIn'); if (i) { i.value = b.dataset.n; typed(b.dataset.n); } return; }
     if (a === 'make') return make(b);
-    if (a === 'group') { P.open = false; drawSheet(); G2.making = false; SH.group(); return; }
+    if (a === 'group') { P.open = false; drawSheet(); SH.group(); return; }
     if (!P.on) return;
     if (a === 'copy') { const l = b.dataset.l, u = `${location.origin}/t/${P.links[l] || ''}`; if (!P.links[l]) return; const ok = await copy(u); sent(l === 'own' ? 'owner link' : l === 'edit' ? 'edit link' : 'live link', ok ? 'copied' : 'shown');
       say(ok ? (l === 'own' ? 'Owner link copied. Keep it to yourself.' : l === 'edit' ? 'Edit link copied. Whoever has it can change the plan.' : P.acc.view ? 'Link copied.' : 'Link copied. It will not open until you switch viewing on.') : u, !ok); return; }

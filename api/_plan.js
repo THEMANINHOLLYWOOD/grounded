@@ -1,6 +1,6 @@
 // A shared plan: one flight or a whole trip, kept on the server so the people it is shared with see it change. No accounts: three
 // unguessable links carry the access. The owner link (kept by the browser that made the plan) can do everything, the edit link can
-// change the flights, the title and the traveller names, and the view link only looks. The owner switches the view and edit links
+// change the flights, the title, the places and the traveller names, and the view link only looks (and never learns a home address: placesFor). The owner switches the view and edit links
 // on and off, resets them (the old ones stop working) and deletes the plan. Nothing is public unless the owner says so.
 import crypto from 'node:crypto';
 import { kv, kvRaw } from './_kv.js';
@@ -23,16 +23,26 @@ export function cleanFlight(q) {
 const cleanList = (a) => { const out = []; for (const q of Array.isArray(a) ? a.slice(0, MAX_FL * 2) : []) { const f = cleanFlight(q); if (f && !out.some((x) => same(x, f)) && out.length < MAX_FL) out.push(f); } return out; };
 const cleanNames = (a) => { const out = []; for (let i = 0; i < 8; i++) out.push(text(Array.isArray(a) ? a[i] : '', 24)); while (out.length && !out[out.length - 1]) out.pop(); return out; };
 
+// the two places of a group trip: where everybody stays (home) and what they came for (spot). n: what it is called, a: the town, h: 1 for a plain address
+export function cleanPlace(p) {
+  if (!p || typeof p !== 'object') return null; const n = text(p.n, 80), lat = +p.lat, lon = +p.lon; if (!n || p.lat == null || p.lon == null || !(Math.abs(lat) <= 90) || !(Math.abs(lon) <= 180)) return null;
+  return { n, a: text(p.a, 60), lat: Math.round(lat * 1e5) / 1e5, lon: Math.round(lon * 1e5) / 1e5, ...(p.h ? { h: 1 } : {}) };
+}
+// the days it is about, first and last: { a, b }, two months at most
+export function cleanDays(a, b) { a = validDate(String(a || '')); b = validDate(String(b || '')) || a; const n = (Date.parse(b) - Date.parse(a)) / 86400000; return a && n >= 0 && n <= 62 ? { a, b } : null; }
+// somebody who only looks learns what they came for, never where they sleep, nor any other plain address
+export const placesFor = (rec, role) => { const at = rec.at || {}, all = role === 'o' || role === 'e'; return { home: all ? at.home || null : null, spot: all || !(at.spot && at.spot.h) ? at.spot || null : null, days: rec.days || null }; };
+
 export function fresh(body) {
   const grp = !!(body && body.group === true), fl = cleanList(body && body.fl); if (!fl.length && !grp) return null; const now = Date.now(); // (a group trip may start empty: everyone adds their own flight)
-  return { id: tok(9), v: 1, title: text(body.title, 60), names: cleanNames(body.names), fl, grp, acc: { view: true, edit: grp, pub: false }, k: { own: tok(18), edit: tok(16), view: tok(16) }, ct: now, ut: now };
+  return { id: tok(9), v: 1, title: text(body.title, 60), names: cleanNames(body.names), fl, grp, ...(grp ? { at: { home: cleanPlace(body.home), spot: cleanPlace(body.spot) }, days: body.days ? cleanDays(body.days.a, body.days.b) : null } : {}), acc: { view: true, edit: grp, pub: false }, k: { own: tok(18), edit: tok(16), view: tok(16) }, ct: now, ut: now };
 }
 // what this link may do: 'o' owner, 'e' edit, 'v' view, '' nothing (the link was switched off or reset)
 export const roleOf = (rec, token) => (!rec || !token ? '' : token === rec.k.own ? 'o' : token === rec.k.edit ? (rec.acc.edit ? 'e' : rec.acc.view ? 'v' : '') : token === rec.k.view ? (rec.acc.view ? 'v' : '') : '');
 // what is sent to a browser: the plan, and only the links this role may hand on
 export function shown(rec, role) {
   const links = role === 'o' ? { own: rec.k.own, edit: rec.k.edit, view: rec.k.view } : role === 'e' ? { edit: rec.k.edit, view: rec.k.view } : { view: rec.k.view };
-  return { role, plan: { id: rec.id, v: rec.v, title: rec.title, grp: !!rec.grp, names: rec.names, fl: rec.fl, acc: rec.acc, ut: rec.ut }, links };
+  return { role, plan: { id: rec.id, v: rec.v, title: rec.title, grp: !!rec.grp, names: rec.names, fl: rec.fl, ...(rec.grp ? placesFor(rec, role) : {}), acc: rec.acc, ut: rec.ut }, links };
 }
 
 // apply a list of changes; returns { rec, gone, old } or { error }
@@ -47,6 +57,8 @@ export function apply(rec0, role, ops) {
       case 'add': { const f = cleanFlight(op); if (!f) return { error: 'bad' }; const i = rec.fl.findIndex((x) => same(x, f)); if (i >= 0) rec.fl[i] = f; else { if (rec.fl.length >= MAX_FL) return { error: 'full' }; rec.fl.push(f); } break; }
       case 'del': { const i = find(); if (i >= 0) rec.fl.splice(i, 1); break; }
       case 'thread': { const i = find(), to = Math.min(7, Math.max(0, op.to | 0)); if (i >= 0 && !rec.fl.some((x, j) => j !== i && x.code === rec.fl[i].code && x.date === rec.fl[i].date && (x.t | 0) === to)) rec.fl[i].t = to; break; }
+      case 'place': { if (op.k !== 'home' && op.k !== 'spot') return { error: 'bad' }; const p = op.p == null ? null : cleanPlace(op.p); if (op.p != null && !p) return { error: 'bad' }; rec.at = { ...rec.at, [op.k]: p }; break; }
+      case 'days': { const d = op.a ? cleanDays(op.a, op.b) : null; if (op.a && !d) return { error: 'bad' }; rec.days = d; break; }
       case 'title': rec.title = text(op.title, 60); break;
       case 'name': { const t = op.t | 0; if (t < 0 || t > 7) return { error: 'bad' }; const n = rec.names.slice(); while (n.length <= t) n.push(''); n[t] = text(op.name, 24); rec.names = cleanNames(n); break; }
       // someone joins a group trip: the first place nobody has taken, by name or by a flight. Coming back under the same name keeps the place.

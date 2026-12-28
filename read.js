@@ -57,6 +57,10 @@ export async function unzipOne(b, name) {
   return null;
 }
 
+// whose ticket it is, as it is printed on one: "Passenger: Maya Lopez", "Traveler\nLOPEZ/MAYA MS". Used by the group trip only, which keeps a first name
+export function passengerIn(text) {
+  const m = /\b(?:passengers?|travell?ers?|PASSENGERS?|TRAVELL?ERS?|Passengers?|Travell?ers?)(?:[ \t]+(?:name|Name|NAME))?(?:\(s\))?[ \t]*[:\n][\s:]*(?:(?:Mrs?|Ms|Miss|Dr|MRS?|MS|MISS|DR)\.?[ \t]+)?([A-Z][A-Za-z'\u2019-]+(?:[ \t]*\/[ \t]*|[ \t]+)[A-Z][A-Za-z'\u2019-]+)/.exec(String(text || '')); return m && !/\b(name|information|details|flight|seat|ticket|class|date|number|type|adult|receipt|itinerary|from|depart\w*)\b/i.test(m[1]) ? m[1] : '';
+}
 export function makeReader({ loadAirports, apByIata, IATA_ICAO, year = 0 }) {
 // ---- reading a boarding pass, on this device only
 // IATA BCBP (Resolution 792), first leg: only these characters are read, and the booking code; the rest (name, seat, sequence, the
@@ -166,8 +170,8 @@ async function readPDF(file) {
   try {
     const n = Math.min(doc.numPages, 6); let text = '';
     for (let p = 1; p <= n; p++) { const pg = await doc.getPage(p), tc = await pg.getTextContent(); text += tc.items.map((i) => (i.str || '') + (i.hasEOL ? '\n' : ' ')).join('') + '\n'; pg.cleanup(); }
-    const fromText = text.trim() ? await readTextAll(text) : []; text = '';
-    if (fromText.length && fromText.every((f) => f.date)) return { found: fromText, how: 'ticket' };
+    const fromText = text.trim() ? await readTextAll(text) : [], by = passengerIn(text); text = '';
+    if (fromText.length && fromText.every((f) => f.date)) return { found: fromText, how: 'ticket', by };
     const found = [];
     for (let p = 1; p <= Math.min(n, 4); p++) {
       const pg = await doc.getPage(p), v1 = pg.getViewport({ scale: 1 }), vp = pg.getViewport({ scale: Math.min(4, 2200 / Math.max(v1.width, v1.height)) }), cv = document.createElement('canvas');
@@ -175,7 +179,7 @@ async function readPDF(file) {
       try { await pg.render({ canvasContext: g, viewport: vp }).promise; const r = await scanCanvas(cv, !fromText.length && !found.length && p === 1); if (r) found.push(...r.found.map((f) => ({ ...f, how: r.how }))); } finally { cv.width = cv.height = 0; pg.cleanup(); }
     }
     if (found.length) return { found, how: found[0].how };
-    return fromText.length ? { found: fromText, how: 'ticket' } : null;
+    return fromText.length ? { found: fromText, how: 'ticket', by } : null;
   } finally { task.destroy(); }
 }
 async function kindOf(f) {
@@ -191,8 +195,8 @@ async function readFileText(text) {
   await loadAirports();
   if (/^\s*BEGIN:VCALENDAR/.test(text)) { const out = []; for (const ev of calendarEvents(text)) for (const f of await readTextAll(ev.text)) { if (!f.o || !f.d) { const p = pairIn(ev.text, apByIata); if (p) [f.o, f.d] = p; } out.push({ ...f, date: ev.date || f.date }); } return out.length ? { found: out, how: 'calendar' } : null; }
   const table = readTable(text, (c) => !!apByIata(c), dayOf); if (table) return table.length ? { found: table, how: 'file' } : null;
-  if (/^(From |[\w-]+: )/.test(text) && /^(content-type|mime-version|subject):/im.test(text)) { const out = []; for (const m of mails(text)) out.push(...await readTextAll(m)); return out.length ? { found: out, how: 'email' } : null; }
-  const f = await readTextAll(text); return f.length ? { found: f, how: 'text' } : null;
+  if (/^(From |[\w-]+: )/.test(text) && /^(content-type|mime-version|subject):/im.test(text)) { const out = []; for (const m of mails(text)) out.push(...await readTextAll(m)); return out.length ? { found: out, how: 'email', by: passengerIn(text) } : null; }
+  const f = await readTextAll(text); return f.length ? { found: f, how: 'text', by: passengerIn(text) } : null;
 }
 const dayOf = (s) => { const t = String(s || '').trim(); let m = /^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/.exec(t); if (m) return isoOf(+m[1], +m[2], +m[3]);
   m = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4}|\d{2})\b/.exec(t); if (m) { const y = m[3].length === 2 ? 2000 + +m[3] : +m[3]; return +m[1] > 12 ? isoOf(y, +m[2], +m[1]) : isoOf(y, +m[1], +m[2]); }
@@ -200,7 +204,7 @@ const dayOf = (s) => { const t = String(s || '').trim(); let m = /^(\d{4})[-/.](
 // a Wallet pass is a small zip: the barcode's text is in its pass.json
 async function readWallet(file) {
   const j = await unzipOne(new Uint8Array(await file.arrayBuffer()), 'pass.json'); if (!j) return [];
-  const p = JSON.parse(j.replace(/^\uFEFF/, '')), out = []; for (const b of [...(p.barcodes || []), p.barcode].filter(Boolean)) { const f = readBCBPAll(String(b.message || '')); if (f.length) { out.push(...f); break; } }
+  const p = JSON.parse(j.replace(/^\uFEFF/, '')), out = []; for (const b of [...(p.barcodes || []), p.barcode].filter(Boolean)) { const f = readBCBPAll(String(b.message || '')); if (f.length) { const who = String(b.message).slice(2, 22).trim(); out.push(...f.map((q) => ({ ...q, who }))); break; } }
   return out;
 }
 async function readOne(src) {

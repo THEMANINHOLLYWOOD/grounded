@@ -15,10 +15,10 @@ const PEN = '<svg viewBox="-16 -16 32 32" aria-hidden="true"><path fill="#ff6b4a
 
 // ---- what the page is about. k: 'f' one flight, 'l' a link somebody named, 't' a trip, 'p' a person, 'me' one's own page before it has a name;
 // 'free', 'none', 'private' and 'down' have nothing to show
-export const S = { k: 'me', n: '', nm: '', who: [], v: 0, fl: [], wish: [], end: 0, over: false, sel: '', all: false, own: null, T: new Map(), ap: AP };
-const lists = () => S.k === 'p' || S.k === 'me', ofTrip = () => (S.k === 't' || S.k === 'l' || S.k === 'f') && S.fl.length > 1;
+export const S = { k: 'me', n: '', nm: '', who: [], v: 0, fl: [], wish: [], end: 0, over: false, sel: '', all: false, own: null, grp: false, home: null, spot: null, days: null, crew: null, T: new Map(), ap: AP };
+const lists = () => S.k === 'p' || S.k === 'me', ours2 = () => S.k === 'new' || (S.k === 't' && S.grp) /* a group trip: crew.js */, ofTrip = () => (S.k === 't' || S.k === 'l' || S.k === 'f') && S.fl.length > 1;
 export function take(b) {
-  if (!b) return; if (b.ap) Object.assign(AP, b.ap); if (b.k === 'p' && b.pub === false && !b.fl) { S.k = 'private'; S.n = b.n; return; } S.k = b.k; for (const k of ['n', 'nm', 'who', 'v', 'end', 'over', 'why', 'say', 'key', 'pub']) if (b[k] !== undefined) S[k] = b[k];
+  if (!b) return; if (b.ap) Object.assign(AP, b.ap); if (b.k === 'p' && b.pub === false && !b.fl) { S.k = 'private'; S.n = b.n; return; } S.k = b.k; for (const k of ['n', 'nm', 'who', 'v', 'end', 'over', 'why', 'say', 'key', 'pub', 'grp', 'home', 'spot', 'days']) if (b[k] !== undefined) S[k] = b[k];
   if (b.k === 'f') S.fl = [{ code: b.code, date: b.date, o: '', d: '', ...(b.r ? { o: b.r.slice(0, 3), d: b.r.slice(4) } : {}), g: b.o && b.d ? [b.o, b.d] : null }]; else { S.fl = b.fl || []; S.wish = b.wish || []; }
 }
 take(boot);
@@ -27,7 +27,7 @@ take(boot);
   if (S.k === 'f' && L.length > 1) { const one = S.fl[0]; S.fl = L; const me = L.find((q) => q.code === one.code && q.date === one.date); if (me) S.sel = idOf(me); } }
 
 // the flight the page shows now; null: everything at once, on a person's page
-const every = () => S.fl.concat(S.wish), main = () => { if (S.k === 'f' && S.fl.length < 2) return S.fl[0] || null; const { cur, next, flown } = sortMine(S.fl); return cur || (lists() ? null : next[0] || flown[0] || null); };
+const every = () => S.fl.concat(S.wish), main = () => { if (ours2()) return null; if (S.k === 'f' && S.fl.length < 2) return S.fl[0] || null; const { cur, next, flown } = sortMine(S.fl); return cur || (lists() ? null : next[0] || flown[0] || null); };
 export const shown = () => (S.sel && every().find((q) => idOf(q) === S.sel)) || main();
 const answer = (q) => { const T = q ? S.T.get(idOf(q)) : null; return T && S.over ? { ...T, before: null, after: null, next: null } : T; }; // a link whose flight is over tells of that flight only, no longer of the plane
 
@@ -36,8 +36,9 @@ const put = (el, text, soft = true) => { if (el.dataset.t === text) return; cons
 const many = (n, w) => `${num(n)} ${plural(n, w)}`, totals = () => { const { flown } = sortMine(S.fl), C = new Set(); let km = 0; for (const q of flown) { const [a, b] = goes(q).map(place); if (a) C.add(nameOf(a)); if (b) C.add(nameOf(b)); km += (q.x && q.x[5]) || (a && b ? kmOf(a, b) : 0); } return { n: flown.length, cities: C.size, km }; };
 function words(now) {
   const q = shown(), T = answer(q); if (q && S.over) { const n = S.fl.length, L = n < 2 && T && T.st === 'down' && T.on && T.to; return [n > 1 ? 'These flights are over' : 'This flight is over', L ? `${said(q.code)} landed in ${nameOf(L)} ${dayWord(dayAt(T.on, L), dayAt(now, L))} at ${clock(T.on, L, T.onAbout)}.${T.other ? ` It was due in ${nameOf(T.d)}.` : ''}` : [said(q.code), q.o && q.d ? route(q) : '', short(q.date)].filter(Boolean).join(', ') + '.']; }
-  if (q && T) { const w = tell(T, now); return [w.h, w.s]; }
+  if (q && T) { const w = tell(T, now); return [w.h, S.crew ? `${S.crew.on(q)}${w.s}` : w.s]; }
   if (q) { const o = q.o || (q.g && q.g[0]), d = q.d || (q.g && q.g[1]), wish = S.wish.includes(q), h = o && d ? `${city(o)} to ${city(d)}` : said(q.code); return [h, !q.code || !q.date ? (wish ? 'On the wishlist.' : q.date ? `Flown in ${short(q.date)} ${q.date.slice(0, 4)}. Only the route is known.` : '') : o && d ? `${said(q.code)}, ${short(q.date)}` : '']; }
+  if (ours2()) return S.crew ? S.crew.words(now) : [S.nm || (S.k === 'new' ? 'Where are you all going?' : 'Group trip'), ''];
   if (lists()) { const t = totals(), { next } = sortMine(S.fl), n = next[0]; return [S.nm || S.n || 'Your flights', n ? `Next, ${route(n)} ${dayWord(n.date, dayAt(now, place(n.o) || { country: '', lat: 0, lon: 0 }))}.` : t.n ? `${many(t.n, 'flight')}, ${many(t.cities, 'place')}. Nothing coming up.` : S.wish.length ? 'Nothing flown yet.' : S.k === 'me' ? 'The ones you look up on the map are kept here.' : 'No flights yet.']; }
   return { private: ['This page is private', 'Whoever it belongs to keeps it to themself.'], none: ['Not a flight number', 'Look it up on the live map instead.'], down: ['This page can\u2019t be opened right now', 'Trying again.'], free: S.why ? ['Nothing here', S.say || ''] : ['Nobody has this address', `${location.host}/${S.n}`] }[S.k] || ['No flights here', ''];
 }
@@ -60,6 +61,7 @@ function thread(q, T, now) {
 const status = (q) => { const T = answer(q); return !T ? '' : { air: 'in the air', quiet: 'in the air', gate: 'at the gate', down: 'landed', inbound: 'coming in', unseen: 'not seen yet', lost: 'out of range' }[T.st] || ''; };
 const row = (q, right) => `<li data-id="${esc(idOf(q))}"${S.sel === idOf(q) ? ' class="open"' : ''}><button type="button" class="row"><time>${esc(q.date ? (q.date.slice(0, 4) === String(new Date().getFullYear()) || Math.abs(Date.parse(q.date) - Date.now()) < 200 * DAY ? short(q.date) : q.date.slice(0, 4)) : '')}</time><span><b>${esc((q.w ? q.w + ', ' : '') + route(q))}</b><em>${esc(right)}</em></span></button></li>`;
 function sections() { // (in two halves: between them there is room for the owner's "Add a flight")
+  if (ours2()) return [!S.sel && S.crew ? S.crew.lists(Date.now()) : '', ''];
   if (ofTrip()) return [`<section><h2>${S.k === 't' && S.nm ? esc(S.nm) : `${S.fl.length} flights`}</h2><ul class="rows">${S.fl.slice().sort((a, b) => a.date.localeCompare(b.date) || ((a.u || a.x || [0])[0] - (b.u || b.x || [0])[0])).map((q) => row({ ...q, w: S.who && S.who.length > 1 ? S.who[q.t | 0] || '' : '' }, status(q) || said(q.code))).join('')}</ul></section>`, ''];
   if (!lists()) return ['', '']; const { cur, next, flown } = sortMine(S.fl), t = totals(), first = S.all ? flown : flown.slice(0, 8), tm = (q) => { const o = place(q.o); return q.u && o ? clock(q.u[0] * 1000, o, true) : said(q.code); /* (the time it usually keeps, or kept the last time) */ }, part = (name, note, body, must) => (body || must ? `<section><h2>${name}${note ? `<span>${esc(note)}</span>` : ''}</h2><ul class="rows">${body}</ul></section>` : '');
   return [part('Now', '', cur && S.sel && S.sel !== idOf(cur) ? row(cur, status(cur) || said(cur.code)) : '') + part('Next', '', next.map((q) => row(q, tm(q))).join(''), !!(S.own && S.own.theirs())), part('Flown', t.n > 1 ? `${many(t.n, 'flight')}, ${num(Math.round(t.km * 0.621371 / 10) * 10)} miles` : '', first.map((q) => row(q, said(q.code))).join('') + (first.length < flown.length ? `<li><button type="button" class="row" id="all"><time></time><span><b>Show all ${flown.length}</b></span></button></li>` : '')) + part('Wishlist', '', S.wish.map((q) => row(q, said(q.code))).join(''))];
@@ -101,17 +103,17 @@ function layout() {
   if (wide()) box = { x0: Math.min(660, W * 0.56), x1: W - 90, y0: 96, y1: H - 90 }; else { const L = ['lists', 'add', 'more'].map($).find((x) => x.childElementCount), q = shown(), need = (L ? L.offsetTop + 46 : $('foot').offsetTop + $('foot').offsetHeight + 6) + (q && !answer(q) && canAsk(q) && !misses ? 250 : 0) /* room for the stops, which are on their way */ + grows($('say')) + grows($('sub')), y = Math.round(clamp(Math.min(H - need + 14, st + 96 + (C ? C.room(W - 68) : 1e9)), H * 0.36, H * 0.62)); if (Math.abs(y - split) > (seated ? 6 : 0)) { split = y; R.style.setProperty('--split', y + 'px'); } box = { x0: 34, x1: W - 34, y0: st + 26, y1: Math.max(st + 90, split - 82) }; if (!seated) { seated = true; requestAnimationFrame(() => requestAnimationFrame(() => R.classList.add('ready'))); } }
   Object.assign(box, { w: box.x1 - box.x0, h: box.y1 - box.y0, x: (box.x0 + box.x1) / 2, y: (box.y0 + box.y1) / 2 }); const k = JSON.stringify(box); if (k !== layout.k) { layout.k = k; if (C) C.aim(); }
 }
-let C = null; const pick = (id) => { const q = shown(); if (!q) { if (id) choose(id); return; } if (!id) { C.focus(null); mark(); return; } const k = id.slice(idOf(q).length + 1), G = { was: ['was', 'in'], in: ['was', 'in'], now: ['now', 'ahead'], ahead: ['now', 'ahead'], next: ['next'], last: ['last'] }[k]; if (!G) { choose(id); return; } const ids = G.map((x) => `${idOf(q)} ${x}`); C.focus(String(C.focused()) === String(ids) ? null : ids); mark(); };
+let C = null; const pick = (id) => { const q = shown(); if (!q) { if (S.crew) S.crew.tap(id); else if (id) choose(id); return; } if (!id) { C.focus(null); mark(); return; } const k = id.slice(idOf(q).length + 1), G = { was: ['was', 'in'], in: ['was', 'in'], now: ['now', 'ahead'], ahead: ['now', 'ahead'], next: ['next'], last: ['last'] }[k]; if (!G) { choose(id); return; } const ids = G.map((x) => `${idOf(q)} ${x}`); C.focus(String(C.focused()) === String(ids) ? null : ids); mark(); };
 const mark = () => { const f = C && C.focused(); for (const li of $('thread').querySelectorAll('[data-leg]')) li.setAttribute('aria-current', !!f && f[0].endsWith(' ' + li.dataset.leg)); };
 
 // ---- drawing the page
 let drawn = {}; const html = (id, h) => { if (drawn[id] === h) return false; drawn[id] = h; $(id).innerHTML = h; return true; };
 let whole = 0; export function draw() {
-  const now = Date.now(), q = shown(), T = answer(q), [h, s] = words(now), up = S.sel && (lists() || S.sel !== (main() ? idOf(main()) : '')), who = up ? (lists() ? S.nm || S.n || 'All flights' : 'Back') : lists() && q ? S.nm || S.n || 'Your flights' : S.k === 't' && !ofTrip() ? S.nm : '';
+  const now = Date.now(), q = shown(), T = answer(q), [h, s] = words(now), up = S.sel && (lists() || S.sel !== (main() ? idOf(main()) : '')), who = up ? (lists() ? S.nm || S.n || 'All flights' : (ours2() && S.nm) || 'Back') : lists() && q ? S.nm || S.n || 'Your flights' : S.k === 't' && !ofTrip() && !ours2() ? S.nm : '';
   html('who', (up ? `<button type="button" id="up">${CH}${esc(who)}</button>` : who ? `<span>${esc(who)}</span>` : '') + (who && !up && S.own ? S.own.side() : '')); put($('say'), h); put($('sub'), s.replace(/(\d) (?=(?:h|min|AM|PM)\b)|(\bh) (?=\d)/g, '$1$2\u00a0')); // (a time is not torn apart at the end of a line)
   const id = q ? idOf(q) : '*', t = q ? thread(q, T, now) : ''; if (html('thread', t) && t) { if (!PLAY.has(id)) { PLAY.add(id); $('thread').classList.add('play'); setTimeout(() => $('thread').classList.remove('play'), 4200); } mark(); }
-  const [l1, l2] = sections(); html('lists', l1); html('more', l2); html('foot', q && T && T.st !== 'past' || !q && lists() && S.fl.some((x) => x.x && x.x[6]) ? 'Heard by the volunteers of <a href="https://adsb.fi" rel="noopener">adsb.fi</a> and <a href="https://adsb.lol" rel="noopener">adsb.lol</a>.' : ''); acts(q, T); if (S.own) S.own.draw(q, T);
-  if (C) { const M = q ? legsOf(q, T) : lists() ? everything() : { L: [], st: [], jet: null, frame: null }, key = JSON.stringify([id, M.L.map((l) => [l.id, l.kind, l.t.n, l.t.pts[0], l.t.pts[l.t.n * 2]]), M.st.map((x) => [x.code, x.n]), M.jet]); if (key !== draw.key) { const first = draw.id !== id; draw.key = key; draw.id = id; if (first) { C.focus(null); clearTimeout(whole); whole = 0; if (M.frame && !calm && T) whole = setTimeout(() => { whole = 0; draw.key = ''; draw(); }, 3400); } // the whole thread first, then the flight itself
+  const [l1, l2] = sections(); html('lists', l1); html('more', l2); html('foot', !q && S.crew ? S.crew.foot() : q && T && T.st !== 'past' || !q && lists() && S.fl.some((x) => x.x && x.x[6]) ? 'Heard by the volunteers of <a href="https://adsb.fi" rel="noopener">adsb.fi</a> and <a href="https://adsb.lol" rel="noopener">adsb.lol</a>.' : ''); acts(q, T); if (S.own) S.own.draw(q, T); if (S.crew) S.crew.draw(q, T);
+  if (C) { const M = q ? legsOf(q, T) : S.crew ? S.crew.map() : lists() ? everything() : { L: [], st: [], jet: null, frame: null }, key = JSON.stringify([id, M.L.map((l) => [l.id, l.kind, l.c, l.t.n, l.t.pts[0], l.t.pts[l.t.n * 2]]), M.st.map((x) => [x.code, x.n, x.name, x.min]), M.jet]); if (key !== draw.key) { const first = draw.id !== id; draw.key = key; draw.id = id; if (first) { C.focus(null); clearTimeout(whole); whole = 0; if (M.frame && !calm && T) whole = setTimeout(() => { whole = 0; draw.key = ''; draw(); }, 3400); } // the whole thread first, then the flight itself
     C.set(M.L, M.st, M.jet, whole ? null : M.frame); } }
   layout(); $('live').href = q && q.code && T && T.st !== 'past' ? `/?f=${q.code}/${T.date || q.date}${q.o && T.o && T.o.code === q.o ? `&r=${q.o}-${q.d}` : ''}` : '/'; $('back').textContent = q ? 'Back to the flight' : 'Show everything';
 }
@@ -127,14 +129,16 @@ export async function hand(url, title) { // the phone's own sheet, or the clipbo
 }
 const address = (q, T, its) => { if (!its && !S.sel && S.k !== 'f') return location.origin + location.pathname; /* its: the flight's own, whatever page this is */ const d = { ...q, date: (T && T.date) || q.date, o: q.o || (T && T.o && T.o.code) || '', d: q.d || (T && T.d && T.d.code) || '' }, p = pageOf(d, q.o || !T || T.legs > 1 ? 2 : 1); return d.code ? location.origin + p : location.href; };
 const PUSH = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window; let bell = null;
-let ours = null; const canEdit = () => ours ?? (ours = (() => { try { return S.k === 't' && !!S.key && Object.values(JSON.parse(localStorage.getItem('grounded.plans') || '{}')).some((r) => r && r.view === S.key && /^[oe]$/.test(r.role)); } catch { return false; } })()); // a shared plan this browser may change: that is done in the app
+let ours = null; const canEdit = () => !S.grp && (ours ?? (ours = (() => { try { return S.k === 't' && !!S.key && Object.values(JSON.parse(localStorage.getItem('grounded.plans') || '{}')).some((r) => r && r.view === S.key && /^[oe]$/.test(r.role)); } catch { return false; } })())); // a shared plan this browser may change: that is done in the app
 function acts(q, T) {
+  if (S.crew && !q) { html('acts', S.crew.acts()); return; }
   const L = [], open = T && T.o && T.d && ['ahead', 'inbound', 'gate', 'air', 'quiet', 'unseen'].includes(T.st) && !S.over; if (S.k === 'none') L.push('<a class="pill dark" href="/">Open the live map</a>'); else if ((q || lists()) && S.k !== 'me' && !S.over) L.push('<button type="button" class="pill dark" data-a="share">Share</button>');
-  if (open && PUSH) L.push(`<button type="button" class="pill" data-a="bell">${bell && bell.on(T) ? 'Alerts on' : 'Alert me'}</button>`); if (canEdit()) L.push(`<a class="pill plain" href="/?plan=${esc(S.key)}">Edit</a>`); html('acts', L.join('') + (S.own ? S.own.acts(q, T) : ''));
+  if (open && PUSH) L.push(`<button type="button" class="pill" data-a="bell">${bell && bell.on(T) ? 'Alerts on' : 'Alert me'}</button>`); if (canEdit()) L.push(`<a class="pill plain" href="/?plan=${esc(S.key)}">Edit</a>`); html('acts', L.join('') + (S.own ? S.own.acts(q, T) : '') + (S.crew ? S.crew.acts(q, T) : ''));
 }
 document.addEventListener('click', async (e) => {
   const b = e.target.closest('button'); if (!b) return; const a = b.dataset.a, li = b.closest('[data-id]'), leg = b.closest('[data-leg]'), q = shown(), T = answer(q);
   if (b.id === 'up') return back(); if (b.id === 'back') { C.home(); return; } if (b.id === 'all') { S.all = true; draw(); return; } if (leg) { pick(`${idOf(q)} ${leg.dataset.leg}`); return; } if (li && b.classList.contains('row')) { choose(li.dataset.id); return; }
+  if (S.crew && a && (await S.crew.click(a, b, q, T))) return;
   if (a === 'share') { const how = await hand(address(q, T), T || q ? document.title.replace(/ \| Grounded$/, '') : S.nm || S.n); if (how) globalThis.tally?.('shared', { what: S.sel || S.k === 'f' || S.k === 'l' ? 'flight' : S.k === 't' ? 'trip' : 'page', how: { shared: 'sent', copied: 'copied' }[how] || 'shown' }); if (how === 'copied') { b.textContent = 'Link copied'; clearTimeout(hand.t); hand.t = setTimeout(() => { drawn.acts = ''; draw(); }, 1800); } else if (how === 'no') msg(address(q, T)); return; }
   if (a === 'bell') { b.disabled = true; try { bell = bell || await import('./bell.js'); msg(await bell.turn(T)); } catch { globalThis.tally?.('alerts refused', { why: 'failed' }); msg('Alerts could not be switched on. Try again in a moment.'); } drawn.acts = ''; draw(); return; }
   if (S.own && a) S.own.click(a, b, q, T);
@@ -154,13 +158,13 @@ export async function ask(q) {
 const facts = async (list) => { const all = list.filter((q) => q.code || (q.o && q.d)); for (let i = 0; i < all.length; i += 80) { const F = all.slice(i, i + 80), r = await fetch('/api/info?do=facts&q=' + F.map((q) => [q.code, q.date, ...(q.o && q.d ? [`${q.o}-${q.d}`] : [])].join('.')).join(',')); if (!r.ok) return; const j = await r.json(); Object.assign(AP, j.ap || {}); F.forEach((q, k) => Object.assign(q, (j.kn || [])[k] || {})); if (i + 80 < all.length) draw(); } };
 async function again() {
   listAt = Date.now(); try {
-    if (S.own && S.own.again) await S.own.again(); else if (S.k === 'p' || S.k === 'l' || S.k === 'private') { const r = await fetch('/api/name?n=' + S.n); if (r.ok) take(await r.json()); }
+    if (ours2()) { if (S.crew) await S.crew.again(); } else if (S.own && S.own.again) await S.own.again(); else if (S.k === 'p' || S.k === 'l' || S.k === 'private') { const r = await fetch('/api/name?n=' + S.n); if (r.ok) take(await r.json()); }
     else if (S.k === 't' && S.key) { const r = await fetch('/api/plan?k=' + S.key), j = r.ok ? await r.json() : null; if (j && j.plan && j.plan.v !== S.v) { S.v = j.plan.v; S.nm = j.plan.title; S.who = j.plan.names; S.fl = j.plan.fl; await facts(S.fl); } }
     else if (S.k === 'down') location.reload(); draw(); } catch { /* the next time */ }
 }
 function beat(force) {
   if (document.hidden) return; const now = Date.now(), q = shown(), due = (x) => canAsk(x) && (force || now - (asked.get(idOf(x)) || 0) > wait(answer(x))); if (q && due(q)) ask(q);
-  if (ofTrip()) S.fl.filter((x) => x !== q && canAsk(x) && Math.abs(Date.parse(x.date + 'T12:00:00Z') - now) < 36 * HOUR).slice(0, 8).forEach((x) => { if (force || now - (asked.get(idOf(x)) || 0) > Math.max(60000, wait(answer(x)))) ask(x); }); if (now - listAt > (force ? 5000 : S.k === 'down' ? 8000 : 120000)) again();
+  if (ofTrip() || S.grp) S.fl.filter((x) => x !== q && canAsk(x) && Math.abs(Date.parse(x.date + 'T12:00:00Z') - now) < 36 * HOUR).slice(0, 8).forEach((x) => { if (force || now - (asked.get(idOf(x)) || 0) > Math.max(60000, wait(answer(x)))) ask(x); }); if (now - listAt > (force ? 5000 : S.k === 'down' ? 8000 : 120000)) again();
 }
 setInterval(() => { if (document.hidden) return; beat(false); if (!busy.size) draw(); }, 5000); document.addEventListener('visibilitychange', () => { if (!document.hidden) beat(true); }); addEventListener('online', () => beat(true));
 
@@ -168,8 +172,9 @@ setInterval(() => { if (document.hidden) return; beat(false); if (!busy.size) dr
 async function start() {
   const l = document.querySelector('link[rel="manifest"]'), p = location.pathname; if (l && S.k !== 'none' && S.k !== 'free') l.href = '/manifest.webmanifest?s=' + encodeURIComponent(p); // added to the Home Screen it opens here
   $('back').onclick = null; C = chart({ land: $('land'), cv: $('cv'), jet: $('jet'), calm, coarse, box: () => box, names: () => (wide() ? [500, 60, innerWidth - 12, innerHeight - 20] : [8, 52, innerWidth - 8, split - 26]), moved: (m) => $('back').classList.toggle('off', !m), tap: pick });
-  draw(); const w = fetch('/world.json').then((r) => r.json()).then((w) => C.begin(w)).catch((e) => console.warn('world', e.message)); addEventListener('resize', () => { layout(); C.size(); }); if (window.visualViewport) visualViewport.addEventListener('resize', () => document.documentElement.style.setProperty('--kb', Math.max(0, innerHeight - visualViewport.height - visualViewport.offsetTop) + 'px'));
-  beat(true); if (S.k === 't' && !S.key) facts(S.fl).then(draw).catch(() => 0); await w; try { sessionStorage.removeItem('grounded.again'); } catch { /* no storage */ } await sleep(0); await mine(); if (PUSH) { bell = await import('./bell.js').catch(() => null); drawn.acts = ''; draw(); }
+  draw(); if (ours2()) import('./crew.js').then((m) => m.default({ S, $, esc, take, draw, choose, msg, facts, hand, place, answer, beat, focus: (ids) => C.focus(ids), focused: () => C.focused(), calm })).then((c) => { S.crew = c; draw(); beat(true); }).catch((e) => { console.error(e); if (window.again) window.again(); });
+  const w = fetch('/world.json').then((r) => r.json()).then((w) => C.begin(w)).catch((e) => console.warn('world', e.message)); addEventListener('resize', () => { layout(); C.size(); }); if (window.visualViewport) visualViewport.addEventListener('resize', () => document.documentElement.style.setProperty('--kb', Math.max(0, innerHeight - visualViewport.height - visualViewport.offsetTop) + 'px'));
+  beat(true); if (S.k === 't' && !S.key && !S.grp) facts(S.fl).then(draw).catch(() => 0); await w; try { sessionStorage.removeItem('grounded.again'); } catch { /* no storage */ } await sleep(0); await mine(); if (PUSH) { bell = await import('./bell.js').catch(() => null); drawn.acts = ''; draw(); }
 }
 // what belongs to whoever looks: their own page or link can be changed here, and an address nobody has can be taken
 async function mine() {

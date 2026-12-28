@@ -70,6 +70,10 @@
       "destination": "/api/year?t=:token"
     },
     {
+      "source": "/trip",
+      "destination": "/api/plan?page=new"
+    },
+    {
       "source": "/t/:token",
       "destination": "/api/plan?page=:token"
     },
