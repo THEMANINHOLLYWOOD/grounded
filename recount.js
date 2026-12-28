@@ -1,0 +1,117 @@
+// recount.js: what is happening in the world, and what has happened, read from the open archives. Our server uses it (api/_events.js) and so
+// does the browser, when the server was told to wait: each visitor may ask Wikipedia a little, a server for all of them soon too much.
+// Nothing is written by hand here: the news of the day comes from Wikipedia's current-events log (kept by its editors, each line with the
+// paper it stands in), an event's course from Wikidata (the battles of a war, with day and place) or from the dated sentences of its article,
+// pictures from Wikimedia Commons, film from the Internet Archive. Every piece keeps its maker, licence and page.
+const UA = typeof document === 'undefined' ? { 'user-agent': 'grounded-viewer (non-commercial)' } : {}, WP = 'https://en.wikipedia.org/w/api.php', CM = 'https://commons.wikimedia.org/w/api.php', DAY = 864e5;
+const get = async (u, ms = 14000, head = {}) => { const r = await fetch(u, { headers: { ...UA, ...head }, signal: AbortSignal.timeout(ms) }); if (!r.ok) throw new Error(`${r.status} from ${new URL(u).host}`); return r.json(); };
+// Wikipedia and its sister sites are asked one question at a time, and again after a pause when they say it was too much
+let LINE = Promise.resolve(); const pause = (ms) => new Promise((r) => setTimeout(r, ms)), HERE = typeof document !== 'undefined', PATIENT = { ms: HERE ? 20000 : 0, tries: 2 }; export const patient = (ms, tries = 2) => { PATIENT.ms = ms; PATIENT.tries = tries; }; // (a visitor's browser waits as long as it is told to; our server does not, and leaves it to the browser)
+let QUEUE = 0; const wiki = (o, base = WP) => { if (!HERE && QUEUE > 20) return Promise.reject(new Error('too many are waiting')); QUEUE++; const go = async () => { for (let k = 0; ; k++) { const r = await fetch(base + '?' + new URLSearchParams({ format: 'json', formatversion: '2', ...(HERE ? { origin: '*' } : {}), ...o }), { headers: UA, signal: AbortSignal.timeout(14000) }); if (r.status === 429 || r.status === 503) { const w = (+r.headers.get('retry-after') || 8) * 1000 + 400; if (k < PATIENT.tries && w <= PATIENT.ms) { await pause(w); continue; } } if (!r.ok) throw new Error(`${r.status} from ${new URL(base).host}`); const j = await r.json(); if (j.error) throw new Error('wiki: ' + (j.error.code || 'error')); return j; } }; const p = LINE.then(go, go).finally(() => { QUEUE--; }); LINE = p.catch(() => 0); return p; };
+export const page = (t) => 'https://en.wikipedia.org/wiki/' + encodeURIComponent(t.replace(/ /g, '_')).replace(/%2C/g, ',').replace(/%3A/g, ':');
+export const key = (s) => { let a = 0x811c9dc5, b = 5381; for (const c of s) { const n = c.codePointAt(0); a = Math.imul(a ^ n, 16777619) >>> 0; b = (Math.imul(b, 33) + n) >>> 0; } return a.toString(36) + b.toString(36); };
+export const web = (u) => (/^https?:\/\/[^\s"'<>]+$/.test(u || '') ? u : ''), host = (u) => { try { return new URL(u).hostname.replace(/^(www|edition|m|amp)\./, ''); } catch { return ''; } };
+export const bare = (s) => String(s || '').replace(/<br\s*\/?>/gi, ' ').replace(/<[^>]*>/g, '').replace(/&nbsp;|&#160;/g, ' ').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/\s+/g, ' ').trim();
+export const cut = (s, n) => (s.length <= n ? s : s.slice(0, s.lastIndexOf(' ', n - 1)).replace(/[,;:–-]$/, '') + '…');
+// a sentence as it reads: links as their words, without footnotes and markup. \u0001: something could not be read there (a measure, a table)
+const QUIET = /^(refn?|efn|sfn|sfnp|harv\w*|cite|citation|cn|fact|r|rp|dubious|when|who|which|page needed|better source|update|as of|clarify|main|see also|further|use |short |anchor|snd|nbsp)/i;
+export function plain(s) {
+  s = s.replace(/<!--[\s\S]*?-->/g, '').replace(/<ref[^>]*\/>/gi, '').replace(/<ref[\s\S]*?<\/ref>/gi, ''); for (let i = 0; i < 6 && /\{\{/.test(s); i++) s = s.replace(/\{\{([^{}]*)\}\}/g, (_, t) => { if (/^(snd|nbsp|spaced)/i.test(t)) return ' '; const m = /^(?:nowrap|lang\|[\w-]+|transl\|[\w-]+|abbr|ship|USS|HMS|SS)\|(.+)$/i.exec(t); if (/^(USS|HMS|SS)\|/i.test(t)) return t.split('|').slice(0, 2).join(' '); if (/^(nowrap|abbr|lang)/i.test(t) && m) return m[1].split('|')[0]; return QUIET.test(t.trim()) ? '' : '\u0001'; });
+  return bare(s.replace(/\[\[(?:File|Image|Category)[^\]]*(?:\[\[[^\]]*\]\][^\]]*)*\]\]/gi, '').replace(/\[\[(?:[^\]|]*\|)?([^\]]*)\]\]/g, '$1').replace(/\[https?:[^\]]*\]/g, '').replace(/'{2,}/g, '')).replace(/\s+([,.;:)])/g, '$1').replace(/\(\s*[,;]?\s*\)/g, '').trim();
+}
+export const linksOf = (s) => [...s.matchAll(/\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|[^\]]*)?\]\]/g)].map((m) => m[1].trim().replace(/_/g, ' ')).filter((t) => t && !/^(File|Image|Category|Portal|Template|:)/i.test(t));
+
+// ---- where the things of a text are: article -> [lat, lon, how wide it is (0 a spot, 1 a town, 2 a region, 3 a country)]
+const WIDE = { country: 3, adm1st: 2, adm2nd: 1.5, adm3rd: 1, city: 1, isle: 2, waterbody: 2, mountain: 1, river: 2, satellite: 9 };
+export async function placed(titles) {
+  const L = [...new Set(titles)].filter(Boolean).slice(0, 200), out = new Map(), jobs = []; for (let i = 0; i < L.length; i += 50) jobs.push(L.slice(i, i + 50));
+  for (const j of await Promise.all(jobs.map((b) => wiki({ action: 'query', prop: 'coordinates', coprop: 'type|dim|globe', redirects: '1', colimit: 'max', titles: b.join('|') }).catch(() => null)))) { if (!j || !j.query) { out.part = 1; continue; } /* (part: not all of it was answered; such a result is not kept) */ const to = new Map([...(j.query.normalized || []), ...(j.query.redirects || [])].map((r) => [r.from, r.to])), P = new Map((j.query.pages || []).map((p) => [p.title, p]));
+    for (const t of L) { let q = t; for (let i = 0; i < 3 && to.has(q); i++) q = to.get(q); const p = P.get(q), c = p && p.coordinates && p.coordinates[0]; if (c && (!c.globe || c.globe === 'earth') && Math.abs(c.lat) < 84) { const w = WIDE[c.type] ?? (c.dim > 5e5 ? 3 : c.dim > 8e4 ? 2 : c.dim > 1e4 ? 1 : 0); if (w < 9) out.set(t, [+c.lat.toFixed(4), +c.lon.toFixed(4), w]); } } }
+  return out;
+}
+
+// ---- now: the last days of the world, a line each
+export const THEMES = { c: 'Conflict', p: 'Politics', e: 'Economy', s: 'Society', t: 'Technology', l: 'Law', n: 'Environment' };
+export const themeOf = (h) => (/conflict|attack/i.test(h) ? 'c' : /politic|election|international/i.test(h) ? 'p' : /business|econom/i.test(h) ? 'e' : /scien|techn/i.test(h) ? 't' : /law|crime/i.test(h) ? 'l' : /disaster|accident|environment/i.test(h) ? 'n' : /sport/i.test(h) ? '' : 's');
+export function readDay(text, day) {
+  const out = []; let th = '', up = [];
+  for (const raw of text.split('\n')) {
+    const h = /^\s*(?:;|'''|=+)\s*([A-Z][^=*\[]{3,60}?)\s*(?:'''|=+)?\s*$/.exec(raw); if (h && !/^\s*\*/.test(raw)) { th = themeOf(h[1]); up = []; continue; }
+    const m = /^(\*+)\s*(.+)$/.exec(raw); if (!m || !th) continue; const d = m[1].length, src = [...m[2].matchAll(/\[(https?:\/\/[^\s\]]+)\s*([^\]]*)\]/g)].map((q) => [bare(q[2].replace(/'{2,}/g, '')).replace(/^\(|\)$/g, '') || host(q[1]), q[1]]).filter((q) => web(q[1]));
+    up.length = d - 1; if (!src.length) { up[d - 1] = [plain(m[2]).replace(/\u0001/g, ''), linksOf(m[2])]; continue; }
+    const say = plain(m[2]).replace(/\s*\u0001\s*/g, ' ').trim(); if (say.length < 20) continue; const T = up.filter(Boolean); out.push({ id: key(day + say.slice(0, 70)), d: day, k: th, of: T.length ? T[T.length - 1][0] : '', say, src: src.slice(0, 5), own: linksOf(m[2]), of2: T.flatMap((q) => q[1]).reverse() });
+  }
+  return out;
+}
+const OFFICE = /\b(Administration|Ministry|Department|Airlines?|Agency|University|Courts?|Parliament|Congress|Senate|Company|Council|Commission|Committee|Bank|Bureau|Office|Police|Army|Navy|Force|Group|Inc\.?|Association|House of|Pentagon|White House|Knesset|Bundestag|Kremlin)\b/; // (where an office sits is not where the thing happened)
+export const spotOf = (e, at) => { const L = e.own.map((t) => [t, at.get(t)]).filter((q) => q[1]), U = e.of2.map((t) => [t, at.get(t)]).filter((q) => q[1]), best = (A, w) => A.find((q) => q[1][2] <= w && !OFFICE.test(q[0])); return best(L, 1) || best(U, 1) || best(L, 2) || best(U, 2) || L[0] || U[0] || null; };
+export async function now(days = 7) {
+  const D = Array.from({ length: days }, (_, i) => new Date(Date.now() - i * DAY)), name = (d) => `Portal:Current events/${d.getUTCFullYear()} ${d.toLocaleDateString('en-US', { month: 'long', timeZone: 'UTC' })} ${d.getUTCDate()}`, j = await wiki({ action: 'query', prop: 'revisions', rvprop: 'content', rvslots: 'main', titles: D.map(name).join('|') });
+  const P = new Map(j.query.pages.map((p) => [p.title, p])), L = D.flatMap((d) => { const p = P.get(name(d)), t = p && p.revisions && p.revisions[0].slots.main.content; return t ? readDay(t, d.toISOString().slice(0, 10)) : []; }); if (!L.length) throw new Error('no news of the day');
+  const at = await placed([...L.flatMap((e) => e.own), ...L.flatMap((e) => e.of2)]);
+  return { at: Date.now(), ...(at.part ? { part: 1 } : {}), e: L.map((e) => { const s = spotOf(e, at); return { id: e.id, d: e.d, k: e.k, of: e.of, say: e.say, src: e.src, art: e.of2[0] || '', ...(s ? { lat: s[1][0], lon: s[1][1], w: s[1][2], at: s[0] } : {}) }; }) };
+}
+
+// ---- the course of one event
+const MON = 'January February March April May June July August September October November December'.split(' '), MM = MON.join('|'), D1 = new RegExp(`\\b(\\d{1,2})(?:[–-]\\d{1,2})? (${MM})(?:,? (\\d{3,4}))?\\b`), D2 = new RegExp(`\\b(${MM}) (\\d{1,2})(?:[–-]\\d{1,2})?(?:,? (\\d{4}))?\\b`), D3 = new RegExp(`\\b(${MM}) (\\d{4})\\b`), HM = /\b(?:at |around |about |by )?(\d{1,2})[:.](\d\d)\s*(a\.?m\.?|p\.?m\.?)?/i;
+const iso = (y, m, d) => `${String(y).padStart(4, '0')}-${String(m).padStart(2, '0')}${d ? '-' + String(d).padStart(2, '0') : ''}`;
+export function dateIn(s, year) { let m = D1.exec(s); if (m && +m[1] < 32) return { d: iso(+m[3] || year, MON.indexOf(m[2]) + 1, +m[1]), y: +m[3] || 0 }; m = D2.exec(s); if (m && +m[2] < 32) return { d: iso(+m[3] || year, MON.indexOf(m[1]) + 1, +m[2]), y: +m[3] || 0 }; m = D3.exec(s); return m ? { d: iso(+m[2], MON.indexOf(m[1]) + 1), y: +m[2] } : null; }
+const clock = (s) => { const m = HM.exec(s); if (!m) return ''; let h = +m[1]; if (h > 23 || +m[2] > 59) return ''; if (m[3]) h = (h % 12) + (/^p/i.test(m[3]) ? 12 : 0); else if (!/\bat \d/i.test(m[0])) return ''; return String(h).padStart(2, '0') + ':' + m[2]; };
+const SKIP = /^(see also|references|notes|footnotes|citations|further reading|external links|bibliography|sources|in popular culture|popular culture|legacy|in media|cultural|depictions|works cited|commemorat|memorials?|historiography|awards|honou?rs)/i;
+// the sentences of an article that carry a day, in the event's own time
+export function dated(text, from, to) {
+  const out = [], y0 = +(/^-?\d+/.exec(from) || [0])[0], y1 = +(/^-?\d+/.exec(to || from) || [0])[0], one = !!from && (!to || to === from); let on = true, year = y0, sec = '';
+  text = text.replace(/<!--[\s\S]*?-->/g, '').replace(/<ref[^>]*\/>/gi, '').replace(/<ref[\s\S]*?<\/ref>/gi, '').replace(/\{\|[\s\S]*?\n\|\}/g, ''); for (let i = 0; i < 8; i++) { const t = text.replace(/\{\{[^{}]*\}\}/g, (q) => (q.includes('\n') || q.length > 260 ? '' : q.replace('{{', '\u0002').replace('}}', '\u0003'))); if (t === text) break; text = t; } text = text.replace(/\{\{[\s\S]*?\n\}\}/g, '').replace(/\u0002/g, '{{').replace(/\u0003/g, '}}');
+  for (const raw of text.split('\n')) {
+    const h = /^(={2,5})\s*(.*?)\s*=+\s*$/.exec(raw); if (h) { sec = plain(h[2]); if (h[1].length === 2) on = !SKIP.test(sec); continue; } if (!on || /^[|!{}:;#]/.test(raw) || raw.length < 50) continue;
+    for (const q of raw.replace(/^\*+\s*/, '').split(/(?<=[a-z0-9\])}"'’]{2}\.["'’]{0,3})\s+(?=["'“\[]{0,4}[A-Z])|(?<=[ap]\.m\.)\s+(?=(?:At|On|The|In|A|About|By)\s)/)) {
+      const say = plain(q); if (say.length < 40 || say.length > 420 || say.includes('\u0001') || !/[.!?]["”']?$/.test(say) || (say.match(/["“”]/g) || []).length > 4) continue; let w = dateIn(say, year); const hm = clock(say); if (w && w.y) year = w.y; if (!w && one && hm) w = { d: from }; if (!w) continue;
+      const y = +w.d.slice(0, 4); if (y0 && (y < y0 - 1 || y > y1 + 1)) continue; if (one && w.d.length > 7 && Math.abs(Date.parse(w.d) - Date.parse(from)) > 400 * DAY) continue; out.push({ d: w.d + (hm && w.d.length > 7 ? 'T' + hm : ''), say: cut(say, 300), sec, own: linksOf(q) });
+    }
+  }
+  return out;
+}
+const AWAY = /\b(Administration|Agency|Organi[sz]ation|Department|Ministry|Airlines|University|Association|Company|Corporation)\b/, CRAFT = /\b(Flight|USS|HMS|SS|RMS|Boeing|Airbus)\b/; // (an office stands elsewhere than what it did; a plane's article stands where it fell, not where it took off)
+const SPARQL = 'https://query.wikidata.org/sparql';
+const parts = async (qid) => { const j = await get(SPARQL + '?' + new URLSearchParams({ query: `SELECT ?s ?n (MIN(?d0) AS ?d) (MAX(?e0) AS ?e) (SAMPLE(?c0) AS ?c) (MAX(?l0) AS ?l) WHERE { ?s wdt:P361+ wd:${qid}. ?s wikibase:sitelinks ?l0. FILTER(?l0 > 5) ?a schema:about ?s; schema:isPartOf <https://en.wikipedia.org/>; schema:name ?n. OPTIONAL { ?s wdt:P625 ?c1 } OPTIONAL { ?s wdt:P276/wdt:P625 ?c2 } BIND(COALESCE(?c1, ?c2) AS ?c0) FILTER(BOUND(?c0)) OPTIONAL { ?s wdt:P585 ?d1 } OPTIONAL { ?s wdt:P580 ?d2 } OPTIONAL { ?s wdt:P582 ?e0 } BIND(COALESCE(?d2, ?d1) AS ?d0) FILTER(BOUND(?d0)) } GROUP BY ?s ?n ORDER BY DESC(?l) LIMIT 36` }), 25000, { accept: 'application/sparql-results+json' });
+  return j.results.bindings.map((b) => { const m = /Point\((-?[\d.]+) (-?[\d.]+)\)/.exec(b.c.value); return m && Math.abs(+m[2]) < 84 ? { t: b.n.value, d: b.d.value.slice(0, 10), to: b.e ? b.e.value.slice(0, 10) : '', lat: +(+m[2]).toFixed(4), lon: +(+m[1]).toFixed(4) } : null; }).filter(Boolean); };
+const own = async (qid) => { const j = await get(`https://www.wikidata.org/w/api.php?${new URLSearchParams({ action: 'wbgetentities', ids: qid, props: 'claims', format: 'json' })}`), c = j.entities[qid].claims || {}, v = (p) => ((c[p] || [])[0] || { mainsnak: {} }).mainsnak.datavalue, day = (p) => { const q = v(p); if (!q) return ''; const m = /^([+-])(\d+)-(\d\d)-(\d\d)/.exec(q.value.time); return !m || m[1] === '-' ? '' : `${String(+m[2]).padStart(4, '0')}${m[3] === '00' ? '' : '-' + m[3] + (m[4] === '00' ? '' : '-' + m[4])}`; }; return { from: day('P580') || day('P585'), to: day('P582'), cat: v('P373') ? v('P373').value : '' }; };
+const lead = async (titles) => { const out = new Map(); for (const j of await Promise.all([titles.slice(0, 20), titles.slice(20, 40)].filter((b) => b.length).map((b) => wiki({ action: 'query', prop: 'extracts', exintro: '1', explaintext: '1', exsentences: '2', exlimit: '20', redirects: '1', titles: b.join('|') }).catch(() => null)))) if (j && j.query) for (const p of j.query.pages) if (p.extract) out.set(p.title, cut(bare(p.extract).replace(/\s*\([^)]*(?:pronounc|listen|romani|lit\.|[\u0400-\u04ff\u0600-\u06ff\u4e00-\u9fff])[^)]*\)/gi, ''), 320)); return out; };
+export async function head(title) {
+  const j = await wiki({ action: 'query', prop: 'extracts|coordinates|pageprops|info', exintro: '1', explaintext: '1', exsentences: '3', coprop: 'type|dim|globe', redirects: '1', titles: title }), p = j.query.pages[0]; if (!p || p.missing || p.invalid || p.ns !== 0 /* (an article, not somebody's draft) */ || (p.pageprops && 'disambiguation' in p.pageprops)) return null;
+  const q = (p.pageprops || {}).wikibase_item || '', w = q ? await own(q).catch(() => ({ from: '', to: '', cat: '' })) : { from: '', to: '', cat: '' }, c = (p.coordinates || [])[0]; return { title: p.title, q, say: cut(bare(p.extract), 420), lat: c ? +c.lat.toFixed(4) : null, lon: c ? +c.lon.toFixed(4) : null, ...w };
+}
+export async function story(title) {
+  const h = await head(title); if (!h) return { none: 1 }; const kids = h.q ? await parts(h.q).catch(() => []) : []; let S = [], part = 0;
+  if (kids.length >= 6) { const say = await lead(kids.map((k) => k.t)); S = kids.map((k) => ({ d: k.d, to: k.to, lat: k.lat, lon: k.lon, name: k.t, say: say.get(k.t) || '', page: k.t })).filter((s) => s.say); }
+  if (S.length < 6) {
+    const j = await wiki({ action: 'parse', prop: 'wikitext', redirects: '1', page: h.title }), L = dated(j.parse.wikitext, h.from, h.to), at = await placed(L.flatMap((s) => s.own)); part = at.part; const had = new Set();
+    let R = L.map((s) => { const c = s.own.map((t) => [t, at.get(t)]).filter((q) => q[1] && !AWAY.test(q[0])).sort((a, b) => a[1][2] + (CRAFT.test(a[0]) ? 1.5 : 0) - b[1][2] - (CRAFT.test(b[0]) ? 1.5 : 0))[0], use = c && c[1][2] < 3 ? c : null; return { d: s.d, lat: use ? use[1][0] : h.lat, lon: use ? use[1][1] : h.lon, name: use ? use[0] : '', say: s.say, page: h.title, w: (use ? 2 : 0) + (s.d.length > 7 ? 1 : 0) + (s.say.length < 240 ? 1 : 0) }; }).filter((s) => s.lat != null && !had.has(s.say) && had.add(s.say));
+    if (R.length > 26) { const n = R.length, keepers = new Set(R.map((s, i) => [s.w - (i % 3) * 0.1 - i / n * 0.4, s]).sort((a, b) => b[0] - a[0]).slice(0, 26).map((q) => q[1])); R = R.filter((s) => keepers.has(s)); } S = [...S, ...R.map(({ w, ...s }) => s)];
+  }
+  const at = (s) => (s.d.length === 10 ? s.d + 'T99' : s.d); S.sort((a, b) => (at(a) < at(b) ? -1 : at(a) > at(b) ? 1 : 0)); /* (without an hour: after those of that day that have one) */ if (!S.length && h.lat != null) S = [{ d: h.from, lat: h.lat, lon: h.lon, name: '', say: h.say, page: h.title }]; if (h.lat == null && S.length) { h.lat = S[0].lat; h.lon = S[0].lon; }
+  return { ...h, steps: S.slice(0, 40), at: Date.now(), ...(part ? { part: 1 } : {}) };
+}
+
+// ---- its pictures and films
+// what shows the dead or the wounded is left out: whoever wants it finds it on the page of the archive
+export const HARD = /\b(corpses?|dead|bod(?:y|ies)|killed|casualt\w*|wounded|injured|victims?|execut\w*|hanging|hanged|lynch\w*|mutilat\w*|behead\w*|autops\w*|skeletons?|skulls?|remains|blood\w*|gore|graves?|burial|malformations?|deform\w*|defective|anti-?semit\w*|nude|naked|massacre[ds]?)\b/i;
+const PLAINPIC = /\b(logo|flag|coat of arms|icon|graph|chart|map|locator|diagram|seal|emblem|signature|stamp|medal|ribbon|insignia|patch|svg|book cover|plaque)\b/i;
+export function picture(p) { const i = (p.imageinfo || [])[0]; if (!i || !/^image\/(jpeg|png|webp)|^video\//.test(i.mime)) return null; const m = i.extmetadata || {}, g = (k) => bare((m[k] || {}).value), name = p.title.replace(/^File:|\.\w{3,4}$/g, '').replace(/_/g, ' '), say = g('ImageDescription'); if ((i.width || 0) < 420 || PLAINPIC.test(name) || HARD.test(name + ' ' + say) || !g('LicenseShortName')) return null;
+  const day = (/\b(\d{4})(-\d\d)?(-\d\d)?/.exec(g('DateTimeOriginal')) || [''])[0]; return { v: /^video/.test(i.mime) ? web(i.url) : undefined, t: web((i.thumburl || i.url).split('?')[0]), w: i.width, h: i.height, u: web(i.descriptionurl), by: cut(g('Artist') || 'unknown', 70), lic: g('LicenseShortName'), d: day, say: cut(say || name, 180), of: 'Wikimedia Commons' }; }
+const PIC = { prop: 'imageinfo', iiprop: 'url|mime|size|extmetadata', iiurlwidth: '640', iiextmetadatafilter: 'LicenseShortName|Artist|DateTimeOriginal|ImageDescription' };
+const commons = async (o, at = CM) => { const j = await wiki({ action: 'query', ...o, ...PIC }, at || undefined); return ((j.query || {}).pages || []).sort((a, b) => (a.index || 0) - (b.index || 0)).map(picture).filter(Boolean); };
+export const words = (t) => t.replace(/\([^)]*\)/g, ' ').replace(/[":]/g, ' ').replace(/\bconspiracy theories( about)?( the)?\b/gi, ' ').replace(/\s+/g, ' ').trim();
+const FILMS = { 'September 11 attacks': 'collection:(911 OR sept_11_tv_archive) AND date:[2001-09-11 TO 2001-09-12]' }; // (the television of those two days, as it went out)
+const films = async (q, by = 'downloads desc') => { const j = await get('https://archive.org/advancedsearch.php?q=' + encodeURIComponent(q) + '&fl[]=identifier&fl[]=title&fl[]=date&fl[]=creator&fl[]=collection&rows=40&output=json&sort[]=' + encodeURIComponent(by), 14000); return j.response.docs.filter((d) => /^[\w.-]+$/.test(d.identifier) && !HARD.test(d.title) && !/access-restricted|stream_only|no-preview/.test(String(d.collection))).map((d) => ({ ia: d.identifier, say: cut(bare(d.title), 120), d: String(d.date || '').slice(0, 16).replace('T00:00', ''), by: cut(bare([].concat(d.creator || '')[0]), 60), u: 'https://archive.org/details/' + d.identifier, t: 'https://archive.org/services/img/' + d.identifier, of: 'Internet Archive' })); };
+// the event itself first: pictures taken then, before those of papers, portraits, charts, and of what was made of it years later
+const APART = /\b(portraits?|mug ?shots?|passports?|hijackers?|accomplices?|driver'?s licen[cs]e|leaflets?|documents?|memo(?:randum)?|letters?|posters?|sticker|collage|mosaic\w*|replica|invitation|report|headstone|memorial|museum|exhibit\w*|isotopes?|dose|comparison|profile|incidence|envelope|hand casts|banknote|bill|number \d+|book|cover|page|own creation|unidentified|veterans?|health effects|dynamics of|see the graph\w*)\b/i;
+export const rank = (P, from = '', to = '', own = 0) => { const y = (d) => (/^\d{4}/.test(d || '') ? +d.slice(0, 4) + (+(d.slice(5, 7) || 6) - 1) / 12 : null), mid = P.map((p) => y(p.d)).filter((v) => v != null).sort((m, n) => m - n), a = y(from) ?? (mid.length > 4 ? mid[mid.length >> 1] : null), b = y(to) ?? a; /* (no day known: the time most of the pictures are from) */ return P.map((p, i) => { const t = y(p.d), off = a == null || t == null ? 1.5 : t < a - 1 ? 2 : t <= b + 1 ? 0 : t <= b + 10 ? 2 : 3; return [off - (i < own ? 1 : 0) + (APART.test((p.say || '') + ' ' + decodeURIComponent((p.u || '').split('/').pop().replace(/%(?![0-9a-f]{2})/gi, '')).replace(/_/g, ' ')) ? 2 : 0), i, p]; }).sort((x, z) => x[0] - z[0] || x[1] - z[1]).map((q) => q[2]); };
+export async function media(title) {
+  const h = await head(title); if (!h) return { none: 1 }; const q = words(h.title), some = (o, at) => commons(o, at);
+  // the pictures its article shows come first: people chose them for this event. Then its category, and a search when there are few
+  const got = await Promise.allSettled([some({ generator: 'images', titles: h.title, redirects: '1', gimlimit: '100' }, ''), h.cat ? some({ generator: 'categorymembers', gcmtitle: 'Category:' + h.cat, gcmtype: 'file', gcmlimit: '60' }) : Promise.reject(new Error('no category')), films(FILMS[h.title] || `title:("${q}") AND mediatype:movies AND NOT collection:(community_media OR tvarchive OR podcasts)`, FILMS[h.title] ? 'date asc' : undefined)]), v = got.map((g) => (g.status === 'fulfilled' ? g.value : [])); let lost = got.some((g, i) => g.status !== 'fulfilled' && (i !== 1 || h.cat)) ? 1 : 0;
+  if (v[0].length + v[1].length < 30) v[1].push(...await some({ generator: 'search', gsrnamespace: '6', gsrlimit: '50', gsrsearch: `"${q}" filetype:bitmap` }).catch(() => { lost = 1; return []; }));
+  if (got.every((g) => g.status !== 'fulfilled')) throw got[0].reason; const had = new Set(), one = (p) => !had.has(p.u) && had.add(p.u), A = v[0].filter(one), P = v[1].filter(one), still = (p) => !p.v;
+  return { photos: rank([...A.filter(still), ...P.filter(still)], h.from, h.to, A.filter(still).length).slice(0, 80), films: [...A, ...P].filter((p) => p.v).concat(v[2].filter(one)).slice(0, 50), at: Date.now(), ...(lost ? { part: 1 } : {}) };
+}

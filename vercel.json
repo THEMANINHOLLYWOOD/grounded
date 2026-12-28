@@ -131,6 +131,9 @@
     "api/name.js": {
       "includeFiles": "link.html",
       "maxDuration": 30
+    },
+    "api/events.js": {
+      "maxDuration": 45
     }
   },
   "schedules": {

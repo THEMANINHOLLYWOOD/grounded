@@ -10,7 +10,7 @@ export const LIB = '/vendor/tl-1.467.13/'; // posthog-js 1.467.13, only the part
 export const HOST = 'grounded.inchipala.com'; // (other sites are counted in the same project: their addresses, $host, tell them apart)
 const LIVE = /^(grounded|air)\.inchipala\.com$/, OFF = 'grounded.tally', GONE = '[…]';
 // where a name, somebody's flights or a booking code can stand: stars in the film, and a tap there is not looked at
-export const PRIVATE = '#res, #me, #you, #people, #cursors, #toast, #caption, #flNote, #flCode, #plHead, #flLog, #plList, #shBox, #grpBox, #panel #who, #say, #sub, #lists, #own, #add, #msg, #list, #note, #tap, #leg, #found, #info, #ask, #tell, #pic, .ph-no-capture';
+export const PRIVATE = '#res, #me, #you, #people, #cursors, #toast, #caption, #flNote, #flCode, #plHead, #flLog, #plList, #shBox, #grpBox, #panel #who, #say, #sub, #lists, #own, #add, #msg, #list, #note, #tap, #leg, #found, #info, #ask, #tell, #pic, #evQ, #evL, #evB, #evA, #evV, .ph-no-capture';
 
 // ---- a page's kind, and its path without what it names
 const FLIGHT = /^([a-z0-9]{2}|[a-z]{3})\d{1,4}[a-z]{0,2}(-(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\d{1,2}(-[a-z]{3}-[a-z]{3})?)?$/i;
@@ -25,9 +25,10 @@ export function pageOf(p, boot = null, v = '') {
 // ---- words and addresses, cleaned. A long sign is a key, unless it is words run together, as programs write them
 const LONG = /[A-Za-z0-9_-]{16,}/g, longs = (s) => (/\d/.test(s) ? /[a-z]/i.test(s) : /[a-z]/.test(s) && /[A-Z]/.test(s) && !/^[a-z_-]*([A-Z]+[a-z]{2,}[_-]?)*[A-Z]*$/.test(s)) ? GONE : s;
 const WHOLE = /\b(?:https?:\/\/|(?=grounded\.inchipala\.com))[^\s"'<>()\\]+/gi, PATH = /(^|["'(=\s>])(\/(?![\s/])[^\s"'<>()\\;,]*)/g, KEEP = /^(utm_\w+|v|apt|tour|from)$/;
+const SOURCES = /(^|\.)(wikipedia|wikimedia|wikidata|archive|loc|bsky|mastodon)\.(org|gov|app|social)$/i; // (what somebody looked up in Events stands in these addresses)
 export function address(s) {
   if (s === HOST) return s; const bare = !/^[a-z][a-z0-9+.-]*:/i.test(s), here = bare && s.startsWith(HOST); let u; try { u = new URL(here ? 'https://' + s : s, 'https://' + HOST); } catch { return '[address]'; }
-  if (!/^https?:$/.test(u.protocol)) return u.protocol + GONE; if (!LIVE.test(u.hostname)) return u.origin + u.pathname.replace(LONG, longs);
+  if (!/^https?:$/.test(u.protocol)) return u.protocol + GONE; if (SOURCES.test(u.hostname)) return u.origin; if (!LIVE.test(u.hostname)) return u.origin + u.pathname.replace(LONG, longs);
   const q = [...u.searchParams].filter(([k, v]) => KEEP.test(k) && /^[\w .+-]{1,40}$/.test(v) && longs(v) === v).map((x) => x.join('=')).join('&'); return (here ? HOST : bare ? '' : u.origin) + pageOf(u.pathname).path + (q ? '?' + q : '');
 }
 export const tidy = (s, no = null) => { const t = String(s).replace(WHOLE, address).replace(PATH, (_, a, p) => a + address(p)).replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, '[email]'); return (no ? t.replace(no, (_, a) => a + GONE) : t).replace(LONG, longs); };
@@ -57,7 +58,7 @@ export function settings({ eu = false, old = false, origin = 'https://' + HOST, 
     capture_pageview: old ? true : 'history_change', capture_pageleave: true, autocapture: old ? false : { css_selector_ignorelist: shy, element_attribute_ignorelist: ['style', 'd', 'viewBox', 'fill', 'stroke', 'points', 'transform'], capture_copied_text: false },
     rageclick: old ? false : { content_ignorelist: true, ignore_text_selection: true, css_selector_ignorelist: [...shy, 'canvas', '.ph-no-rageclick'] }, capture_heatmaps: !old, capture_dead_clicks: false, capture_performance: { network_timing: false, web_vitals: true, web_vitals_attribution: false /* (the plain meter: the other one is not among the parts in LIB, and without it there would be no numbers at all) */ }, capture_exceptions: old ? false : { capture_unhandled_errors: true, capture_unhandled_rejections: true, capture_console_errors: false },
     disable_session_recording: true, enable_recording_console_log: false, // (start() begins the film by itself, at a quiet moment. The map is drawn, not written: the film shows the panels, the buttons and the taps on a white sheet)
-    session_recording: { maskAllInputs: true, maskTextSelector: '*', maskTextFn: (s, el) => (NEAR(el) ? STARS(s) : tidy(s, no())), maskAttributeFn: (k, v, el) => (!TEXT.test(k) ? v : NEAR(el) && !/^(src|href)$/.test(k) ? '' : tidy(v, no())), blockSelector: '#cursors, #names, #tows, .ph-no-capture', slimDOMOptions: 'all', captureJsonLd: false, recordCrossOriginIframes: false, sampling: { mousemove: 100 }, maskCapturedNetworkRequestFn: (r) => (r && r.name ? { ...r, name: address(r.name) } : r) },
+    session_recording: { maskAllInputs: true, maskTextSelector: '*', maskTextFn: (s, el) => (NEAR(el) ? STARS(s) : tidy(s, no())), maskAttributeFn: (k, v, el) => (!TEXT.test(k) ? v : NEAR(el) && (!/^(src|href)$/.test(k) || el.closest('#ev, #evV')) ? '' : tidy(v, no())), blockSelector: '#cursors, #names, #tows, .ph-no-capture', slimDOMOptions: 'all', captureJsonLd: false, recordCrossOriginIframes: false, sampling: { mousemove: 100 }, maskCapturedNetworkRequestFn: (r) => (r && r.name ? { ...r, name: address(r.name) } : r) },
     advanced_disable_feature_flags: true, disable_surveys: true, disable_conversations: true, disable_external_dependency_loading: true, on_request_error: () => {}, before_send: out };
 }
 
