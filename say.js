@@ -4,6 +4,7 @@
 // An act is { do, ... }: run (an event), go (a town), mark (a landmark), step, play, pace, zoom, pan, turn, trip, press (a button by its name), open, bye,
 // or { do: 'ask', q } for everything the search box already understands (flights, routes, airports, layers, stats, dates).
 import { called } from './spots.js';
+import { KINDS, SWATCH, nameOf } from './paint.js'; // (the numbers of the parts are written out below)
 const low = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[’‘`]/g, "'").replace(/[^a-z0-9'/&:+-]+/g, ' ').trim();
 const LEAD = /^(?:(?:hey|hi|ok|okay|so|um+|uh+|well|now|alright|all right|please|grounded|yeah|yes|and|then|like|just|actually|can you|could you|can we|could we|would you|will you|i want to|i wanna|i'd like to|i would like to|i need to|i want you to|let me|let's|lets|let us|we should|go ahead and|try to)\s+)+/;
 const TAIL = /\s+(?:please|thanks|thank you|for me|for us|now|then|real quick|okay|ok|right now)$/;
@@ -95,9 +96,25 @@ const SIGHT = [['sleep', /\b(?:hotels?|places? to stay|stay(?:s|ing)?|hostels?|a
 const NOTPLACE = /^(?:it|that|this|there|here|them|me|my|more|less|all|everything|something|next|back|live|home|up|down|the map)\b/;
 
 // ---------------------------------------------------------------- the sentence
+// ---- your plane (hangar.js): "paint the wings navy", "blue seats", "blueprint", "take it apart", "make it a jumbo"
+const PLANEBITS = [[7, 'front seats?|first class(?: seats?)?|business(?: class)?(?: seats?)?'], [6, 'seats?|chairs?'], [8, 'carpets?|floor'], [9, 'walls?|cabin walls?'], [10, 'lights?|lighting|ceiling'], [4, 'wing ?tips?|winglets?|tips|stripes?'], [1, 'wings?'], [2, 'tail(?: fin)?|fin'], [3, 'engines?|motors?'], [5, 'belly|bottom|underside'], [0, 'body|fuselage|plane|jet|aircraft|it|outside|hull']], ANYPART = PLANEBITS.map((p) => p[1]).join('|');
+const HUES = { ...Object.fromEntries(SWATCH.map(([h, n]) => [n.toLowerCase(), h])), black: '2b3036', 'dark blue': '22324f', 'light blue': '8cc4e4', 'sky blue': '8cc4e4', purple: 'b9a6e0', violet: 'b9a6e0', orange: 'ff6b4a', gold: 'ffc94d', gray: 'a9afb4', silver: 'a9afb4', beige: 'f0d3ad', tan: 'f0d3ad', cream: 'f0d3ad', 'light green': '9fc298', 'dark green': '2f6b57' }, HUE = Object.keys(HUES).sort((a, b) => b.length - a.length).join('|');
+const PAINTS = new RegExp(`^(?:(?:paint|make|colou?r|turn|change|set|give me|i want|have) )?(?:the |my |its )?(${ANYPART})(?: (?:to|in|into|be|should be))?(?: a)? (${HUE})$`), HUED = new RegExp(`^(?:(?:paint|make|give me|i want|add|put in) )?(?:the |my )?(${HUE}) (${ANYPART})$`), KINDSAID = [[0, 'light plane|small plane|cessna|propeller plane'], [1, 'helicopter|chopper'], [2, 'turboprop'], [3, 'private jet|business jet'], [4, 'regional jet'], [5, 'airliner|narrowbody|normal plane'], [6, 'widebody|wide body'], [7, 'jumbo(?: jet)?|seven forty seven|747']];
+function planeSaid(core, on) {
+  const here = on === 'plane', part = (w) => PLANEBITS.find(([, re]) => new RegExp(`^(?:${re})$`).test(w))[0], go = (p, say) => ({ do: 'plane', p, say }); let m = PAINTS.exec(core), i, c; if (m) [i, c] = [part(m[1]), HUES[m[2]]]; else if ((m = HUED.exec(core))) [i, c] = [part(m[2]), HUES[m[1]]];
+  if (m && (here || (/^(?:paint|make|colou?r|turn|change|set) /.test(core) && !/\bit\b/.test(core)))) return go({ part: i, colour: c }, `${nameOf(i, 5)}, ${(SWATCH.find((s) => s[0] === c) || [])[1].toLowerCase()}`);
+  if (/^(?:(?:show|see|open|view|go to|switch to|turn on) )?(?:me )?(?:(?:it|my plane|the plane) )?(?:(?:in|as) )?(?:the |a |my )?blue ?print(?: mode| view)?(?: (?:of )?(?:my |the )?plane)?$/.test(core)) return go({ blue: true }, 'Blueprint');
+  if (/^(?:customi[sz]e|paint|design|build|decorate|redesign|restyle) (?:my|the|our|a|your) (?:own )?(?:plane|jet|aircraft)$|^(?:the )?(?:paint shop|hangar|garage)$/.test(core)) return go({}, 'Your plane'); if (/^(?:customi[sz]e|paint|design|decorate|redesign|restyle|change) (?:my|the|our) (?:cabin|interior|inside)$/.test(core)) return go({ inside: true }, 'Inside'); if (!here) return null;
+  if (/^(?:(?:go |show (?:me )?)?(?:the )?inside|(?:show (?:me )?)?the (?:cabin|interior)|cabin|interior|step inside|look inside)$/.test(core)) return go({ inside: true }, 'Inside'); if (/^(?:go |back )*(?:the )?outside$|^exterior$/.test(core)) return go({ inside: false }, 'Outside');
+  if (/^(?:take|pull|break) (?:it|the plane) apart$|^explode(?: it)?$|^apart$/.test(core)) return go({ apart: true }, 'Apart'); if (/^(?:put|build) (?:it|the plane) (?:back )?together(?: again)?$|^together$/.test(core)) return go({ apart: false }, 'Together');
+  if (/^(?:in )?(?:paint|colou?r|normal|the paint|back to (?:paint|colou?r|normal)|(?:close|hide|turn off|no|exit) (?:the )?blue ?print(?: mode)?)$/.test(core)) return go({ blue: false }, 'Paint'); if (/^(?:surprise me|random|anything|you (?:pick|choose)|mix it up)$/.test(core)) return go({ roll: true }, 'Surprise'); if (/^(?:undo|undo (?:it|that)|go back|back)$/.test(core)) return go({ undo: true }, 'Undone'); if (/^(?:close|done|finished|exit|leave|save(?: it)?|i'm done|(?:close|leave) (?:it|this|my plane|the hangar)|back to the map|show (?:me )?the map)$/.test(core)) return go({ close: true }, 'Back to the map'); if (/^share(?: (?:it|this|my plane|the plane))?$/.test(core)) return go({ share: true }, 'Share');
+  for (const [k, re] of KINDSAID) if (new RegExp(`^(?:(?:make|turn) it (?:into )?|(?:give me|i want|switch to|change to) )?(?:a |an |the )?(?:${re})$`).test(core)) return go({ kind: k }, KINDS[k].name);
+  const p = PLANEBITS.slice(0, -1).find(([, re]) => new RegExp(`^(?:(?:show me|select|choose|pick) )?(?:the )?(?:${re})$`).test(core)); return p ? go({ part: p[0] }, nameOf(p[0], 5)) : null;
+}
 export function understand(text, ctx, ask) {
   const core = trim(text), out = { acts: [], marks: [] }; if (!core) return out; let tags = []; try { tags = ask ? ask.tags(text, ctx) : []; } catch { tags = []; } const on = ctx.on || '';
   out.marks = marksOf(text, tags, on); const act = (a) => { out.acts.push(a); return out; };
+  { const p = planeSaid(core, on); if (p) return act(p); }
   for (const [re, a] of STEER) if (re.test(core)) { if (a.do === 'step' && !on && a.to == null && a.by === -1) return act({ do: 'clear' }); if (a.do === 'archive' && on !== 'film') continue; return act({ ...a }); }
   if (/^(?:press|tap|click|hit|push|select|choose)\s/.test(core)) { const b = button(core, ctx.buttons || []); if (b) return act(b.hard ? { do: 'point', i: b.i, say: b.n } : { do: 'press', i: b.i, say: b.n }); }
   let m = PAN.exec(core); if (m && core.split(' ').length < 7) return act({ do: 'pan', way: WAY[m[1]], say: m[1] });
@@ -140,4 +157,4 @@ export function marksOf(text, tags, on) {
 }
 
 // what may be said now, three at most: always things that work here
-export const tries = (on, here) => (on === 'film' ? ['Next', 'Show the photos', 'Start over'] : on === 'day' ? ['Pause', 'Faster', 'Back to live'] : on === 'trip' ? ['Add Maya from Chicago', 'Back on Sunday', 'Make the trip'] : on === 'town' ? ['Where can we eat?', 'Hotels here', 'Show the whole world'] : ['Run through Cuba', 'Run through the ground stop', 'Map out a group flight']);
+export const tries = (on, here) => (on === 'plane' ? ['Paint the wings navy', 'Blueprint', 'Take it apart'] : on === 'film' ? ['Next', 'Show the photos', 'Start over'] : on === 'day' ? ['Pause', 'Faster', 'Back to live'] : on === 'trip' ? ['Add Maya from Chicago', 'Back on Sunday', 'Make the trip'] : on === 'town' ? ['Where can we eat?', 'Hotels here', 'Show the whole world'] : ['Run through Cuba', 'Run through the ground stop', 'Map out a group flight']);

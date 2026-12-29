@@ -78,6 +78,10 @@ The button beside Explore. **Now** is the news of the last week by theme (confli
 - What an aircraft did counts for more than what the route lists say of its number. On days when a number flies another route, the place it goes to is only known when it is there.
 - Nobody publishes which aircraft is planned for a flight, so before it moves the page says that this is not known yet, and an aircraft's next flight is shown once it flies it. The past reaches back about a day (adsb.lol keeps it that long); what was asked for is then kept here.
 
+## Your plane
+Menu, Your plane (or say "paint the wings navy", "blueprint"). `paint.js` is the plane as data: the kind, six colours outside and five in the cabin, one code of 67 signs, kept in this browser (`grounded.plane`). `hangar.js` is the screen: turn it, touch a part, touch a colour; Inside is the cabin of a real aircraft of that kind (`cabin.js`, `cabinTones`). The painted plane flies your own flight on the map, its cabin colours are in that flight's cabin, and it stands on your page (`pl` in the page's record). `/?plane=<code>` shows somebody a plane without changing theirs until they say so.
+The blueprint is drawn by `vendor/blueprint-1` (from the game-dev kit; `/vendor/` is cached for a year, so a changed kit needs a new folder name). Measures are of a 1:200 model whose length is that of the real aircraft; width and height are the model's own. What the graphics chip needs for the drawing and the cabin is compiled ahead, or the first tap would freeze.
+
 ## A group trip
 
 `/trip` asks for a name and makes the trip. After that there is one page for it, `/t/<key>`, for those who add to it and for those who look (`crew.js` on top of `link.js`; what goes where is thought out in `outing.js`, without a page or a network, so `test/outing.test.mjs` covers it).

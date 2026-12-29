@@ -16,7 +16,7 @@ const endOf = (q) => (q.x && q.x[1] ? q.x[1] + 86400 : q.u ? q.u[1] + 129600 : D
 export async function view(rec, owner = false) {
   if (rec.k === 'p' && !rec.pub && !owner) return { n: rec.n, k: 'p', pub: false }; const kn = await known(rec.fl), fl = rec.fl.map((q, i) => ({ ...q, ...kn[i] }));
   if (rec.k === 'l') { const end = Math.max(...fl.map(endOf)); return { n: rec.n, k: 'l', v: rec.v, fl, end, over: Date.now() > end, ap: places(fl) }; }
-  return { n: rec.n, k: 'p', nm: rec.nm || '', pub: rec.pub, v: rec.v, fl, wish: rec.wish, ap: places([...fl, ...rec.wish]) };
+  return { n: rec.n, k: 'p', nm: rec.nm || '', pub: rec.pub, v: rec.v, ...(rec.pl ? { pl: rec.pl } : {}), fl, wish: rec.wish, ap: places([...fl, ...rec.wish]) };
 }
 const said = { title: 'Flights', desc: 'The flight now, the next one, and every one before.' };
 async function page(req, res, raw) {

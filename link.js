@@ -7,6 +7,7 @@ import { sortMine, pageOf, tripUrl, idOf, goes } from './mine.js';
 import { unpackWay } from './way.js';
 import { dayAt, kmOf, MIN, HOUR, DAY } from './when.js';
 import { num, plural, clamp } from './flat.js';
+import { parse as planeOf, load as myPlane, flatSvg } from './paint.js';
 
 const $ = (id) => document.getElementById(id), esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`), coarse = matchMedia('(pointer: coarse)').matches, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const boot = (() => { try { return JSON.parse($('boot').textContent); } catch { return null; } })(), Q = new URLSearchParams(location.search), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -15,10 +16,11 @@ const PEN = '<svg viewBox="-16 -16 32 32" aria-hidden="true"><path fill="#ff6b4a
 
 // ---- what the page is about. k: 'f' one flight, 'l' a link somebody named, 't' a trip, 'p' a person, 'me' one's own page before it has a name;
 // 'free', 'none', 'private' and 'down' have nothing to show
+const pen = () => { const d = planeOf(S.pl) || (S.k === 'me' || S.own ? myPlane() : null); return d ? flatSvg(d) : PEN; }; // the plane as its owner painted it
 export const S = { k: 'me', n: '', nm: '', who: [], v: 0, fl: [], wish: [], end: 0, over: false, sel: '', all: false, own: null, grp: false, home: null, spot: null, days: null, crew: null, T: new Map(), ap: AP };
 const lists = () => S.k === 'p' || S.k === 'me', ours2 = () => S.k === 'new' || (S.k === 't' && S.grp) /* a group trip: crew.js */, ofTrip = () => (S.k === 't' || S.k === 'l' || S.k === 'f') && S.fl.length > 1;
 export function take(b) {
-  if (!b) return; if (b.ap) Object.assign(AP, b.ap); if (b.k === 'p' && b.pub === false && !b.fl) { S.k = 'private'; S.n = b.n; return; } S.k = b.k; for (const k of ['n', 'nm', 'who', 'v', 'end', 'over', 'why', 'say', 'key', 'pub', 'grp', 'home', 'spot', 'days']) if (b[k] !== undefined) S[k] = b[k];
+  if (!b) return; if (b.ap) Object.assign(AP, b.ap); if (b.k === 'p' && b.pub === false && !b.fl) { S.k = 'private'; S.n = b.n; return; } S.k = b.k; for (const k of ['n', 'nm', 'who', 'v', 'end', 'over', 'why', 'say', 'key', 'pub', 'grp', 'home', 'spot', 'days', 'pl']) if (b[k] !== undefined) S[k] = b[k];
   if (b.k === 'f') S.fl = [{ code: b.code, date: b.date, o: '', d: '', ...(b.r ? { o: b.r.slice(0, 3), d: b.r.slice(4) } : {}), g: b.o && b.d ? [b.o, b.d] : null }]; else { S.fl = b.fl || []; S.wish = b.wish || []; }
 }
 take(boot);
@@ -50,7 +52,7 @@ function thread(q, T, now) {
   if (!T || !T.o || !(T.d || T.plane)) return ''; const C = chain(T, now), F = C.findIndex((l) => l.kind === 'now'), out = [], play = !PLAY.has(idOf(q)), at = (k, d) => (play ? ` style="--wait:${k}s${d ? `;--for:${d}s` : ''}"` : ''), when = { was: [0.1, 0.8], now: [0.8, 1.1], next: [2.2, 0.8] }; if (F !== 0) when.now = [0.8, 1.1]; else Object.assign(when, { now: [0.1, 1.1], next: [1.5, 0.8] });
   C.forEach((l, i) => { const [w, d] = when[l.kind], me = l.kind === 'now', whole = me && T.st === 'down', dots = me ? !whole : l.plan || !l.way, id = l.kind;
     if (!i) out.push(`<li class="stop${me ? '' : ' dim'}"${at(w)}><b>${esc(nameOf(l.from))}</b><time>${esc(me || l.t0 ? l.t0 : '')}</time></li>`);
-    out.push(`<li class="leg${me ? ' now' : ''}" data-leg="${id}" style="--k:${me ? (whole ? 1 : l.k > 0 ? clamp(l.k, 0.13, 0.87) : 0).toFixed(3) : 1}${play ? `;--wait:${w}s;--for:${d}s` : ''}">${me ? `${whole ? '' : '<i class="dots"></i>'}<i class="solid"></i>${(T.st === 'air' || T.st === 'quiet') && l.k > 0 ? PEN : ''}` : `<i class="${dots ? 'dots' : 'solid'}"></i>`}<button type="button"><b>${esc(said(l.code))}</b><span>${esc(l.note)}</span></button></li>`);
+    out.push(`<li class="leg${me ? ' now' : ''}" data-leg="${id}" style="--k:${me ? (whole ? 1 : l.k > 0 ? clamp(l.k, 0.13, 0.87) : 0).toFixed(3) : 1}${play ? `;--wait:${w}s;--for:${d}s` : ''}">${me ? `${whole ? '' : '<i class="dots"></i>'}<i class="solid"></i>${(T.st === 'air' || T.st === 'quiet') && l.k > 0 ? pen() : ''}` : `<i class="${dots ? 'dots' : 'solid'}"></i>`}<button type="button"><b>${esc(said(l.code))}</b><span>${esc(l.note)}</span></button></li>`);
     const n = C[i + 1], big = me || (n && n.kind === 'now'), t = me ? l.t1 : n && n.kind === 'now' ? n.t0 : l.t1 && !l.note ? l.t1 : ''; if (l.to) out.push(`<li class="stop${big ? '' : ' dim'}"${at(w + d * 0.9)}><b>${esc(nameOf(l.to))}</b><time>${esc(t)}</time></li>`); else if (me) out.push(`<li class="stop dim"${at(w + d * 0.9)}><b>Not known yet</b><time></time></li>`); });
   const end = C[C.length - 1]; if (T.plane && (T.d || T.to) && !S.over && ['air', 'quiet', 'gate', 'down'].includes(T.st) && (!end || end.kind !== 'next')) out.push(`<li class="leg open" style="--k:1${play ? ';--wait:2s;--for:.6s' : ''}"><i class="dots"></i><p>Its next flight isn\u2019t known yet</p></li>`);
   if (T.last && !T.plane) { const L = T.last, o = T.o, d = T.d; out.push(`<li class="leg last" data-leg="last" style="--k:1${play ? ';--wait:1.4s' : ''}"><button type="button"><b>Last time</b><span>${esc(`${short(L.date)}, ${clock(L.t0, o, L.ab & 1)}${L.t1 ? ` to ${clock(L.t1, d, L.ab & 2)}` : ''}`)}</span></button></li>`); }
