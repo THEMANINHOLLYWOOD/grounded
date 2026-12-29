@@ -62,6 +62,10 @@
       "destination": "/api/flight?code=:code"
     },
     {
+      "source": "/intro",
+      "destination": "/"
+    },
+    {
       "source": "/2026",
       "destination": "/year.html"
     },

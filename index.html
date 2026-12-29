@@ -8,6 +8,9 @@
 <title>Grounded</title>
 <meta name="description" content="The whole world on one live map: planes, ships, trains, buses and street traffic, from every continent down to a single street. Follow your own flight, share it, and move back through the day.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23ffffff'/%3E%3Crect x='28' y='26' width='8' height='28' rx='2' fill='%23e9e6df'/%3E%3Cpath d='M32 8c5 7 7 11 7 14a7 7 0 0 1-14 0c0-3 2-7 7-14z' fill='%23f29a1f'/%3E%3C/svg%3E">
+<script>{ // /intro: the page as on a first visit, for trying it out (intro.js). Going back to the start or loading again stays there; any other way here is an ordinary visit
+  const K = 'grounded.intro', p = location.pathname; let on = p === '/intro'; try { if (on) sessionStorage.setItem(K, '1'); else if (p === '/' && sessionStorage.getItem(K)) { on = ((performance.getEntriesByType('navigation')[0] || {}).type || 'navigate') !== 'navigate'; if (!on) sessionStorage.removeItem(K); } } catch { /* it cannot say */ }
+  if (on) document.write('<script src="/intro.js"><\/script>'); }</script>
 <script>window.tally = window.tally || function () { (tally.q = tally.q || []).push([Date.now(), arguments]); }; /* what people do here, kept until tally.js has come */</script>
 <script>{ // start the downloads at once: the land, the day of flights, and a recorded stretch when the address asks for one
   let q = new URLSearchParams(location.search); const was = q.get('at') || '';

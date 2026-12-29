@@ -10,7 +10,7 @@ export function store() {
     case 'DEL': { let n = 0; for (const k of a) { if (m.delete(k)) n++; exp.delete(k); } return n; }
     case 'INCR': { const v = (live(a[0]) ? +m.get(a[0]) : 0) + 1; m.set(a[0], String(v)); return v; }
     case 'TTL': return !live(a[0]) ? -2 : exp.has(a[0]) ? Math.ceil((exp.get(a[0]) - Date.now()) / 1000) : -1;
-    case 'EXPIRE': if (!live(a[0])) return 0; exp.set(a[0], Date.now() + +a[1] * 1000); return 1;
+    case 'EXPIRE': if (hs.has(a[0])) return 1; if (!live(a[0])) return 0; exp.set(a[0], Date.now() + +a[1] * 1000); return 1;
     case 'SADD': { const s = sets.get(a[0]) || new Set(); sets.set(a[0], s); let n = 0; for (const x of a.slice(1)) if (!s.has(x)) { s.add(x); n++; } return n; }
     case 'SREM': { const s = sets.get(a[0]) || new Set(); let n = 0; for (const x of a.slice(1)) if (s.delete(x)) n++; return n; }
     case 'SMEMBERS': return [...(sets.get(a[0]) || [])];
@@ -18,6 +18,9 @@ export function store() {
     case 'ZRANGEBYSCORE': { const L = [...(zs.get(a[0]) || [])].filter(([, v]) => v >= bound(a[1]) && v <= bound(a[2])).sort((x, y) => x[1] - y[1]).map((x) => x[0]), i = a.indexOf('LIMIT'); return i > 0 ? L.slice(+a[i + 1], +a[i + 1] + +a[i + 2]) : L; }
     case 'ZREM': { const z = zs.get(a[0]) || new Map(); let n = 0; for (const x of a.slice(1)) if (z.delete(x)) n++; return n; }
     case 'HSET': { const h = hs.get(a[0]) || new Map(); hs.set(a[0], h); let n = 0; for (let i = 1; i < a.length; i += 2) { if (!h.has(a[i])) n++; h.set(a[i], a[i + 1]); } return n; }
+    case 'HVALS': return [...(hs.get(a[0]) || new Map()).values()];
+    case 'HGET': return (hs.get(a[0]) || new Map()).get(a[1]) ?? null;
+    case 'HLEN': return (hs.get(a[0]) || new Map()).size;
     case 'HMGET': { const h = hs.get(a[0]) || new Map(); return a.slice(1).map((k) => h.get(k) ?? null); }
     case 'ZREMRANGEBYSCORE': { const z = zs.get(a[0]) || new Map(); let n = 0; for (const [k, v] of [...z]) if (v >= bound(a[1]) && v <= bound(a[2])) { z.delete(k); n++; } return n; }
     case 'SCARD': return (sets.get(a[0]) || new Set()).size;
