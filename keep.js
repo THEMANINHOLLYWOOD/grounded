@@ -1,0 +1,16 @@
+// Grounded: a booking made anywhere else, out of its confirmation text. Read here, on the device, and kept here; nothing is sent. Pure.
+//   readBooking(text, today) -> { kind, title, date, time, price: cents, cur, code }      what is not in the text stays empty
+import { bookingsIn } from './code.js';
+const MON = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'], pad = (n) => String(n).padStart(2, '0'), SIGN = { $: 'USD', '€': 'EUR', '£': 'GBP' };
+const KINDS = [['Flight', /\b(flight|boarding|airlines?|airways|departure gate)\b/i], ['Room', /\b(hotel|check-?in|nights?|airbnb|reservation at .*(?:inn|suites|resort)|guests? stay|hostel)\b/i], ['Table', /\b(table|party of|dinner|restaurant|opentable|resy)\b/i], ['Car', /\b(rental car|pick-?up location|hertz|avis|turo|sixt)\b/i], ['Ticket', /\b(tickets?|admission|concert|section|seat|grand prix)\b/i], ['Appointment', /\b(appointment|haircut|with dr\.?|salon|clinic)\b/i]];
+export function readBooking(text, today) {
+  const t = String(text || '').replace(/\r/g, '').slice(0, 20000), L = t.split('\n').map((s) => s.trim()).filter(Boolean), ok = (d) => { const x = new Date(d + 'T12:00:00Z'); return !Number.isNaN(+x) && x.toISOString().slice(0, 10) === d; }, days = [];
+  for (const m of t.matchAll(/\b(20\d\d)-(\d\d)-(\d\d)\b/g)) days.push([m.index, m[0], true]);
+  for (const m of t.matchAll(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?\b(?!:)(?:,?\s+(20\d\d))?/gi)) days.push([m.index, `${m[3] || ''}-${pad(MON.indexOf(m[1].toLowerCase()) + 1)}-${pad(m[2])}`, !!m[3]]);
+  for (const m of t.matchAll(/\b(\d{1,2})(?:st|nd|rd|th)?\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?(?:,?\s+(20\d\d))?/gi)) days.push([m.index, `${m[3] || ''}-${pad(MON.indexOf(m[2].toLowerCase()) + 1)}-${pad(m[1])}`, !!m[3]]);
+  const all = days.sort((a, b) => a[0] - b[0]).map(([, d, whole]) => (whole ? d : [0, 1].map((n) => +today.slice(0, 4) + n + d).find((x) => x >= today) || '')).filter((d) => d && ok(d)), date = all.find((d) => d >= today) || all[0] || '';
+  const prices = [...t.matchAll(/(?:(total|paid|amount|charged)[^\n$€£]{0,24})?([$€£])\s?(\d{1,3}(?:,\d{3})+|\d+)(\.\d\d)?/gi)].map((m) => ({ said: !!m[1], cur: SIGN[m[2]], c: Math.round((+m[3].replace(/,/g, '') + +(m[4] || 0)) * 100) })), best = prices.filter((p) => p.said).pop() || (prices.length === 1 ? prices[0] : null);
+  const clock = /\b(?:([01]?\d|2[0-3]):([0-5]\d)\s*([ap]\.?m)?|(1[0-2]|[1-9])\s*([ap])\.?m)\b/i.exec(t); let time = ''; if (clock) { const ap = (clock[3] || clock[5] || '').toLowerCase()[0]; let h = +(clock[1] || clock[4]); if (ap) h = (h % 12) + (ap === 'p' ? 12 : 0); time = `${pad(h)}:${clock[2] || '00'}`; }
+  const kind = (KINDS.find(([, r]) => r.test(t)) || ['Booking'])[0], at = /\b(?:reservation|booking|table|stay|appointment|tickets?)\s+(?:at|with|for|to)\s+(?:the\s+)?([\p{Lu}\d][^\n.,!:(]{2,48}?)(?=\s+(?:is|has|on|for)\b|[\n.,!:(]|$)/u.exec(t), dull = /^(hi|hello|dear|thanks?|thank you|your|you|we|confirmation|subject|from|to|date|view|total|order)\b|@|https?:|\d{4}/i, title = (at && at[1].trim()) || L.find((s) => s.length > 2 && s.length < 49 && !dull.test(s)) || '';
+  return { kind, title, date, time, price: best ? best.c : 0, cur: best ? best.cur : 'USD', code: bookingsIn(t)[0] || '' };
+}

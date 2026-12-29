@@ -70,6 +70,10 @@
       "destination": "/year.html"
     },
     {
+      "source": "/booked",
+      "destination": "/booked.html"
+    },
+    {
       "source": "/passport",
       "destination": "/passport.html"
     },
@@ -99,6 +103,9 @@
     }
   ],
   "functions": {
+    "api/book.js": {
+      "maxDuration": 280
+    },
     "api/flight.js": {
       "includeFiles": "link.html"
     },

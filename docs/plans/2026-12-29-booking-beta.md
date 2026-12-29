@@ -130,3 +130,14 @@ Which airlines Duffel would give us, what it asks before going live, Duffel's an
 16. https://duffel.com/docs/api/payment-intents/confirm-payment-intent
 17. https://duffel.com/docs/guides/duffel-links
 18. https://oag.ca.gov/travel/faqs
+
+## Built on 29 December (branch `beta`)
+
+Steps 1 to 3 in practice form. `/booked` is the overview; `api/book.js` keeps the orders, `api/_sell.js` talks to the airline, `api/_pay.js` to the bank.
+
+- **Price hold.** Only what the airline itself guarantees is called held, with the time it ends. Otherwise the page says that the price can change.
+- **Paying.** Stripe's own page (Link, cards, Apple Pay, Google Pay). The money is reserved, the ticket is made, then the money is taken. Plaid is not
+  needed: Link is part of Stripe's page, and a bank transfer cannot be reserved first and taken later.
+- **A silent airline** is asked again, never sent the order again. After three hours without a ticket the money is let go.
+- **Open before real money:** somebody who pays and never comes back is only finished when they open Booked again (a Stripe webhook or a schedule has to do it);
+  one adult per booking; no passport documents; orders sit in the shared store for 90 days, not in a database with sign-in.
