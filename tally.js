@@ -10,14 +10,14 @@ export const LIB = '/vendor/tl-1.467.13/'; // posthog-js 1.467.13, only the part
 export const HOST = 'grounded.inchipala.com'; // (other sites are counted in the same project: their addresses, $host, tell them apart)
 const LIVE = /^(grounded|air)\.inchipala\.com$/, OFF = 'grounded.tally', GONE = '[…]';
 // where a name, somebody's flights or a booking code can stand: stars in the film, and a tap there is not looked at
-export const PRIVATE = '#res, #me, #you, #people, #cursors, #toast, #caption, #flNote, #flCode, #plHead, #flLog, #plList, #shBox, #grpBox, #panel #who, #say, #sub, #lists, #own, #add, #msg, #list, #note, #tap, #leg, #found, #info, #ask, #tell, #pic, #evQ, #evL, #evB, #evA, #evV, #vo, .ph-no-capture';
+export const PRIVATE = '#res, #me, #you, #people, #cursors, #toast, #caption, #flNote, #flCode, #plHead, #flLog, #plList, #shBox, #grpBox, #panel #who, #say, #sub, #lists, #own, #add, #msg, #list, #note, #tap, #leg, #found, #info, #ask, #tell, #pic, #stamps, #hits, #q, #sum, #evQ, #evL, #evB, #evA, #evV, #vo, .ph-no-capture';
 
 // ---- a page's kind, and its path without what it names
 const FLIGHT = /^([a-z0-9]{2}|[a-z]{3})\d{1,4}[a-z]{0,2}(-(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\d{1,2}(-[a-z]{3}-[a-z]{3})?)?$/i;
 const NAMED = { p: 'person', l: 'link', private: 'private', free: 'nobody', none: 'nothing', down: 'down' };
 export function pageOf(p, boot = null, v = '') {
   const path = String(p || '/').split(/[?#]/)[0], a = path.split('/')[1] || ''; if (v === 'air' || v === 'classic') return { page: 'old map', path: '/' };
-  if (!a || a === 'index.html') return { page: 'map', path: '/' }; if (a === '2026' || a === 'year.html') return { page: 'year', path: '/2026' }; if (a === 'me') return { page: 'me', path: '/me' };
+  if (!a || a === 'index.html') return { page: 'map', path: '/' }; if (a === '2026' || a === 'year.html') return { page: 'year', path: '/2026' }; if (a === 'passport' || a === 'passport.html') return { page: 'passport', path: '/passport' }; if (a === 'me') return { page: 'me', path: '/me' };
   if (a === 'y') return { page: 'shared year', path: '/y/[year]' }; if (a === 't') return { page: 'trip', path: '/t/[trip]' }; if (a === 'trip') return { page: 'new trip', path: '/trip' }; if (a === 'f' || FLIGHT.test(a)) return { page: 'flight', path: '/[flight]' };
   if (/\.[a-z0-9]{2,12}(:\d+)*$/i.test(path) || /^(api|vendor|d|in|radar)$/.test(a)) return { page: 'file', path: path.replace(LONG, longs) }; return { page: (boot && NAMED[boot.k]) || 'name', path: '/[name]' };
 }

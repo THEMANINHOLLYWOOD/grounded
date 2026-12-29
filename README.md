@@ -17,6 +17,7 @@ it began as a replay of november 13 2026, the afternoon the faa stopped every de
 - open an airport and watch the planes on the ground
 - explore any town: its metro and tram lines, where to rent a car, a van or a scooter, skydive, zipline or drive a buggy, where to stay and eat, and the ride from the airport
 - switch on more, one layer at a time: ships, trains and buses, where it rains all over the world, hurricanes and typhoons turning on their way, lightning, rough air, quakes, fires, volcanoes or every starlink satellite
+- your passport: `/passport` lights up every country you have been to on one map, with a stamp for each. it fills itself from the flights this device knows; tap or type the rest, or photograph the pages with your stamps (claude reads those, only the country and the day are kept; a page with your photo is recognised on the device and not sent). `card.js` is the same passport as a card to tilt, flip and take apart. the dots come from `tools/countries.mjs`
 - see your year: `/2026` puts every flight you took on one map. type them in plain words, paste a page, or drop in boarding passes, pdfs, emails, calendars or a flight app's csv. it is read on your device. or tap it in: touch the airport you left from, then the next one, say roughly when, and it offers the flights that really fly that route. a small plane draws each line and the city's landmark pops up when it lands. share the link, a picture or a video
 
 ## run it

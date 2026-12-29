@@ -67,6 +67,8 @@
   .x { position: absolute; right: 8px; top: 8px; width: 44px; height: 44px; display: grid; place-items: center; color: var(--muted); }
   #from dl { margin: 6px 0 0; } #from dt { padding-top: 12px; border-top: 1px solid var(--faint); font-weight: 600; font-size: 14.5px; } #from dd { margin: 2px 0 12px; color: var(--mid); font-size: 13.5px; line-height: 1.45; } #from .acts { position: sticky; bottom: -14px; margin: 0 -18px -14px; padding: 10px 18px 14px; background: #fff; }
   #pic { display: block; height: min(46dvh, 400px); aspect-ratio: 9 / 16; margin: 10px auto 14px; border-radius: 16px; box-shadow: 0 0 0 1px var(--faint), 0 8px 26px rgba(20,24,30,.1); background: #fff; } #share .acts { flex-wrap: wrap; } #share .wide { flex-basis: 100%; }
+  #kinds { display: flex; width: max-content; margin: 8px auto 0; padding: 3px; border-radius: 21px; background: var(--faint); } #kinds button { min-height: 38px; padding: 0 18px; border-radius: 19px; color: var(--mid); font-size: 14px; } #kinds button[aria-pressed=true] { background: #fff; color: var(--ink); font-weight: 600; }
+  @media (max-width: 400px) { #bar .pill { padding: 0 4px; font-size: 13.5px; } }
   #drop { position: fixed; inset: 12px; z-index: 9; display: grid; place-items: center; border-radius: 24px; border: 1.5px dashed var(--line); background: rgba(255,255,255,.86); font-weight: 300; font-size: 24px; opacity: 0; pointer-events: none; transition: opacity .18s; } #drop.on { opacity: 1; }
   @media (max-height: 600px) { #title { top: calc(var(--st) + 24px); } h1 { font-size: 30px; } #title p { margin-top: 6px; font-size: 14px; } }
   @media (max-width: 359px) { .acts { gap: 4px; } .acts .pill { font-size: 13px; padding: 0 6px; } h1 { font-size: 28px; } #title { top: calc(var(--st) + 34px); } }
@@ -97,7 +99,7 @@
 <section id="tap" class="low card off" aria-label="Tap your flights in"><div id="leg" hidden></div><div id="found"></div>
   <form id="tapRow"><div class="box"><input id="tapSay" aria-label="Type a city or an airport" placeholder="Or type a city" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="go"></div><button type="button" id="tapDone" class="pill dark">Done</button></form></section>
 <section id="info" class="low card off" aria-live="polite"></section>
-<nav id="bar" class="low card off" aria-label="Your year"><input id="when" type="range" min="0" max="1000" value="0" step="1" aria-label="Where in the year"><button class="pill plain" id="edit">Edit</button><button class="pill plain" id="again">Replay</button><button class="pill dark" id="shareBtn">Share</button></nav>
+<nav id="bar" class="low card off" aria-label="Your year"><input id="when" type="range" min="0" max="1000" value="0" step="1" aria-label="Where in the year"><button class="pill plain" id="edit">Edit</button><button class="pill plain" id="again">Replay</button><button class="pill plain" id="pass">Passport</button><button class="pill dark" id="shareBtn">Share</button></nav>
 
 <div id="scrim" class="scrim off"></div>
 <section id="from" class="low card sheet off" role="dialog" aria-modal="true" aria-label="Bring flights from an app"><button class="x" data-x aria-label="Close"><svg width="13" height="13" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg></button>
@@ -109,7 +111,7 @@
     <dt>TripIt or a calendar</dt><dd>Export the calendar and choose the .ics file.</dd></dl>
   <div class="acts"><button type="button" class="pill" id="paste2">Paste</button><button type="button" class="pill dark" id="files2">Choose files</button></div></section>
 <section id="share" class="low card sheet off" role="dialog" aria-modal="true" aria-label="Share your year"><button class="x" data-x aria-label="Close"><svg width="13" height="13" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg></button>
-  <h2>Share your 2026</h2><img id="pic" alt="Your year as a picture"><div class="acts"><button type="button" class="pill dark wide" id="shLink">Share link</button><button type="button" class="pill" id="shPic">Picture</button><button type="button" class="pill" id="shVid">Video</button></div>
+  <h2>Share your 2026</h2><div id="kinds" role="group" aria-label="Which picture"><button type="button" aria-pressed="true" data-kind="map">Map</button><button type="button" aria-pressed="false" data-kind="pass">Passport</button></div><img id="pic" alt="Your year as a picture"><div class="acts"><button type="button" class="pill dark wide" id="shLink">Share link</button><button type="button" class="pill" id="shPic">Picture</button><button type="button" class="pill" id="shVid">Video</button></div>
   <p id="shNote" style="margin:10px 2px 0;color:var(--muted);font-size:12.5px">The link shows routes, months and airlines. No exact dates, flight numbers or names.</p></section>
 <div id="drop" aria-hidden="true">Drop your flights here</div>
 <script>{ // the page's script did not come (no connection, or a file that was lost): say so and try again, as the live map does (index.html)

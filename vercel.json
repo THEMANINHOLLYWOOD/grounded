@@ -70,6 +70,10 @@
       "destination": "/year.html"
     },
     {
+      "source": "/passport",
+      "destination": "/passport.html"
+    },
+    {
       "source": "/y/:token",
       "destination": "/api/year?t=:token"
     },
@@ -135,6 +139,9 @@
     "api/name.js": {
       "includeFiles": "link.html",
       "maxDuration": 30
+    },
+    "api/stamps.js": {
+      "maxDuration": 90
     },
     "api/dream.js": {
       "maxDuration": 300

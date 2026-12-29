@@ -8,7 +8,7 @@ const TOKEN = 'q7Zt3kPwX9aB2mN5rL8vC4', OWNER = 'Zk3_9xQvT1bN-w8RmP2cL7yD4sF6hJ0
 
 // ---- the kinds of page
 { const is = (p, page, path, boot, v) => assert.deepEqual(pageOf(p, boot, v), { page, path }, p);
-  is('/', 'map', '/'); is('/index.html', 'map', '/'); is('/', 'old map', '/', null, 'air'); is('/2026', 'year', '/2026'); is('/me', 'me', '/me'); is('/y/' + TOKEN, 'shared year', '/y/[year]'); is('/t/' + TOKEN, 'trip', '/t/[trip]');
+  is('/', 'map', '/'); is('/index.html', 'map', '/'); is('/', 'old map', '/', null, 'air'); is('/2026', 'year', '/2026'); is('/me', 'me', '/me'); is('/passport', 'passport', '/passport'); is('/y/' + TOKEN, 'shared year', '/y/[year]'); is('/t/' + TOKEN, 'trip', '/t/[trip]');
   for (const p of ['/f/DL401/2026-12-25', '/f/DL401', '/dl401-dec25', '/dl401-dec25-dfw-atl', '/ua1880']) is(p, 'flight', '/[flight]');
   is('/maria-lopez', 'name', '/[name]'); is('/maria-lopez', 'person', '/[name]', { k: 'p', n: 'maria-lopez' }); is('/our-honeymoon', 'link', '/[name]', { k: 'l' }); is('/who', 'private', '/[name]', { k: 'private' }); is('/nobody-yet', 'nobody', '/[name]', { k: 'free' });
   is('/share.js', 'file', '/share.js'); is('/vendor/three/build/three.module.min.js', 'file', '/vendor/three/build/three.module.min.js'); is('/api/plan', 'file', '/api/plan'); ok('every address becomes a kind of page, without what it names'); }

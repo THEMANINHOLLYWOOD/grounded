@@ -34,6 +34,7 @@ const PAN = /^(?:move|pan|go|scroll|slide|look|a (?:bit|little)|bit|further|more
 
 // ---------------------------------------------------------------- the buttons, by the names people give them
 const ROOMS = [
+  [/^(?:(?:my|the) )?(?:passport|stamps|countries(?: i(?: ha|')ve been(?: to)?)?|where i(?: ha|')ve been)$/, 'passBtn', 'Your passport'],
   [/^(?:(?:my|the) )?(?:20\d\d|year(?: in (?:review|flights))?|wrapped|recap|replay of (?:my|the) year)$/, 'yearBtn', 'Your year'], [/^(?:my|your) (?:page|profile|link)$/, 'meBtn', 'Your page'], [/^(?:my|your) (?:flights?|plane|trips?)$/, 'flightBtn', 'Your flight'],
   [/^(?:layers?|(?:the )?map layers|(?:the )?layer (?:panel|menu))$/, 'layersBtn', 'Layers'], [/^(?:history|past (?:ground stops|outages)|ground stops|outages)$/, 'histBtn', 'History'], [/^(?:right now|stats|records|statistics|(?:the )?leaderboard)$/, 'statsBtn', 'Right now'],
   [/^(?:events?|news|the news|(?:what's|whats|what is) (?:happening|going on|new)(?: (?:in the world|around the world|today))?|world events|current events|today's news)$/, 'evBtn', 'Events'], [/^(?:trips?|plan (?:a|my) trip|where can (?:i|we) go|where (?:to|should (?:i|we) go)|cheap flights|cheapest flights)$/, 'tpBtn', 'Trips'], [/^(?:explore|(?:the )?city guide|places|towns|cities)$/, 'exBtn', 'Explore'],
