@@ -92,6 +92,16 @@ The blueprint is drawn by `vendor/blueprint-1` (from the game-dev kit; `/vendor/
 - `POST /api/ride` finds addresses (Photon) and drives (OSRM), both over OpenStreetMap. It is asked with a body so that no address stands in a log. Drives are timed on free roads.
 - The home address goes only to who holds the invite link. The look-only link, the page's own text, its preview and the counting never contain it (`placesFor` in `api/_plan.js`, tested in `test/plan.test.mjs`).
 
+## Finding a flight
+
+The box on a person's page (`own.js`) opens the finder. `find.js` is the thinking, without a screen: `hear()` turns a sentence into what is known (places,
+airline, day, part of the day, what it is *not*), `next()` picks the question that leaves the fewest flights whatever the answer. The flights are those of
+`/api/route` (recordings of November 2026 and the public route list), so a button only ever offers what is really flown. No model and no key. `finder.js` is
+the screen; every piece of the sentence can be tapped to take it back. What is typed or said is never counted.
+
+`seat.js` is the window seat, at the end of the finder and on every flight page with known times: the sun's height and side are worked out for the place and the
+minute, the clock is that of the town below. Clouds and wing are drawn and are no weather report.
+
 ## Trips
 
 The button next to Events. Home stands in the middle; every place lies in its true direction, as far out as a seat there costs (`trips.js`). Pull the ring to say what you want to pay. The days come from the calendar (`cal.js`), which is also under the box in Add a flight.

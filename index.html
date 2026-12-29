@@ -32,7 +32,8 @@
 <meta name="twitter:image" content="https://grounded.inchipala.com/og-map.jpg">
 <style>
   :root { --ink: #16191d; --mid: rgba(22,25,29,.66); --muted: rgba(22,25,29,.46); --faint: rgba(22,25,29,.07); --line: rgba(22,25,29,.13); --stop: #d9482b; --flame: #f29a1f; --go: #1f9d6b; --c: #ff6b4a;
-          --panel: rgba(255,255,255,.95); --shadow: 0 1px 2px rgba(20,24,30,.06), 0 10px 30px rgba(20,24,30,.09); --ease: cubic-bezier(.2,.9,.25,1.12); }
+          /* liquid glass, one for everything that floats over the map: clear, with a bright upper edge and a thin silver rim */
+          --panel: linear-gradient(168deg, rgba(255,255,255,.93), rgba(246,247,249,.82) 46%, rgba(255,255,255,.90)); --shadow: inset 0 1px 0 rgba(255,255,255,.95), inset 0 -7px 12px -9px rgba(150,154,164,.30), 0 0 0 .5px rgba(130,134,144,.24), 0 1px 2px rgba(48,48,50,.05), 0 8px 26px rgba(48,48,50,.075); --blur: blur(16px) saturate(1.7); --ease: cubic-bezier(.2,.9,.25,1.12); }
   html, body { margin: 0; height: 100%; overflow: hidden; background: #fff; color: var(--ink); font: 400 12px/1.4 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; }
   button { all: unset; cursor: pointer; box-sizing: border-box; font: inherit; color: inherit; }
   button:focus-visible, input:focus-visible { outline: 1.5px solid var(--flame); outline-offset: 2px; border-radius: 6px; }
@@ -52,7 +53,7 @@
   #veil { position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 3; }
 
   /* panels: white cards that fly open from wherever the cursor is */
-  .panel { position: fixed; z-index: 8; background: var(--panel); border-radius: 12px; box-shadow: var(--shadow); box-sizing: border-box; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  .panel { position: fixed; z-index: 8; background: var(--panel); border-radius: 12px; box-shadow: var(--shadow); box-sizing: border-box; backdrop-filter: var(--blur); -webkit-backdrop-filter: var(--blur);
            opacity: 0; transform: scale(.9); pointer-events: none; transition: opacity .16s ease, transform .34s var(--ease); }
   .panel.on { opacity: 1; transform: none; pointer-events: auto; }
 
@@ -118,6 +119,9 @@
 
   #caption { position: fixed; left: 50%; bottom: 104px; transform: translateX(-50%); width: min(520px, calc(100vw - 40px)); text-align: center; pointer-events: none; z-index: 4; color: var(--mid);
              font: 400 clamp(13.5px, 1.6vw, 15.5px)/1.55 ui-serif, Georgia, serif; opacity: 0; transition: opacity 1s ease; text-wrap: balance; text-shadow: 0 0 14px #fff, 0 0 3px #fff; }
+  #caption { box-sizing: border-box; padding: 11px 18px 12px; border-radius: 24px; background: var(--panel); box-shadow: var(--shadow); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); text-shadow: none; color: rgba(22,25,29,.8); }
+  #caption::after { content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 1px; background: linear-gradient(115deg, rgba(255,255,255,0) 20%, #fff 34%, #c3c8d1 44%, #fff 52%, #ffd9cd 58%, rgba(255,255,255,0) 72%) 0 0 / 300% 100%; -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); animation: chr 9s linear infinite; } @keyframes chr { from { background-position: 150% 0; } to { background-position: -150% 0; } } #caption:not(.on)::after { animation: none; } @media (prefers-reduced-motion: reduce) { #caption::after { animation: none; } }
+  @media (max-width: 640px) { #caption { left: 12px; right: 74px; width: auto; transform: none; text-align: left; border-radius: 22px; padding: 10px 16px 11px; } }
   #caption.on { opacity: 1; } #caption b { font-weight: 600; color: var(--ink); } body.menu #caption, body.menu #toast { opacity: 0 !important; transition: opacity .15s ease; }
 
   /* the bottom bar is the timeline, edge to edge, with one Menu button at its right end. Menu: the timeline sinks away and the
@@ -268,9 +272,9 @@
   #flAct { display: flex; gap: 2px; margin-top: 10px; } #flAct button { padding: 5px 9px; border-radius: 12px; font-size: 11.5px; color: var(--mid); } #flAct button::first-letter { text-transform: uppercase; } #flAct button:hover { background: var(--faint); color: var(--ink); } #flShare { background: var(--ink); color: #fff !important; font-weight: 600; } #flight.sh #flShare { background: var(--faint); color: var(--ink) !important; }
   #flCal { margin: 10px -4px 0; } #flCal[hidden], #flGoing[hidden] { display: none; } #flGoing { text-align: center; position: sticky; bottom: 0; z-index: 1; display: block; width: 100%; height: 42px; margin-top: 8px; border-radius: 21px; background: #ff6b4a; color: #fff; font-size: 14px; font-weight: 600; } body.tripping :is(#addBtn, #exBtn, #evBtn, #tpBtn, #bar, #who, #voBtn) { visibility: hidden; }
   #addBtn { position: fixed; z-index: 6; left: max(18px, var(--sl)); top: 12px; display: inline-flex; align-items: center; gap: 7px; height: 28px; padding: 0 13px 0 11px; border-radius: 14px; background: var(--ink); color: #fff; font-size: 12px; font-weight: 600; transition: opacity .25s ease, transform .35s var(--ease); }
-  #exBtn { position: fixed; z-index: 6; left: calc(max(18px, var(--sl)) + 116px); top: 12px; display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px 0 9px; border-radius: 14px; background: rgba(255,255,255,.92); box-shadow: 0 1px 2px rgba(20,24,30,.08), 0 3px 12px rgba(20,24,30,.09); color: var(--ink); font-size: 12px; font-weight: 600; text-decoration: none; transition: opacity .25s ease; } body.fv #exBtn, body.cine #exBtn, body.rec #exBtn, body.cabin-open #exBtn { opacity: 0; pointer-events: none; visibility: hidden; }
-  #evBtn { position: fixed; z-index: 6; left: var(--evx, 236px); top: 12px; display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px 0 9px; border-radius: 14px; background: rgba(255,255,255,.92); box-shadow: 0 1px 2px rgba(20,24,30,.08), 0 3px 12px rgba(20,24,30,.09); color: var(--ink); font-size: 12px; font-weight: 600; transition: opacity .25s ease; } body.eventing #evBtn { background: var(--ink); color: #fff; } body:is(.fv, .cine, .rec, .cabin-open, .opening) #evBtn, body.touring:not(:has(#exBtn.seen)) #evBtn, :is(.og, .shot, .cinema) #evBtn { opacity: 0 !important; pointer-events: none; visibility: hidden; }
-  #tpBtn { position: fixed; z-index: 6; left: var(--tpx, 330px); top: 12px; display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px 0 9px; border-radius: 14px; background: rgba(255,255,255,.92); box-shadow: 0 1px 2px rgba(20,24,30,.08), 0 3px 12px rgba(20,24,30,.09); color: var(--ink); font-size: 12px; font-weight: 600; transition: opacity .25s ease; } body:is(.fv, .cine, .rec, .cabin-open, .opening) #tpBtn, body.touring:not(:has(#exBtn.seen)) #tpBtn, :is(.og, .shot, .cinema) #tpBtn { opacity: 0 !important; pointer-events: none; visibility: hidden; }
+  #exBtn { position: fixed; z-index: 6; left: calc(max(18px, var(--sl)) + 116px); top: 12px; display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px 0 9px; border-radius: 14px; background: var(--panel); box-shadow: var(--shadow); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); color: var(--ink); font-size: 12px; font-weight: 600; text-decoration: none; transition: opacity .25s ease; } body.fv #exBtn, body.cine #exBtn, body.rec #exBtn, body.cabin-open #exBtn { opacity: 0; pointer-events: none; visibility: hidden; }
+  #evBtn { position: fixed; z-index: 6; left: var(--evx, 236px); top: 12px; display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px 0 9px; border-radius: 14px; background: var(--panel); box-shadow: var(--shadow); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); color: var(--ink); font-size: 12px; font-weight: 600; transition: opacity .25s ease; } body.eventing #evBtn { background: var(--ink); color: #fff; } body:is(.fv, .cine, .rec, .cabin-open, .opening) #evBtn, body.touring:not(:has(#exBtn.seen)) #evBtn, :is(.og, .shot, .cinema) #evBtn { opacity: 0 !important; pointer-events: none; visibility: hidden; }
+  #tpBtn { position: fixed; z-index: 6; left: var(--tpx, 330px); top: 12px; display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px 0 9px; border-radius: 14px; background: var(--panel); box-shadow: var(--shadow); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); color: var(--ink); font-size: 12px; font-weight: 600; transition: opacity .25s ease; } body:is(.fv, .cine, .rec, .cabin-open, .opening) #tpBtn, body.touring:not(:has(#exBtn.seen)) #tpBtn, :is(.og, .shot, .cinema) #tpBtn { opacity: 0 !important; pointer-events: none; visibility: hidden; }
   @media (max-width: 520px) { #tpBtn svg { display: none; } #tpBtn { padding: 0 11px; } body:has(#exBtn.near) #tpBtn svg { display: block; } body:has(#exBtn.near) #tpBtn span { display: none; } } @media (max-width: 360px) { #tpBtn svg { display: block; } #tpBtn span { display: none; } }
   @media (max-width: 440px) { #exBtn:not(.near) { left: calc(max(18px, var(--sl)) + 73px); width: 34px; box-sizing: border-box; padding: 0 10px; font-size: 0; gap: 0; } }
   @media (max-width: 520px) { #evBtn svg { display: none; } #evBtn { padding: 0 11px; } body:has(#exBtn.near) #evBtn svg { display: block; } body:has(#exBtn.near) #evBtn span { display: none; } } @media (max-width: 360px) { #evBtn svg { display: block; } #evBtn span { display: none; } }
@@ -841,7 +845,10 @@ function buildPlanes() {
 let fullAt = 0; function fullOf(c, n) { if (PMF[c] || !n || !ready) return PMF[c]; const now = performance.now(); if (now - fullAt < 90) return null; fullAt = now; const P = PM[c], m = new THREE.InstancedMesh(fullPlane(c), P.material, 1); m.instanceMatrix = P.instanceMatrix; m.instanceColor = P.instanceColor; m.frustumCulled = false; m.renderOrder = 3; m.count = 0; NEARG.add(casts(m)); if (FIN) FIN.track(m); return PMF[c] = m; }
 const NEAR_CAP = 2600; // planes with a body: only as many as are ever drawn large
 // linear colours: ink for planes, a warm amber for the one you picked or are carrying, pale grey for the rest while one is picked
-const INK = [0.1, 0.115, 0.145], SEL = [1.0, 0.33, 0.035], DIM = [0.62, 0.62, 0.6], TRC = [0.2, 0.22, 0.27];
+const INK = [0.12, 0.119, 0.117], SEL = [1.0, 0.33, 0.035], DIM = [0.62, 0.62, 0.6], TRC = [0.36, 0.355, 0.35];
+// the planes are liquid chrome: silver with a slow band of light that runs over the whole sky. Neutral, so nothing on the map looks like a dark cloud
+const CHR0 = [0.225, 0.222, 0.219], CHR1 = [0.56, 0.562, 0.57]; let chrT = 0; const _chr = [0, 0, 0];
+function chrome(x, z) { let k = 0.5 + 0.5 * Math.sin(x * 0.21 + z * 0.34 + chrT + 1.3 * Math.sin(z * 0.13 - x * 0.09 + chrT * 0.6)); k *= k; for (let i = 0; i < 3; i++) _chr[i] = CHR0[i] + (CHR1[i] - CHR0[i]) * k; return _chr; }
 const _a = new THREE.Vector3(), _b = new THREE.Vector3();
 // planes someone picked up: an offset from the real track that springs back, so a thrown plane swings out and rejoins its route
 const FL = new Map(), keyNum = (k) => { if (typeof k === 'number') return k; let h = 0; for (let i = 0; i < k.length; i++) h = (h * 31 + k.charCodeAt(i)) % 9973; return h; }; // a live plane's key is its hex address, not a number
@@ -1049,8 +1056,8 @@ function writePlane(n, cl, x, y, z, dx, dz, roll, s, col3, flat = act.flat, rise
   const c = slot * 3; col[c] = col3[0]; col[c + 1] = col3[1]; col[c + 2] = col3[2];
 }
 const _col = [0, 0, 0];
-function planeColor(sel, dim, fl) {
-  const s = sel ? SEL : dim ? DIM : INK; _col[0] = s[0]; _col[1] = s[1]; _col[2] = s[2];
+function planeColor(sel, dim, fl, x = 0, z = 0) {
+  const s = sel ? SEL : dim ? DIM : chrome(x, z); _col[0] = s[0]; _col[1] = s[1]; _col[2] = s[2];
   if (fl) { const L = fl.lift * 0.9; _col[0] = lerp(_col[0], SEL[0], L); _col[1] = lerp(_col[1], SEL[1], L); _col[2] = lerp(_col[2], SEL[2], L); // a carried plane warms up
     const r = smooth(0.2, 0.6, fl.mood) * (0.78 + 0.22 * Math.sin(turbT * (4 + 8 * fl.mood))); if (r > 0) { _col[0] = lerp(_col[0], ANGRY[0], r); _col[1] = lerp(_col[1], ANGRY[1], r); _col[2] = lerp(_col[2], ANGRY[2], r); } } // and flushes red as it gets angry
   return _col;
@@ -1117,7 +1124,7 @@ function drawSky(S, T, dt, size, n, main) {
     if (rk && !(fl && fl.held)) { const t = rampPose(q, rk, tau, x, y, z, dx, dz); x = _fv.x; y = _fv.y; z = _fv.z; dx = _fv.dx; dz = _fv.dz; roll *= smooth(0, 2, t); grow *= _fv.s; ramp = rk === 1 ? 1 - smooth(an.r0[q] - 2, an.r0[q], t) : smooth(0, 2, tau); } // (its trail of recorded points shows only once it is on them)
     let lu = 0; if (FV.land > 0 && !(fl && fl.held)) { lu = fvLandU(fvSeed(k)); if (lu >= 1) continue; if (lu > 0) grow *= 1 - smooth(0, 1, lu); } if (FV.on) grow *= 0.5; // the flight view: the others fade where they are
     const cl = FCL[k], dim = anySel && !sel, sz = size * rs[cl] * grow, s = sz * (sel ? Math.max(1.7, 1.2 / rs[cl]) : 1);
-    writePlane(n, cl, x, y, z, dx, dz, roll, s, react > 0.02 ? flashCol(planeColor(sel, dim, fl), react, k) : planeColor(sel, dim, fl), act.flat && !fl && !sel);
+    writePlane(n, cl, x, y, z, dx, dz, roll, s, react > 0.02 ? flashCol(planeColor(sel, dim, fl, x, z), react, k) : planeColor(sel, dim, fl, x, z), act.flat && !fl && !sel);
     // trail: where it was over the last few minutes (a thrown plane's trail bends back to its route)
     if (Nt || sel || fl) { let px = x, py = y, pz = z; const ta = (sel ? 0.85 : dim ? 0.08 : 0.2) * (1 - smooth(0, 0.25, Math.max(lu, ramp))) * Math.min(1, grow), nt = sel || fl ? K : Nt, dq = K / nt;
       for (let i = 0; i < nt; i++) {
@@ -2412,7 +2419,7 @@ function drawLive(dt, size, n, list, now, main) { // the live planes (or a snaps
     if (main && FV.on && JR.live && A.cs === JR.f.cs) continue; // your flight, live: drawn by the journey
     if (main && (APT.M || APT.out.length)) { const own = aptShade(A.hex); if (own > 0.99) continue; grow *= 1 - own; } // around an open airport, its own closer reports draw it
     if (!FV.on && MARKCS.has(A.cs)) continue; // one of your flights: drawn as its mark
-    const sel = main && A.hex === selLive; writePlane(n, A.cl, x, y, z, dx, dz, roll, size * rs[A.cl] * grow, planeColor(sel, JR.on, fl), act.flat && !fl && !sel);
+    const sel = main && A.hex === selLive; writePlane(n, A.cl, x, y, z, dx, dz, roll, size * rs[A.cl] * grow, planeColor(sel, JR.on, fl, x, z), act.flat && !fl && !sel);
     // trail: the last few minutes along its heading (a thrown plane's bends back to its route)
     const nt = fl ? K : Nt; if (nt) { let px = x, py = y, pz = z; const bx = x - (fl ? fl.ox : 0), bz = z - (fl ? fl.oz : 0), la = 0.26 * (1 - smooth(0, 0.25, lu)) * DENS.a * smooth(0.5, 0.85, DENS.k) * Math.min(1, grow), qy = hy(ya), long = K / nt * TRAIL_DT * grow / Math.max(1, vz() / 12); // (close up a trail of minutes would cross the whole street map)
       for (let q = 0; q < nt; q++) { const w = fl ? Math.max(0, 1 - (q + 1) / 3.2) : 0, qx = bx - A.vx * (q + 1) * long + (fl ? fl.ox * w : 0), qz = bz - A.vz * (q + 1) * long + (fl ? fl.oz * w : 0); trailSeg(px, py, pz, qx, qy, qz, la * (1 - q / nt), la * (1 - (q + 1) / nt), false); px = qx; py = qy; pz = qz; } }
@@ -4433,7 +4440,7 @@ function frame(now, xrFrame) {
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
   if (!innerWidth || !innerHeight || cine) return;
   if ((CABIN || HG.live) && document.body.classList.contains('cabin-open')) { last = now; return; } // inside the cabin: the map rests
-  if (VO.V) VO.V.frame(dt, now); LIV.t.value = now / 1000 % 3600; LIV.ppu.value = XR.on ? 1e9 : innerHeight * camera.zoom / (camera.top - camera.bottom); // (propellers turn; a plane near enough shows what it wears)
+  if (VO.V) VO.V.frame(dt, now); LIV.t.value = now / 1000 % 3600; if (!REDUCE) chrT = now / 2600 % 6283; LIV.ppu.value = XR.on ? 1e9 : innerHeight * camera.zoom / (camera.top - camera.bottom); // (propellers turn; a plane near enough shows what it wears)
   terrFrame(dt);
   if (!ready) return; // (nothing to show yet: the shaders are being made, side by side)
   time.playing = net.clock.playing || !!RUN; time.speed = net.clock.speed; tick(dt);

@@ -2,7 +2,7 @@
 // it: where the plane is, what that aircraft flew before and where it goes next, as one thread in words and the same thread on the map (chart.js).
 // A person's page opens on the flight they are on; without one it shows everything they have flown. The sentences are made in tell.js.
 import { chart, track, direct } from './chart.js';
-import { tell, chain, pace, nameOf, said, long, short, dayWord, clock } from './tell.js';
+import { tell, chain, pace, share, nameOf, said, long, short, dayWord, clock } from './tell.js';
 import { sortMine, pageOf, tripUrl, idOf, goes } from './mine.js';
 import { unpackWay } from './way.js';
 import { dayAt, kmOf, MIN, HOUR, DAY } from './when.js';
@@ -132,16 +132,20 @@ export async function hand(url, title) { // the phone's own sheet, or the clipbo
 const address = (q, T, its) => { if (!its && !S.sel && S.k !== 'f') return location.origin + location.pathname; /* its: the flight's own, whatever page this is */ const d = { ...q, date: (T && T.date) || q.date, o: q.o || (T && T.o && T.o.code) || '', d: q.d || (T && T.d && T.d.code) || '' }, p = pageOf(d, q.o || !T || T.legs > 1 ? 2 : 1); return d.code ? location.origin + p : location.href; };
 const PUSH = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window; let bell = null;
 let ours = null; const canEdit = () => !S.grp && (ours ?? (ours = (() => { try { return S.k === 't' && !!S.key && Object.values(JSON.parse(localStorage.getItem('grounded.plans') || '{}')).some((r) => r && r.view === S.key && /^[oe]$/.test(r.role)); } catch { return false; } })())); // a shared plan this browser may change: that is done in the app
+// the window seat (seat.js): from its real times, or the usual ones; while it flies, the window is where the plane is
+const view = (T) => { if (!T || !T.o || !T.d) return null; const U = T.usual || T.about || {}, t0 = T.off || U.t0 || null, t1 = T.on || T.eta || (T.off && U.t0 && U.t1 ? T.off + U.t1 - U.t0 : U.t1) || null; return t0 && t1 > t0 ? { t0, t1 } : null; };
+async function sit(q, T) { const [m, air] = await Promise.all([import('./seat.js'), fetch('/d/04e4d0457a/airports.json?region').then((r) => r.json()).catch(() => [])]), big = air.filter((a) => /international/i.test(a[1])).map((a) => ({ code: a[0], name: a[1], city: a[2], country: a[3], lat: a[4], lon: a[5], region: a[6] })), end = T.other && T.to ? T.to : T.d, flies = () => { const x = answer(q); return !!x && ['air', 'quiet', 'lost'].includes(x.st); }; globalThis.tally?.('window seat opened'); m.open({ title: `${nameOf(T.o)} to ${nameOf(end)}`, sub: said(T.code), o: T.o, d: end, ...view(T), calm, at: flies() ? () => share(answer(q) || T) : null, names: [nameOf(T.o), nameOf(end)], near: (lat, lon) => { let b = null, k = 320; for (const a of big) { if (Math.abs(a.lat - lat) > 3) continue; const d = kmOf(a, { lat, lon }); if (d < k) { k = d; b = a; } } return b && { ...b, name: nameOf(b) }; } }); }
 function acts(q, T) {
   if (S.crew && !q) { html('acts', S.crew.acts()); return; }
   const L = [], open = T && T.o && T.d && ['ahead', 'inbound', 'gate', 'air', 'quiet', 'unseen'].includes(T.st) && !S.over; if (S.k === 'none') L.push('<a class="pill dark" href="/">Open the live map</a>'); else if ((q || lists()) && S.k !== 'me' && !S.over) L.push('<button type="button" class="pill dark" data-a="share">Share</button>');
-  if (open && PUSH) L.push(`<button type="button" class="pill" data-a="bell">${bell && bell.on(T) ? 'Alerts on' : 'Alert me'}</button>`); if (canEdit()) L.push(`<a class="pill plain" href="/?plan=${esc(S.key)}">Edit</a>`); html('acts', L.join('') + (S.own ? S.own.acts(q, T) : '') + (S.crew ? S.crew.acts(q, T) : ''));
+  if (open && PUSH) L.push(`<button type="button" class="pill" data-a="bell">${bell && bell.on(T) ? 'Alerts on' : 'Alert me'}</button>`); if (view(T) && !S.over) L.push('<button type="button" class="pill" data-a="seat">Window seat</button>'); if (canEdit()) L.push(`<a class="pill plain" href="/?plan=${esc(S.key)}">Edit</a>`); html('acts', L.join('') + (S.own ? S.own.acts(q, T) : '') + (S.crew ? S.crew.acts(q, T) : ''));
 }
 document.addEventListener('click', async (e) => {
   const b = e.target.closest('button'); if (!b) return; const a = b.dataset.a, li = b.closest('[data-id]'), leg = b.closest('[data-leg]'), q = shown(), T = answer(q);
   if (b.id === 'up') return back(); if (b.id === 'back') { C.home(); return; } if (b.id === 'all') { S.all = true; draw(); return; } if (leg) { pick(`${idOf(q)} ${leg.dataset.leg}`); return; } if (li && b.classList.contains('row')) { choose(li.dataset.id); return; }
   if (S.crew && a && (await S.crew.click(a, b, q, T))) return;
   if (a === 'share') { const how = await hand(address(q, T), T || q ? document.title.replace(/ \| Grounded$/, '') : S.nm || S.n); if (how) globalThis.tally?.('shared', { what: S.sel || S.k === 'f' || S.k === 'l' ? 'flight' : S.k === 't' ? 'trip' : 'page', how: { shared: 'sent', copied: 'copied' }[how] || 'shown' }); if (how === 'copied') { b.textContent = 'Link copied'; clearTimeout(hand.t); hand.t = setTimeout(() => { drawn.acts = ''; draw(); }, 1800); } else if (how === 'no') msg(address(q, T)); return; }
+  if (a === 'seat') { b.disabled = true; try { await sit(q, T); } catch { msg('That did not load. Try again.'); } b.disabled = false; return; }
   if (a === 'bell') { b.disabled = true; try { bell = bell || await import('./bell.js'); msg(await bell.turn(T)); } catch { globalThis.tally?.('alerts refused', { why: 'failed' }); msg('Alerts could not be switched on. Try again in a moment.'); } drawn.acts = ''; draw(); return; }
   if (S.own && a) S.own.click(a, b, q, T);
 });
