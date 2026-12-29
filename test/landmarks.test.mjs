@@ -3,7 +3,7 @@
 //   node test/landmarks.test.mjs
 import { SPOTS, clears, called } from '../spots.js';
 import { MODELS } from '../monuments.js';
-import { kit } from '../papercraft.js';
+import { kit, piece } from '../papercraft.js';
 import landmarks, { measure, say, FROM } from '../landmarks.js';
 import { placeLL, kmAt } from '../geo.js';
 import * as THREE from '../vendor/three/build/three.module.min.js';
@@ -17,7 +17,7 @@ group('the list'); for (const k of keys) { const s = SPOTS[k], [name, place, whe
 
 group('the models: their size, their faces'); const made = {}; let tri = 0, most = ['', 0];
 for (const k of keys) {
-  const q = kit(); MODELS[k](q); const d = q.done(), [, , , , , , h, w] = SPOTS[k], t = d.n / 3; made[k] = d; tri += t; if (t > most[1]) most = [k, t];
+  const d = piece(MODELS[k]), [, , , , , , h, w] = SPOTS[k], t = d.n / 3; made[k] = d; tri += t; if (t > most[1]) most = [k, t];
   ok(d.pos.length === d.n * 3 && d.nor.length === d.n * 4 && d.col.length === d.n * 4 && Number.isInteger(t), `${k}: whole triangles`); ok(d.pos.every(Number.isFinite), `${k}: a number that is none`); ok(t > 60 && t < 15000, `${k}: ${t} triangles`);
   ok(d.top > h * 0.72 && d.top < h * 1.6, `${k}: ${d.top.toFixed(0)} m high, should be ${h}`); ok(d.wide > w * 0.6 && d.wide < Math.max(w * 3.3, h * 0.9), `${k}: ${d.wide.toFixed(0)} m across, should be ${w}`);
   let low = 1e9, turned = 0, thin = 0; for (let i = 0; i < d.n; i += 3) { const p = (j, c) => d.pos[(i + j) * 3 + c]; low = Math.min(low, p(0, 1), p(1, 1), p(2, 1)); const a = [0, 1, 2].map((c) => p(1, c) - p(0, c)), b = [0, 1, 2].map((c) => p(2, c) - p(0, c)), f = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], l = Math.hypot(...f); if (l < 1e-9) { thin++; continue; } const m = [0, 1, 2].reduce((s, c) => s + f[c] / l * (d.nor[i * 4 + c] + d.nor[i * 4 + 4 + c] + d.nor[i * 4 + 8 + c]) / 381, 0); if (m < -0.05) turned++; }

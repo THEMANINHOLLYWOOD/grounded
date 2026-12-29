@@ -34,7 +34,7 @@ test('Cuba: every step has a day, a place, words and a source; the two sides are
   const j = JSON.parse(read('stories/cuba.json')), S = j.chapters.flatMap((c) => c.steps); assert.ok(S.length >= 35); new RegExp(j.live);
   for (const s of S) { assert.match(s.d, /^\d{4}-\d\d(-\d\d(T\d\d:\d\d)?)?$/, s.name); assert.ok(Math.abs(s.lat) < 84 && Math.abs(s.lon) <= 180 && s.Z > 3 && s.Z < 14, s.name); assert.ok(s.say.length > 40 && s.say.length < 260, s.name + s.say.length); assert.ok(s.src.length && s.src.every(([a, u]) => a && /^https:\/\/[^\s]+$/.test(u)), s.name); assert.ok('cpestln'.includes(s.k)); }
   for (const c of j.chapters) assert.deepEqual(c.steps.map((s) => s.d), c.steps.map((s) => s.d).slice().sort()); assert.ok(S.find((s) => s.d.startsWith('2026-12-28T06:57')).two.some(([a]) => a === 'Havana')); for (const p of j.photos) assert.ok(p.t && p.u && p.by && p.lic && !HARD.test(p.say), p.u);
-  const models = read('models.js'); for (const s of S) assert.ok(models.includes(`  M.${s.m} = `), s.m);
+  const models = read('models.js'); for (const s of S) assert.ok(models.includes(`  ${s.m}: () =>`), s.m);
 });
 test('history: kinds, days and places can be read; what is kept with the site is there', () => {
   const H = JSON.parse(read('d/history1.json')).e; assert.ok(H.length > 8000); for (const [t, k, a, , lat, lon, n] of H) assert.ok(t && 'cpestlnq'.includes(k) && /^-?\d{1,6}(-\d\d){0,2}/.test(a) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180 && n > 0, t);

@@ -1,6 +1,6 @@
 // monuments.js: the famous landmarks of the world as small paper models, each a few dozen folds (papercraft.js). Metres, y up. Where they stand and
 // how they are turned is in spots.js: a model's +x points along the heading given there, +z a quarter turn to the right of it.
-import { kit, mix, table, rect, round, star, sized, turned } from './papercraft.js';
+import { piece, mix, table, rect, round, star, sized, turned } from './papercraft.js';
 const PI = Math.PI, TAU = PI * 2, D = PI / 180, { sin, cos, min, max, abs, hypot, sqrt } = Math, S2 = [1, -1], S4 = [[1, 1], [-1, 1], [-1, -1], [1, -1]], span = (n, a, b) => Array.from({ length: n }, (_, i) => a + (b - a) * (n > 1 ? i / (n - 1) : 0.5));
 
 // ---------------------------------------------------------------- pieces that come back
@@ -351,4 +351,4 @@ export const MODELS = {
 };
 
 // in the background (landmarks.js asks): a name in, the finished piece out
-if (typeof self !== 'undefined' && typeof document === 'undefined' && self.postMessage) self.onmessage = ({ data: key }) => { try { const k = kit(); MODELS[key](k); const d = k.done(); self.postMessage({ key, ...d }, [d.pos.buffer, d.nor.buffer, d.col.buffer]); } catch (e) { self.postMessage({ key, why: e.message }); } };
+if (typeof self !== 'undefined' && typeof document === 'undefined' && self.postMessage) self.onmessage = ({ data: key }) => { try { const d = piece(MODELS[key]); self.postMessage({ key, ...d }, [d.pos.buffer, d.nor.buffer, d.col.buffer]); } catch (e) { self.postMessage({ key, why: e.message }); } };

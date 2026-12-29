@@ -386,6 +386,9 @@
     #flLog .go { padding: 9px 6px; } #flLog .rm { width: 32px; height: 32px; } #flLog .dot { width: 28px; height: 28px; } .sw { width: 28px; height: 28px; } #sws { gap: 10px; }
     #q, #you input, #goto input { font-size: 16px; } #flDays button { padding: 8px 12px; border-radius: 17px; font-size: 13px; } #flDays label { width: 36px; height: 34px; } /* below 16px a phone zooms the page in on focus */
   }
+  #toast button { margin-left: 8px; padding: 6px 4px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; color: inherit; } #toast.on button { pointer-events: auto; }
+  @media (pointer: coarse) { #menu, .panel, .chip, #views { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; } /* (blurring a moving map costs a phone more than drawing it) */
+    .x::before, #findX::before { content: ''; position: absolute; inset: -4px; } #flLog .rm, #flLog .dot, .sw { position: relative; } .chip::before { content: ''; position: absolute; inset: -5px -2px; } #play { position: relative; } #play::before { content: ''; position: absolute; inset: -4px; } #flLog .rm::before, #flLog .dot::before { content: ''; position: absolute; inset: -6px -4px; } .sw::before { content: ''; position: absolute; inset: -8px -5px; } }
   @media (pointer: coarse) and (max-width: 640px) { #find, #you, #people { top: 50px; } }
   /* on a phone the menu is one small sheet: the options, then a foot that holds Close (and, in a flight, the way out) */
   @media (max-width: 640px) {
@@ -418,7 +421,7 @@
 </div>
 <button id="addBtn" title="Add a flight: a number, a boarding pass, or plain words"><svg width="11" height="11" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1.5v9M1.5 6h9" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg><span>Add a flight</span></button>
 <div id="who">
-  <button id="here" class="chip" title="Who is here"><i></i><span>just you</span></button>
+  <button id="here" class="chip" hidden title="Who is here"><i></i><span>just you</span></button>
   <button id="me" class="chip" title="Your name and plane"><i></i><span>–</span></button>
   <button id="northBtn" class="chip" title="Back to north" aria-label="Turn the map back to north"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 .8L10.8 8H5.2z" fill="#ff6b4a"/><path d="M8 15.2L5.2 8h5.6z" fill="currentColor" opacity=".32"/></svg></button>
   <button id="findBtn" class="chip" title="Find a flight or airport (/)" aria-label="Find"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10.4 10.4L14 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
@@ -477,6 +480,7 @@
 <button id="exBtn" type="button" aria-expanded="false" aria-controls="ex" title="Any town in the world: its metros and trams, adventures, cars, rides, stays and food"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" aria-hidden="true"><circle cx="7" cy="7" r="5.6"/><path d="M9.5 4.5L8 8 4.5 9.5 6 6z"/></svg><span>Explore<i id="exName"></i></span></button>
 <button id="evBtn" type="button" aria-expanded="false" aria-controls="ev" title="What is happening in the world, and what has happened: watch it from above"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="1.5" fill="currentColor" stroke="none"/><path d="M4.2 9.8a4 4 0 010-5.6M9.8 4.2a4 4 0 010 5.6M2.4 11.6a6.5 6.5 0 010-9.2M11.6 2.4a6.5 6.5 0 010 9.2"/></svg><span>Events</span></button>
 <section id="ev" aria-label="Events" data-v="list"></section>
+<button id="voBtn" type="button" title="Talk to the map (V)" aria-label="Talk to the map"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><rect x="7.2" y="2.2" width="5.6" height="9.6" rx="2.8" fill="currentColor" stroke="none"/><path d="M4.4 9.4a5.600 5.600 0 0011.2 0M10 15.200v2.600"/></svg></button>
 <section id="ex" aria-label="Explore the towns of the world"><div id="exT" hidden><button type="button" id="exBack" aria-label="Back to the whole world"><svg width="8" height="12" viewBox="0 0 9 14" aria-hidden="true"><path d="M7.5 1.5L2 7l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div><b id="exN"></b><span id="exS" aria-live="polite"></span></div><button type="button" id="exShare" aria-label="Share this place"><svg width="13" height="14" viewBox="0 0 13 14" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 9V1.2M3.8 3.6L6.5 1l2.7 2.6M3.4 6H1.6v6.6h9.8V6H9.6"/></svg></button></div>
 <form id="exF" role="search" autocomplete="off"><input id="exQ" aria-label="Find a town" placeholder="Where to?" maxlength="60" spellcheck="false" enterkeyhint="search"></form><ul id="exHits" hidden></ul><div id="exC" role="group" aria-label="What to show"></div></section>
 <nav id="menu" aria-label="Menu"><button id="yearBtn" class="lead" title="Every flight you took this year, on one map">Your 2026</button><button id="meBtn" class="lead" title="Your flights behind one link: now, next, flown and wished for">Your page</button><button id="flightBtn" class="lead" title="Show or hide your flight">Your flight</button><button id="guideBtn" class="lead" title="Cheaper tickets, and where to stay, eat, get a haircut and meet people">Tickets and city guide</button><button id="liveBtn" class="lead" title="The whole world right now">Live now</button><button id="fvOthers" title="Show or hide the other planes" aria-pressed="false"><i></i>Other planes</button><button id="fvNow" title="Back to now" hidden>Now</button><button id="layersBtn" class="lead" title="Ships, rain, storms, earthquakes and more">Layers</button><button id="histBtn" class="lead" title="Real ground stops and outages to watch again, or any date">History</button><button id="statsBtn" class="lead" title="The fastest, the highest and the biggest planes in the air">Right now</button><button id="speed" title="Playback speed">5 min/s</button><button id="xrBtn" title="Step inside: a tabletop map, or fly your own plane" hidden>Immersive</button><button id="aboutBtn">How it works</button><button id="fvExit" title="Back to everyone's map (Esc)" aria-label="Exit your flight"><svg width="9" height="9" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span>Exit flight</span></button></nav>
@@ -484,6 +488,8 @@
 <!-- everything the page needs is fetched at once, from this site, instead of one file revealing the next -->
 <script type="importmap">{ "imports": { "three": "./vendor/three/build/three.module.min.js", "three/addons/": "./vendor/three/examples/jsm/" } }</script>
 <link rel="modulepreload" href="read.js">
+<link rel="modulepreload" href="planes.js">
+<link rel="modulepreload" href="clay.js">
 <link rel="modulepreload" href="vendor/three/build/three.module.min.js">
 <link rel="modulepreload" href="vendor/three/examples/jsm/controls/OrbitControls.js">
 <link rel="modulepreload" href="vendor/three/examples/jsm/utils/BufferGeometryUtils.js">
@@ -491,6 +497,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { classGeometry, jetGeometry, vanGeometry, livery, painted, LIV, FOOT, MATTE } from './planes.js';
 import { studio, balance, paper, skin, dress, Finish } from './render.js';
 import ground, { ramp } from './ground.js';
 import relief from './relief.js';
@@ -597,6 +604,7 @@ if (!ENV) { scene.add(new THREE.HemisphereLight(0xffffff, 0xe7e3db, 2.6)); sun.i
 const paint = (o = {}) => new THREE.MeshStandardMaterial({ roughness: 0.42, metalness: 0.08, normalMap: TEX.skin && TEX.skin[0], roughnessMap: TEX.skin && TEX.skin[1], normalScale: new THREE.Vector2(0.5, 0.5), ...o });
 const gloss = (o = {}) => new THREE.MeshPhysicalMaterial({ roughness: 0.38, metalness: 0.05, clearcoat: 0.8, clearcoatRoughness: 0.12, normalMap: TEX.skin && TEX.skin[0], roughnessMap: TEX.skin && TEX.skin[1], normalScale: new THREE.Vector2(0.35, 0.35), ...o });
 const card = (o = {}) => new THREE.MeshStandardMaterial({ roughness: 0.95, metalness: 0, normalMap: TEX.paper && TEX.paper[0], roughnessMap: TEX.paper && TEX.paper[1], normalScale: new THREE.Vector2(0.34, 0.34), ...o });
+const matte = (o = {}) => new THREE.MeshStandardMaterial({ ...MATTE, ...o }); // (what every miniature on the map is painted with: clay.js)
 const casts = (m, on = true) => { m.castShadow = on; return m; };
 // the sun's shadows cover what is on screen, moved in whole steps of their own pixels so that their edges hold still
 const _st = new THREE.Vector3();
@@ -621,7 +629,7 @@ function draw(sc, cam, dt = 0) {
   if (cam.isPerspectiveCamera) { if (own) wideFrame(dt, cam); const f = Math.max(0.02, cam.position.distanceTo(_ca)); aimSun(_ca, clamp(f * 3, 0.4, 22), 0.85); FIN.render(sc, cam, { focus: f, film: true, sun: SUN_AT, dt, tick: !REC.on }); return; }
   const z = camera.zoom, h = (camera.top - camera.bottom) / 2 / z, O = G.org; if (own) { G.frame(camera, controls.target, dt, { kept: true }); RELIEF.pr = dotsNow(); RELIEF.frame(camera, dt, { on: TERR.k.terrain }); moveFrame(dt); if (G.moved) { FIN.shift(G.moved[0], 0, G.moved[1]); G.moved = null; } }
   aimSun(controls.target, Math.min(110, h * Math.max(1, innerWidth / innerHeight) * 1.25 + 0.5 / z), 0.2 + 0.6 * smooth(1.2, 7, z), z);
-  if (own) { scene.position.set(-O.x, 0, -O.z); camera.position.sub(O); camera.updateMatrixWorld(); } FIN.render(sc, cam, { focus: HOME.dist / z, sun: SUN_AT, dt, tick: !REC.on, up: !(OPEN && OPEN.on) && !(TOUR && TOUR.on) }); if (own) { camera.position.add(O); scene.position.set(0, 0, 0); camera.updateMatrixWorld(); scene.updateMatrixWorld(true); }
+  if (own) { scene.position.set(-O.x, 0, -O.z); camera.position.sub(O); camera.updateMatrixWorld(); } FIN.render(sc, cam, { focus: HOME.dist / z, sun: SUN_AT, dt, tick: !REC.on && !REST.on, up: !(OPEN && OPEN.on) && !(TOUR && TOUR.on) }); if (own) { camera.position.add(O); scene.position.set(0, 0, 0); camera.updateMatrixWorld(); scene.updateMatrixWorld(true); }
 }
 
 // ---------- the world: one lean slab of land, floating on white; close up, its streets, water and buildings (ground.js, tiles.js) ----------
@@ -798,45 +806,14 @@ function typeClass(t) {
 }
 // the shown size: true to scale up close; from far away the range is squeezed so a Cessna still shows as a dot
 const relSize = (cl, zoom) => { const r = CLASS_LEN[cl]; return lerp(Math.pow(r, 0.55), r, smooth(1.6, 10, zoom)); };
-function classGeometry(cl) {
-  const P = [], box = (w, h, d, x, y, z, ry = 0) => { const g = new THREE.BoxGeometry(w, h, d); if (ry) g.rotateY(ry); g.translate(x, y, z); P.push(g); };
-  const wing = (xr, cr, sweep, ct, hs, y = 0) => { const s = new THREE.Shape(); s.moveTo(xr, 0); s.lineTo(xr - sweep, hs); s.lineTo(xr - sweep - ct, hs); s.lineTo(xr - cr, 0); s.lineTo(xr - sweep - ct, -hs); s.lineTo(xr - sweep, -hs); s.closePath();
-    const g = new THREE.ExtrudeGeometry(s, { depth: 0.03, bevelEnabled: false }); g.rotateX(Math.PI / 2); g.translate(0, y + 0.015, 0); P.push(g); };
-  const tail = (span, T, fh = 0.2) => { box(0.2, fh, 0.025, -0.42, fh / 2, 0); box(0.15, 0.022, span, -0.44, T ? fh : 0.02, 0); };
-  const pods = (zs, x, w = 0.06, l = 0.16, y = -0.03) => { for (const z of zs) box(l, w, w, x, y, z); };
-  switch (cl) {
-    case LIGHT: box(1, 0.13, 0.12, 0, 0, 0); wing(0.12, 0.2, 0, 0.17, 0.68, 0.05); tail(0.4, false, 0.18); box(0.02, 0.02, 0.36, 0.52, 0, 0); break; // straight wing, a prop at the nose
-    case ROTOR: box(0.46, 0.18, 0.18, 0.14, 0, 0); box(0.52, 0.045, 0.045, -0.32, 0.03, 0); box(0.06, 0.14, 0.02, -0.56, 0.08, 0); box(1.05, 0.012, 0.035, 0.1, 0.14, 0, 0.7); box(1.05, 0.012, 0.035, 0.1, 0.14, 0, -0.85); break; // a two-blade rotor and a tail boom
-    case TPROP: box(1, 0.1, 0.1, 0, 0, 0); wing(0.1, 0.13, 0.01, 0.1, 0.52, 0.05); pods([-0.17, 0.17], 0.1, 0.06, 0.22, 0.04); box(0.012, 0.012, 0.21, 0.23, 0.04, 0.17); box(0.012, 0.012, 0.21, 0.23, 0.04, -0.17); tail(0.36, true); break; // straight high wing, two props, T-tail
-    case BIZ: box(1, 0.1, 0.1, 0, 0, 0); wing(0.1, 0.24, 0.17, 0.09, 0.47); pods([-0.1, 0.1], -0.25, 0.06, 0.17, 0.04); tail(0.34, true); break; // engines on the tail, T-tail
-    case REGIONAL: box(1, 0.095, 0.095, 0, 0, 0); wing(0.12, 0.26, 0.21, 0.08, 0.41); pods([-0.17, 0.17], 0.08, 0.055, 0.15); tail(0.36, false); break;
-    case WIDE: box(1, 0.14, 0.14, 0, 0, 0); wing(0.2, 0.34, 0.31, 0.09, 0.48); pods([-0.21, 0.21], 0.12, 0.085, 0.19, -0.05); tail(0.46, false, 0.22); break; // wider body, big twin engines
-    case JUMBO: box(1, 0.15, 0.15, 0, 0, 0); box(0.3, 0.06, 0.1, 0.27, 0.08, 0); wing(0.2, 0.34, 0.33, 0.09, 0.49); pods([-0.17, 0.17, -0.33, 0.33], 0.1, 0.07, 0.17, -0.05); tail(0.46, false, 0.22); break; // four engines and the hump
-    default: box(1, 0.11, 0.11, 0, 0, 0); wing(0.16, 0.3, 0.36, 0.12, 0.52); pods([-0.19, 0.19], 0.1, 0.06, 0.16); tail(0.4, false); // the 737 / A320 shape
-  }
-  return dress(THREE, mergeGeometries(P.map((g) => { const n = g.index ? g.toNonIndexed() : g; n.deleteAttribute('uv'); n.deleteAttribute('normal'); return n; })), 2);
-}
-// your own plane: a clean airliner (round body, swept wings, fin, two engines), its shading baked in so that it reads from any angle
-function heroGeometry() {
-  const P = [], add = (g) => { const n = g.index ? g.toNonIndexed() : g; n.deleteAttribute('uv'); n.deleteAttribute('normal'); P.push(n); };
-  const body = new THREE.LatheGeometry([[0, -0.5], [0.014, -0.485], [0.03, -0.42], [0.047, -0.28], [0.055, -0.1], [0.055, 0.3], [0.051, 0.39], [0.04, 0.45], [0.022, 0.488], [0, 0.5]].map(([r, y]) => new THREE.Vector2(r, y)), 20);
-  body.rotateZ(-Math.PI / 2); add(body); // (turned so that the nose points along +x)
-  const flat = (pts, t, y) => { const s = new THREE.Shape(); pts.forEach(([x, z], i) => (i ? s.lineTo(x, z) : s.moveTo(x, z))); s.closePath(); const g = new THREE.ExtrudeGeometry(s, { depth: t, bevelEnabled: false }); g.rotateX(Math.PI / 2); g.translate(0, y + t / 2, 0); add(g); };
-  flat([[0.17, 0], [-0.1, 0.5], [-0.17, 0.5], [-0.09, 0], [-0.17, -0.5], [-0.1, -0.5]], 0.014, -0.014);      // the wings
-  flat([[-0.33, 0], [-0.44, 0.19], [-0.48, 0.19], [-0.43, 0], [-0.48, -0.19], [-0.44, -0.19]], 0.01, 0.012);  // the tailplane
-  { const s = new THREE.Shape(); [[-0.3, 0.045], [-0.45, 0.21], [-0.5, 0.21], [-0.44, 0.03]].forEach(([x, y], i) => (i ? s.lineTo(x, y) : s.moveTo(x, y))); s.closePath(); const g = new THREE.ExtrudeGeometry(s, { depth: 0.012, bevelEnabled: false }); g.translate(0, 0, -0.006); add(g); } // the fin
-  for (const z of [-0.2, 0.2]) { const g = new THREE.CylinderGeometry(0.03, 0.027, 0.14, 14); g.rotateZ(-Math.PI / 2); g.translate(0.07, -0.05, z); add(g); } // the engines
-  const g = mergeGeometries(P); g.computeVertexNormals();
-  const n = g.attributes.normal, col = new Float32Array(n.count * 3);
-  for (let i = 0; i < n.count; i++) { const y = n.getY(i), sh = 0.74 + 0.26 * Math.max(0, y) - 0.14 * Math.max(0, -y); col[i * 3] = col[i * 3 + 1] = col[i * 3 + 2] = sh; }
-  g.setAttribute('color', new THREE.BufferAttribute(col, 3)); return dress(THREE, g, 2);
-}
+// the aircraft themselves are in planes.js: a light one of each kind for a sky full of them, and the full one, made when it is first needed
+const FULL = [], fullPlane = (cl) => (FULL[cl] ||= classGeometry(THREE, cl, true)), jetGeo = () => (JET_GEO ||= jetGeometry(THREE)); let JET_GEO = null;
 // SHADOW-MAT-BEGIN
 function jrShadowMake() { const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { k: { value: 1 } },
   vertexShader: 'varying vec2 vP; void main() { vP = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
   fragmentShader: 'uniform float k; varying vec2 vP; void main() { float a = 1.0 - smoothstep(0.15, 1.0, length(vP)); gl_FragColor = vec4(0.09, 0.1, 0.11, a * a * 0.2 * k); }' })); m.frustumCulled = false; m.renderOrder = 5; return m; }
 // SHADOW-MAT-END
-const LOWY = []; let PM = [], PF = null, pn = new Int32Array(9), FCL = null, FFL = null, trails, trailPos, trailCol, CAP = 0;
+const LOWY = FOOT.map((y) => y * 1.06), PMF = [], NEARLY = coarse ? 70 : 260; let PM = [], PF = null, pn = new Int32Array(9), FCL = null, FFL = null, trails, trailPos, trailCol, CAP = 0;
 const K = 6, TRAIL_DT = 60, REL = new Float32Array(8);
 const act = { n: 0, main: 0, all: 0, idx: null, pos: null, segs: 0 };
 // far off a plane is a few pixels: a flat paper dart is all of it that can be seen, and thousands of them cost nothing
@@ -845,14 +822,16 @@ function dartGeometry() { const s = [[0.52, 0], [0.4, 0.05], [0.14, 0.06], [-0.1
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(P.flatMap(() => [0, 1, 0]), 3)); g.setIndex(i); return g; }
 function buildPlanes() {
   CAP = coarse ? 9000 : 16000; // (the whole world on a weekday afternoon: about 10,000 at once)
-  const mat = paint({ color: 0xffffff }), add = (g, m, n) => { const q = new THREE.InstancedMesh(g, m, n); q.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3); q.instanceMatrix.setUsage(THREE.DynamicDrawUsage); q.instanceColor.setUsage(THREE.DynamicDrawUsage); q.frustumCulled = false; q.count = 0; q.renderOrder = 3; NEARG.add(q); return q; };
-  for (let c = 0; c < NCLS; c++) { const m = casts(add(classGeometry(c), mat, NEAR_CAP)); m.geometry.computeBoundingBox(); LOWY[c] = -m.geometry.boundingBox.min.y * 1.06; PM.push(m); if (FIN) FIN.track(m); }
+  const mat = livery(THREE), add = (g, m, n) => { const q = new THREE.InstancedMesh(g, m, n); q.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3); q.instanceMatrix.setUsage(THREE.DynamicDrawUsage); q.instanceColor.setUsage(THREE.DynamicDrawUsage); q.frustumCulled = false; q.count = 0; q.renderOrder = 3; NEARG.add(q); return q; };
+  for (let c = 0; c < NCLS; c++) { const m = casts(add(classGeometry(THREE, c, false), mat, NEAR_CAP)); PM.push(m); if (FIN) FIN.track(m); }
   PF = add(dartGeometry(), new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, forceSinglePass: true, transparent: true, depthWrite: false }), CAP); // (flat: drawn once is enough)
   trailPos = new Float32Array(CAP * 2 * 3 * 2); trailCol = new Float32Array(CAP * 2 * 4 * 2);
   const tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.BufferAttribute(trailPos, 3).setUsage(THREE.DynamicDrawUsage)); tg.setAttribute('color', new THREE.BufferAttribute(trailCol, 4).setUsage(THREE.DynamicDrawUsage));
   trails = new THREE.LineSegments(tg, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false })); trails.frustumCulled = false; trails.renderOrder = 2; NEARG.add(trails);
   act.idx = new Int32Array(CAP); act.pos = new Float32Array(CAP * 3);
 }
+// few of them near: each in full. (Made one kind at a time, so that no picture waits for them all; the two share where they are)
+let fullAt = 0; function fullOf(c, n) { if (PMF[c] || !n || !ready) return PMF[c]; const now = performance.now(); if (now - fullAt < 90) return null; fullAt = now; const P = PM[c], m = new THREE.InstancedMesh(fullPlane(c), P.material, 1); m.instanceMatrix = P.instanceMatrix; m.instanceColor = P.instanceColor; m.frustumCulled = false; m.renderOrder = 3; m.count = 0; NEARG.add(casts(m)); if (FIN) FIN.track(m); return PMF[c] = m; }
 const NEAR_CAP = 2600; // planes with a body: only as many as are ever drawn large
 // linear colours: ink for planes, a warm amber for the one you picked or are carrying, pale grey for the rest while one is picked
 const INK = [0.1, 0.115, 0.145], SEL = [1.0, 0.33, 0.035], DIM = [0.62, 0.62, 0.6], TRC = [0.2, 0.22, 0.27];
@@ -1079,7 +1058,7 @@ function trailSeg(px, py, pz, qx, qy, qz, a0, a1, warm) {
 const upload = (attr, count) => { attr.clearUpdateRanges(); if (count) { attr.addUpdateRange(0, count); attr.needsUpdate = true; } };
 function finishPlanes(n) {
   act.n = n;
-  for (let c = 0; c < NCLS; c++) { const P = PM[c]; P.count = pn[c]; upload(P.instanceMatrix, pn[c] * 16); upload(P.instanceColor, pn[c] * 3); } PF.count = pn[8]; upload(PF.instanceMatrix, pn[8] * 16); upload(PF.instanceColor, pn[8] * 3); PF.material.opacity = act.flat ? DENS.a : 1;
+  let near = 0; for (let c = 0; c < NCLS; c++) near += pn[c]; for (let c = 0; c < NCLS; c++) { const P = PM[c], F = near <= NEARLY ? fullOf(c, pn[c]) : PMF[c]; P.count = F && near <= NEARLY ? 0 : pn[c]; if (F) F.count = pn[c] - P.count; upload(P.instanceMatrix, pn[c] * 16); upload(P.instanceColor, pn[c] * 3); } PF.count = pn[8]; upload(PF.instanceMatrix, pn[8] * 16); upload(PF.instanceColor, pn[8] * 3); PF.material.opacity = act.flat ? DENS.a : 1;
   trails.geometry.setDrawRange(0, act.segs * 2); upload(trails.geometry.attributes.position, act.segs * 6); upload(trails.geometry.attributes.color, act.segs * 8);
   return n;
 }
@@ -1361,9 +1340,9 @@ function miniModel(cl, turnRate) {
     mini.cam = new THREE.PerspectiveCamera(26, 184 / 116, 0.1, 20); mini.cam.position.set(0, 1.25, 2.55); mini.cam.lookAt(0, -0.05, 0);
   }
   if (!mini.r) return;
-  if (mini.cl !== cl) { if (mini.mesh) { mini.scene.remove(mini.mesh); mini.mesh.geometry.dispose(); } const g = classGeometry(cl); mini.mesh = new THREE.Mesh(g, gloss({ color: '#4b5361' })); mini.scene.add(mini.mesh); mini.cl = cl; }
+  if (mini.cl !== cl) { if (mini.mesh) { mini.scene.remove(mini.mesh); } mini.mesh = new THREE.Mesh(fullPlane(cl), mini.mat ||= livery(THREE, { color: '#ff6b4a' }, { near: true })); mini.scene.add(mini.mesh); mini.cl = cl; }
   mini.bank += (clamp(turnRate * 25, -0.6, 0.6) - mini.bank) * 0.08;
-  mini.mesh.rotation.set(0, performance.now() / 1000 * 0.45, 0); mini.mesh.rotateX(mini.bank); mini.r.render(mini.scene, mini.cam);
+  mini.mesh.rotation.set(0, performance.now() / 1000 * 0.45, 0); mini.mesh.rotateX(mini.bank); if (coarse && (mini.odd = (mini.odd + 1 | 0) & 1)) return; mini.r.render(mini.scene, mini.cam);
   const slot = $('cModelSlot'); if (slot && mini.canvas.parentNode !== slot) slot.appendChild(mini.canvas);
 }
 function drawSpark(k, T) {
@@ -1778,6 +1757,7 @@ addEventListener('keydown', (e) => {
   if (EVS.E && !e.metaKey && !e.ctrlKey && !e.altKey && !menuOpen() && !POPS.some(isOpen) && EVS.E.key(e)) return;
   if (FV.on && FV.phase === 'view' && (e.key === ' ' || e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { e.preventDefault(); if (e.key === ' ') fvPlay(!FV.playing); else fvNudge(e.key === 'ArrowRight' ? 1 : -1, e.shiftKey); return; } // your flight's own time
   if (e.metaKey || e.ctrlKey || e.altKey) return; // (the browser's own shortcuts)
+  if (e.key === 'v' && !(VO.V && VO.V.on)) { voOpen(); return; } if (e.key === 'Escape' && VO.V && VO.V.on) { VO.V.shut(); return; }
   if (e.key === ' ') { if (e.target.closest && e.target.closest('button, a, summary')) return; e.preventDefault(); $('play').click(); } else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); toTime((RUN ? RUN.to : moment()) + (e.key === 'ArrowRight' ? 1 : -1) * (e.shiftKey ? 3600 : 600)); }
   else if (e.key === 'Escape') { if (menuOpen()) setMenu(false); else if (POPS.some(isOpen)) closePops(); else if (APT.on && APT.pick) aptUnpick(); else if (APT.on && !selLive) aptLeave(); else if (FV.on) flClose(); else if (selFlight >= 0 || selAirport >= 0 || selLive || MOV.sel || EX.sel) { fx('close', 'card'); clearSel(); } else if (EX.on) exShow(false); else if (!LIVE.on || LIVE.at != null) goLive(); else wide(); }
   else if (e.key === '/') { e.preventDefault(); openPop('find'); } else if (e.key === '0' || e.key === 'Home') wide(); else if ((e.key === '+' || e.key === '=' || e.key === '-') && !FV.on) flyTo(controls.target.x, controls.target.z, camera.zoom * (e.key === '-' ? 0.5 : 2));
@@ -1785,7 +1765,7 @@ addEventListener('keydown', (e) => {
 
 // a quiet line over the timeline when someone else moves the clock
 let toastT = 0;
-function toast(html) { const t = $('toast'); t.innerHTML = html; t.classList.add('on'); document.body.classList.add('tst'); clearTimeout(toastT); toastT = setTimeout(() => { t.classList.remove('on'); document.body.classList.remove('tst'); }, 2600); }
+function toast(html, ms = 2600) { const t = $('toast'); t.innerHTML = html; t.classList.add('on'); document.body.classList.add('tst'); clearTimeout(toastT); toastT = setTimeout(() => { t.classList.remove('on'); document.body.classList.remove('tst'); }, ms); }
 
 // ---------- you: a name and a plane colour, kept on this device and shown to everyone ----------
 const PALETTE = ['#ff6b4a', '#2f80ed', '#8b5cf6', '#16a37b', '#f2a20c', '#ec4899', '#0ea5b7', '#1f2328'];
@@ -1940,6 +1920,7 @@ addEventListener('pointermove', (e) => {
   else { ptr.ui = 'scr'; ptr.el = null; ptr.u = e.clientX / innerWidth; ptr.v = e.clientY / innerHeight; }
   sendCursor();
 }, { passive: true });
+for (const n of ['pointerup', 'pointercancel']) document.addEventListener(n, (e) => { if (e.pointerType === 'mouse' || !e.isPrimary) return; ptr.in = false; ptr.ui = 'off'; sendCursor(true); }, { passive: true }); // (a finger that has left points at nothing)
 document.addEventListener('mouseout', (e) => { if (!e.relatedTarget) { ptr.in = false; ptr.ui = 'off'; sendCursor(true); } });
 function sendCursor(force) {
   const now = performance.now(); if (!force && now - ptr.sent < 50) return;
@@ -2036,7 +2017,7 @@ const _c = new THREE.Vector3();
 
 // ---------- the room connection ----------
 function connect() {
-  if (SOLO) { here(); return; }
+  if (SOLO) { here(); return; } if (net.ws || net.away) return;
   let ws; try { ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/api/ws?m=2'); } catch { return retry(); }
   net.ws = ws; let pingT = 0;
   const ping = () => ws.readyState === 1 && ws.send(JSON.stringify({ t: 'ping', c: Date.now() }));
@@ -2069,7 +2050,7 @@ function connect() {
   ws.onclose = () => { clearInterval(pingT); net.live = false; net.ws = null; for (const id of [...net.peers.keys()]) dropPeer(id); here(); retry(); };
   ws.onerror = () => {};
 }
-function retry() { const d = Math.min(30000, 800 * 2 ** net.tries++) * (0.7 + Math.random() * 0.6); setTimeout(connect, d); }
+function retry() { if (net.away) return; const d = Math.min(30000, 800 * 2 ** net.tries++) * (0.7 + Math.random() * 0.6); setTimeout(connect, d); }
 
 // ---------- the line of time (strip.js): what it shows and what it does ----------
 const tl = $('tl'), tlc = $('tlc'), TLG = { top: 18, bot: 15 }, INKRGB = '22,25,29', STOPRGB = '217,72,43';
@@ -2201,11 +2182,12 @@ let ASK = null, askP = null, askRows = null;
 const askLoad = () => askP || (askP = Promise.all([import('/ask.js'), loadAirports().catch(() => []), evLoad()]).then(([m]) => { ASK = m; if (isOpen('find')) runSearch(); return m; }).catch((e) => { trouble('ask', e); return null; }));
 const askCtx = () => ({ airports: AIRPORTS || [], events: EVLIST || [], now: Date.now(), tz: Intl.DateTimeFormat().resolvedOptions().timeZone, lab: LAB, apt: !NOGL, land: !NOGL });
 const fmtMin = (m) => { const h = Math.floor(m / 60) % 24; return `${((h + 11) % 12) + 1}:${String(Math.round(m % 60)).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`; };
+const CARGO = /^(?:FX|5X|5Y|K4|GB|NC|CV|CK|3S|KZ|PO|M6|5C|C8|QY|D0|8C|FDX|UPS|GTI|ABX|CLX|CKS|PAC)\s?\d/i; // (they carry boxes: no seat on them)
 async function routeRows(q) {
   const u = new URLSearchParams({ o: q.o.slice(0, 5).join(','), d: q.d.slice(0, 5).join(',') }); if (q.al) u.set('al', q.al);
   const j = await fetch('/api/route?' + u).then((r) => (r.ok ? r.json() : null)).catch(() => null);
   const date = q.date || '', inTod = (m) => !q.tod || (q.tod.from <= q.tod.to ? m >= q.tod.from && m <= q.tod.to : m >= q.tod.from || m <= q.tod.to);
-  const rows = ((j && j.flights) || []).map((f) => { const o = apByIata(f.o), min = f.tods && f.tods.length && o ? (((f.tods[0] + offMin(apObj(o), REC_DAY)) % 1440) + 1440) % 1440 : null; return { kind: 'rf', code: f.code, o: f.o, d: f.d, date, min }; })
+  const rows = ((j && j.flights) || []).filter((f) => !CARGO.test(f.code)).map((f) => { const o = apByIata(f.o), min = f.tods && f.tods.length && o ? (((f.tods[0] + offMin(apObj(o), REC_DAY)) % 1440) + 1440) % 1440 : null; return { kind: 'rf', code: f.code, o: f.o, d: f.d, date, min }; })
     .filter((r) => r.min == null || inTod(r.min)).sort((a, b) => (a.min == null) - (b.min == null) || a.min - b.min).slice(0, 12);
   tally('route looked up', { from: q.o[0], to: q.d[0], found: rows.length, answered: !!j }); return { ok: !!j, rows };
 }
@@ -2448,7 +2430,7 @@ function liveHud(n) {
 const P3 = (lat, lon, y = 0) => { const [x, yN] = placeLL(lat, lon); return new THREE.Vector3(x, y, -yN); };
 const FILM_URL = 'https://burningstudioproductions.com';
 const filmHouse = (() => {
-  const g = new THREE.Group(), white = card({ color: '#ffffff' }), roofM = card({ color: '#efece6', flatShading: true }), dark = paint({ color: '#3a3f46' });
+  const g = new THREE.Group(), white = card({ color: '#ffffff' }), roofM = card({ color: '#efece6', flatShading: true }), dark = matte({ color: '#3a3f46' });
   const box = (w, h, d, m, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y + h / 2, z); return o; };
   g.add(box(0.026, 0.016, 0.02, white));
   const r = new THREE.Mesh(new THREE.CylinderGeometry(0.0001, 0.0175, 0.012, 4, 1), roofM); r.rotation.y = Math.PI / 4; r.scale.set(1.05, 1, 0.82); r.position.y = 0.022; g.add(r);
@@ -2478,15 +2460,6 @@ function updateArc(T) {
 }
 
 // everyone's cargo jet as a small 3D plane flying over the map, and its tractor beam when it lifts a flight
-const JET_GEO = (() => {
-  const parts = [], add = (g, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { g.rotateX(rx); g.rotateY(ry); g.rotateZ(rz); g.translate(x, y, z); const n = g.toNonIndexed(); n.deleteAttribute('uv'); parts.push(n); };
-  add(new THREE.CapsuleGeometry(0.11, 0.62, 4, 10), 0, 0, 0, 0, 0, Math.PI / 2);        // fuselage along x
-  add(new THREE.BoxGeometry(0.2, 0.025, 1.0), 0.05, 0.09, 0);                            // high wing
-  add(new THREE.BoxGeometry(0.12, 0.02, 0.38), -0.4, 0.17, 0);                           // tailplane
-  add(new THREE.BoxGeometry(0.16, 0.2, 0.02), -0.4, 0.08, 0);                            // fin
-  for (const z of [-0.36, -0.2, 0.2, 0.36]) add(new THREE.CylinderGeometry(0.035, 0.035, 0.12, 8), 0.14, 0.05, z, 0, 0, Math.PI / 2);
-  return mergeGeometries(parts);
-})();
 const beamU = { time: { value: 0 } };
 const BEAM_GEO = (() => { const g = new THREE.CylinderGeometry(0.25, 1, 1, 24, 1, true); g.translate(0, 0.5, 0); return g; })();
 function beamMaterial(color) {
@@ -2496,8 +2469,8 @@ function beamMaterial(color) {
 }
 function jetFor(c) {
   if (c.jet) return c.jet;
-  const m = new THREE.Mesh(JET_GEO, gloss({ color: c.color }));
-  m.renderOrder = 7; scene.add(casts(m)); if (!m.geometry.attributes.uv) dress(THREE, m.geometry, 2, true);
+  const m = new THREE.Mesh(jetGeo(), livery(THREE, { color: c.color }, { near: true }));
+  m.renderOrder = 7; scene.add(casts(m));
   const b = new THREE.Mesh(BEAM_GEO, beamMaterial(c.color)); b.visible = false; b.renderOrder = 8; b.frustumCulled = false; scene.add(b);
   c.jet = m; c.beam = b; c.carryWas = null; return m;
 }
@@ -2940,7 +2913,7 @@ function dropMove() { if (EX.sel) { const k = EX.sel.mark; EX.sel = null; if (EX
 // close up a town shows its lines, its stations and the companies that rent or run something. The guide (guide.js) has the rest: stays, food, rides
 const EX = { on: false, kind: 'all', P: null, load: null, tab: '', sel: null, here: null, hereT: 0, hits: [], hi: -1, seek: 0, key: '' }, EX_SHOW = [['all', 'everything'], ['metro', 'metros'], ['fun', 'adventures'], ['wheels', 'cars & boats']], EX_DOCK = [['around', 'metro & bus'], ['fun', 'adventures'], ['wheels', 'cars & vans'], ['ride', 'airport ride'], ['sleep', 'stay'], ['eat', 'eat'], ['do', 'see & do'], ['fly', 'flights']];
 const zoomFor = (Z) => 2 ** Z * 512 / GEO.W * (camera.top - camera.bottom) / innerHeight, ccAt = (x, y) => { const n = G.pieceAt ? G.pieceAt(x, y) : -1; return n >= 0 ? ((G.cc || (G.cc = (G.data.cc || '').split(' ')))[n] || '') : ''; };
-function exLoad() { return EX.load ||= Promise.all([part('./places.js'), part('./models.js')]).then(([m, k]) => { const P = m.default({ THREE, G, group: NEARG, models: k.default, material: paint(), coarse, reduce: REDUCE }); P.changed = exDraw; P.left = () => { if (EX.sel) clearSel(); if (isOpen('guide')) closePop('guide'); exDraw(); }; if (FIN) P.born = (q) => FIN.track(q); return Promise.all([part('./hub.js'), joins(P.meshes)]).then(([h]) => { EX.H = h; EX.P = P; exDraw(); return P; }); }).catch((e) => { trouble('places', e); EX.load = null; EX.wait = performance.now() + 20000; if (EX.on) toast('That did not load. Try again.'); return null; }); }
+function exLoad() { return EX.load ||= Promise.all([part('./places.js'), part('./models.js')]).then(([m, k]) => { const P = m.default({ THREE, G, group: NEARG, models: k.default, material: matte(), coarse, reduce: REDUCE }); P.changed = exDraw; P.left = () => { if (EX.sel) clearSel(); if (isOpen('guide')) closePop('guide'); exDraw(); }; if (FIN) P.born = (q) => FIN.track(q); return Promise.all([part('./hub.js'), joins(P.meshes)]).then(([h]) => { EX.H = h; EX.P = P; exDraw(); return P; }); }).catch((e) => { trouble('places', e); EX.load = null; EX.wait = performance.now() + 20000; if (EX.on) toast('That did not load. Try again.'); return null; }); }
 function exFrame(dt) { if (!ready || !moveOn()) return; if (FV.on) { if (EX.P) EX.P.frame(camera, dt, { stands: 0, lines: false, spots: false, rest: true }); return; } const now = performance.now(); if (!EX.P) { if (MOV.on.lines && G.Z > 10.2 && now > Math.max(MOV_AT, EX.wait || 0)) exLoad(); } else EX.P.frame(camera, dt, { stands: EX.on ? 1 : 0, kind: EX.kind, lines: MOV.on.lines && !evsOn(), spots: EX.on && (/^(fun|wheels)$/.test(EX.tab) ? EX.tab : true) });
   if (now > EX.hereT) { EX.hereT = now + 500; const h = G.Z > 9.4 ? townHere() : null, n = h ? h.name : ''; if ((EX.here ? EX.here.name : '') !== n) { $('exName').textContent = n; $('exBtn').classList.toggle('near', !!n); } EX.here = h; } }
 // the town in the middle of the view, or at (ax, az): the biggest of the names close to it
@@ -2949,9 +2922,55 @@ function townHere(ax = G.x, az = -G.y) { let b = null, bs = 1e9; ax = GEO.near(a
 // ---------- events (events.js): what is happening and what has happened, watched from above on this same map ----------
 const EVS = { E: null, load: null };
 { const put = () => { const r = $('exBtn').getBoundingClientRect(); if (r.width) document.documentElement.style.setProperty('--evx', Math.round(r.right + 8) + 'px'); }; new ResizeObserver(put).observe($('exBtn')); addEventListener('resize', put); put(); }
-function evsLoad() { return EVS.load ||= Promise.all([part('./events.js'), part('./models.js')]).then(([m, k]) => { const E = m.default({ THREE, G, group: NEARG, models: k.default, material: paint(), camera, controls, reduce: REDUCE, coarse, esc, flyTo, zoomFor, fx, tally, passOn, tilt: Math.sin(HOME.el), cover: (px) => { LIFT.px = px; }, born: FIN ? (q) => FIN.track(q) : null, changed: () => { address(); $('evBtn').setAttribute('aria-expanded', String(!!(EVS.E && EVS.E.on))); } }); return EVS.E = E; }).catch((e) => { trouble('events', e); EVS.load = null; toast('Events did not load. Try again.'); return null; }); }
+function evsLoad() { return EVS.load ||= Promise.all([part('./events.js'), part('./models.js')]).then(([m, k]) => { const E = m.default({ THREE, G, group: NEARG, models: k.default, material: matte(), camera, controls, reduce: REDUCE, coarse, esc, flyTo, zoomFor, fx, tally, passOn, tilt: Math.sin(HOME.el), cover: (px) => { LIFT.px = px; }, born: FIN ? (q) => FIN.track(q) : null, changed: () => { address(); $('evBtn').setAttribute('aria-expanded', String(!!(EVS.E && EVS.E.on))); } }); return EVS.E = E; }).catch((e) => { trouble('events', e); EVS.load = null; toast('Events did not load. Try again.'); return null; }); }
 async function evsShow(on) { const E = on ? await evsLoad() : EVS.E; if (!E) return; if (on) { exShow(false); closePops(); if (FV.on || JR.on) flClose(); if (APT.on) aptLeave(); clearSel(); if (!LIVE.on || LIVE.at != null) goLive(); } E.show(on); }
 $('evBtn').onclick = () => { fx('press'); const on = !(EVS.E && EVS.E.on); if (on) tally('events opened'); evsShow(on); };
+// ---------- voice (voice.js): said, and done. What the search box, the menu and the panels can do, by speaking; the words are read here on the device by ask.js and say.js
+const VO = { V: null, load: null, last: null }, voNo = (no) => ({ no });
+const voLoad = () => VO.load ||= part('./voice.js').then((m) => (VO.V = m.default(voHooks))).catch((e) => { trouble('voice', e); VO.load = null; return null; });
+const voStage = (trip) => (trip ? 'trip' : evsOn() ? (EVS.E.film || EVS.E.view === 'film' ? 'film' : 'events') : FV.on || JR.on || isOpen('flight') ? 'flight' : EX.on && EX.P && EX.P.town ? 'town' : !LIVE.on || LIVE.at != null ? 'day' : POPS.some(isOpen) || EX.on || selLive || selFlight >= 0 || selAirport >= 0 || EX.sel || MOV.sel ? 'card' : '');
+const voButtons = () => [...document.querySelectorAll('button, a[href], [role=button]')].filter((b) => !b.closest('#vo, #voBtn, #names, #fade') && !b.disabled && !b.hidden && (b.closest('#menu, #who') || b.getClientRects().length && getComputedStyle(b).visibility !== 'hidden')).map((el) => ({ el, name: (el.getAttribute('aria-label') || el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 60) })).filter((b) => b.name.length > 1);
+const voClear = () => { closePops(); setMenu(false); if (evsOn()) EVS.E.show(false); if (APT.on) aptLeave(); if (FV.on || JR.on || isOpen('flight')) flClose(); clearSel(); if (EX.on) exShow(false); };
+const voFly = (P, tilt = 0.5) => { if (!P.length) return; const c = P.map(([la, lo]) => placeLL(la, lo)), x0 = c[0][0], X = c.map((q) => GEO.near(q[0], x0)), Z = c.map((q) => -q[1]), a = Math.min(...X), b = Math.max(...X), u = Math.min(...Z), v = Math.max(...Z), k = (camera.top - camera.bottom) / innerHeight, si = Math.sin(HOME.el), side = innerHeight <= 480 && innerWidth >= 560 ? 0.54 : 1, free = innerHeight * (side < 1 ? 0.92 : tilt), zoom = Math.min(zoomFor(P.length > 1 ? 7 : 7.6), innerWidth * side * 0.68 * k / Math.max(b - a, 1e-4), free * 0.62 * k / Math.max((v - u) * si + (b - a) * 0.12, 1e-4)); follow = false; flyTo((a + b) / 2 + innerWidth * (1 - side) / 2 * k / zoom, (u + v) / 2 + (innerHeight / 2 - free * 0.62) * k / zoom / si, zoom); };
+// a small picture of one of the miniatures, drawn once by the map's own renderer
+const voPics = new Map(), VO_AS = { place: 'pin', plane: 'plane', stop: 'plane', who: 'crowd', group: 'crowd', event: 'crowd', ship: 'ship', stay: 'hall', mark: 'hall', quake: 'wave' };
+function voMini(kind) {
+  const k = VO_AS[kind]; if (!k || NOGL || XR.on) return ''; if (voPics.has(k)) return voPics.get(k); voPics.set(k, '');
+  part('./models.js').then((m) => { try { const M = m.default(THREE, { fine: 1 }), g = M[k]; if (!g) return; const n = 216, rt = new THREE.WebGLRenderTarget(n, n, { samples: 4 }), s = new THREE.Scene(), c = new THREE.PerspectiveCamera(24, 1, 0.1, 50), mat = painted(THREE, matte({ color: k === 'pin' || k === 'plane' ? '#ff6b4a' : '#7d90ad' })), o = new THREE.Mesh(g, mat); g.computeBoundingSphere(); const b = g.boundingSphere, r = b.radius; s.add(o, new THREE.HemisphereLight('#ffffff', '#d9dde3', 2.1)); const d = new THREE.DirectionalLight('#ffffff', 2.3); d.position.set(-2, 4, 3); s.add(d); s.background = new THREE.Color('#f4f5f6'); o.rotation.y = -0.7; c.position.set(b.center.x, b.center.y + r * 2.4, b.center.z + r * 5.6); c.lookAt(b.center); const was = renderer.getRenderTarget(), auto = renderer.autoClear, sh = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false; renderer.autoClear = true; renderer.setRenderTarget(rt); renderer.render(s, c); const px = new Uint8Array(n * n * 4); renderer.readRenderTargetPixels(rt, 0, 0, n, n, px); renderer.setRenderTarget(was); renderer.autoClear = auto; renderer.shadowMap.autoUpdate = sh; rt.dispose(); mat.dispose();
+    const cv = document.createElement('canvas'); cv.width = cv.height = n; const x = cv.getContext('2d'), im = x.createImageData(n, n), L = Uint8Array.from({ length: 256 }, (_, i) => Math.round(255 * (i / 255 <= 0.0031308 ? 12.92 * i / 255 : 1.055 * (i / 255) ** (1 / 2.4) - 0.055))); for (let y = 0; y < n; y++) for (let q = 0; q < n; q++) { const a = ((n - 1 - y) * n + q) * 4, e = (y * n + q) * 4; im.data[e] = L[px[a]]; im.data[e + 1] = L[px[a + 1]]; im.data[e + 2] = L[px[a + 2]]; im.data[e + 3] = 255; } x.putImageData(im, 0, 0); voPics.set(k, cv.toDataURL()); } catch (e) { trouble('voice', e); } }).catch(() => {});
+  return '';
+}
+const byDay = (rows, o, d) => { const by = (r) => o.indexOf(r.o) * 2 + d.indexOf(r.d) * 2 + (r.min == null ? 2 : r.min < 420 || r.min > 1260 ? 1.5 : 0); return rows.sort((a, b) => by(a) - by(b)); };
+const voHooks = { esc, tally, reduce: REDUCE, get ask() { return ASK; }, load: askLoad, fx, me: () => { const n = store.get('grounded.name') || ''; return / \d\d$/.test(n) ? '' : n.slice(0, 24); /* (a name of their own, not one that was given out) */ }, stage: voStage, clear: () => voClear(), buttons: voButtons, fit: voFly, mini: voMini,
+  ctx: (on) => ({ ...askCtx(), on: on || voStage(null) }), where: (c) => { const a = apByIata(c); return a ? [a[4], a[5]] : null; }, about: (codes) => codes.length === 1 ? codes[0] : codes.slice(0, 3).join(', '), day: (ymd) => new Date(ymd + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }), code: (c) => spacedCode(c),
+  project: () => { camera.updateMatrixWorld(); const v = new THREE.Vector3(); return ([la, lo]) => { const [x, y] = placeLL(la, lo); v.set(GEO.near(x, G.x), 0, -y).project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; }; },
+  route: async (o, d, date) => { const { rows } = await routeRows({ o, d, date }); return byDay(rows, o, d).slice(0, 6).map((r) => ({ code: r.code, o: r.o, d: r.d, at: r.min != null ? 'about ' + fmtMin(r.min) : '', date: r.date })); }, // (the city's main airport first, and by day)
+  flight: (f) => { flToggle(true, true); flEl('flCode').value = f.code; VIA = 'voice'; flOpen(f.code, f.date, { o: f.o, d: f.d, src: 'leg' }); },
+  makeTrip: async (body) => { const r = await fetch('/api/plan', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }), j = r.ok ? await r.json() : null; if (!j || !j.links || !j.links.own) return false; tally('trip made', { how: 'voice', people: body.names.length }); location.assign('/t/' + j.links.own); return true; },
+  act: async (a) => {
+    const film = evsOn() && EVS.E.film; VO.last = a.do;
+    if (a.do === 'run') { const E = await evsLoad(); if (!E) return voNo('Events did not load. Try again.'); await evsShow(true); const t = await E.run(a.q); return t ? { say: t } : null; }
+    if (a.do === 'stop') { voClear(); openEvent(a.id); voFly([[48.5, -124], [25, -68]], 0.72); return { say: a.say }; }
+    if (a.do === 'step') { if (film) { EVS.E.step(a.by, a.to); return null; } if (FV.on) { if (a.to != null) fvNudge(a.to < 0 ? 99 : -99, true); else fvNudge(a.by); return null; } if (isOpen('hist') && a.by < 0) { closePops(); return null; } if (!LIVE.on || LIVE.at != null) { toTime(moment() + (a.by || -6) * 1800); return null; } voClear(); return null; }
+    if (a.do === 'play') { if (evsOn() && EVS.E.play(a.on)) return null; if (FV.on) { fvPlay(a.on); return null; } if (LIVE.on && LIVE.at == null) { if (a.on) $('play').click(); return null; } setPlaying(a.on); return null; }
+    if (a.do === 'pace') { const S = SPEEDS.map((s) => s[0]).sort((x, y) => x - y), i = S.indexOf(net.clock.speed), v = S[clamp((i < 0 ? 1 : i) + a.by, 0, S.length - 1)]; if (LIVE.on && LIVE.at == null) return null; if (shared()) setClock(net.clock.playing, clockT(), v, 'speed'); else own(net.clock.playing, v); syncButtons(); return null; }
+    if (a.do === 'archive') { if (evsOn()) EVS.E.archive(a.tab); return null; }
+    if (a.do === 'zoom') { follow = false; flyTo(controls.target.x, controls.target.z, camera.zoom * a.by); return null; }
+    if (a.do === 'pan') { follow = false; const w = (camera.right - camera.left) / camera.zoom * 0.42, h = (camera.top - camera.bottom) / camera.zoom * 0.42 / Math.sin(HOME.el); flyTo(controls.target.x + a.way[0] * w, controls.target.z - a.way[1] * h, camera.zoom); return null; }
+    if (a.do === 'world') { voClear(); wide(); return null; }
+    if (a.do === 'live') { if (evsOn()) evsShow(false); if (FV.on) flClose(); goLive(); return null; }
+    if (a.do === 'clear') { voClear(); return null; }
+    if (a.do === 'here') { voClear(); flyTo(HOME.target.x, HOME.target.z, zoomFor(6.4)); return null; }
+    if (a.do === 'any') { await spotLoad(); const K = Object.keys(SPOT.SPOTS), id = K[Math.floor(Math.random() * K.length)]; voClear(); lmGo(id); return null; }
+    if (a.do === 'mark') { await spotLoad(); voClear(); lmGo(a.id); return null; }
+    if (a.do === 'go') { const now = EX.on && EX.P && EX.P.town; if (!a.q && now) { exGuide(a.tab); return null; } const L = await towns(a.q || ''), t = L[0]; if (!t) return voNo(a.guess ? 'Say that another way' : `No town called ${a.q}`); if (a.guess && plainName(t.name) !== plainName(a.q)) return voNo('Say that another way'); if (evsOn()) evsShow(false); closePops(); clearSel(); await exTown(t, { tab: a.tab || '' }); return null; }
+    if (a.do === 'press') { const el = a.id ? $(a.id) : (voButtons()[a.i] || {}).el; if (!el) return voNo('That is not here right now'); if (a.id === 'layersBtn' || a.id === 'histBtn') { closePops(); openPop(a.id === 'layersBtn' ? 'layers' : 'hist'); } else if (a.id === 'evBtn') { if (!evsOn()) el.click(); } else if (a.id === 'exBtn') { if (!EX.on) el.click(); } else el.click(); return null; }
+    if (a.do === 'point') { const el = (voButtons()[a.i] || {}).el; if (el) { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.focus(); } return voNo(`Tap “${a.say}” yourself`); }
+    if (a.do === 'ask') { const q = a.q; if (q.kind === 'plan' && !(q.legs || []).length) { flToggle(true); return null; } const l = q.kind === 'plan' ? { ...q.legs[0], tod: null } : q; if (q.kind === 'route' || q.kind === 'plan') { if (!l.o.length || !l.d.length) return voNo('From where, and to where?'); const { ok, rows } = await routeRows(l); if (!rows.length) return voNo(ok ? 'No nonstop flights found there' : 'The route lookup did not answer. Try again.'); const nm = (c) => { const x = apByIata(c[0]); return x ? String(x[2]).replace(/\s*[(,/].*$/, '') : c[0]; }; return { list: byDay(rows, l.o, l.d).slice(0, 6).map((r) => ({ code: r.code, name: spacedCode(r.code), o: r.o, d: r.d, date: r.date, at: r.min != null ? 'about ' + fmtMin(r.min) : '', from: nm(l.o), to: nm(l.d), day: voHooks.day(l.date || todayISO()) })) }; }
+      if (evsOn() && q.kind !== 'layer') EVS.E.show(false); $('q').value = q.kind === 'flight' && q.date === todayISO() ? 'today' : ''; doAsk(q); $('q').value = ''; return null; }
+    return null; } };
+const voOpen = () => { fx('open'); if (VO.V) VO.V.open(); else voLoad().then((V) => V && V.open()); if (!ASK) askLoad(); };
+$('voBtn').onclick = voOpen; if (!cine && !Q.has('og') && !Q.has('shot')) setTimeout(() => (window.requestIdleCallback || setTimeout)(() => voLoad()), 6000); // (there before it is first tapped: a phone lets a page listen only straight from the tap)
 const evsOn = () => !!(EVS.E && EVS.E.on), evsOff = () => { if (evsOn()) EVS.E.show(false); }; // (whatever is chosen elsewhere, by search say, takes the stage)
 const LM = { L: null, load: null, wait: 0, due: SEE ? SEE.mark : '', say: () => '' };
 function lmLoad() { return LM.load ||= part('./landmarks.js').then(async (m) => { const L = m.default({ THREE, G, group: NEARG, material: card({ color: '#ffffff', vertexColors: true, normalMap: null, roughnessMap: null, transparent: true }), coarse, reduce: REDUCE }); LM.say = m.say; if (FIN) { L.born = (q) => FIN.track(q); L.gone = (q) => FIN.untrack(q); } await joins(L.meshes); return LM.L = L; }).catch((e) => { trouble('landmarks', e); LM.load = null; LM.wait = performance.now() + 20000; return null; }); }
@@ -3151,7 +3170,7 @@ function planFor(date, r) {
 let jrPlane = null, jrEnds = null, jrDots = null;
 function jrBuild() {
   if (jrGlass) return;
-  jrPlane = casts(new THREE.Mesh(heroGeometry(), gloss({ color: new THREE.Color(...SEL).multiplyScalar(0.9), transparent: true, roughness: 0.28, clearcoat: 1, clearcoatRoughness: 0.06, envMapIntensity: 1.12 }))); if (FIN) FIN.track(jrPlane); jrPlane.matrixAutoUpdate = false; jrPlane.frustumCulled = false; jrPlane.renderOrder = 7;
+  jrPlane = casts(new THREE.Mesh(fullPlane(NARROW), livery(THREE, { color: new THREE.Color(...SEL).multiplyScalar(0.9), transparent: true }, { near: true }))); if (FIN) FIN.track(jrPlane); jrPlane.matrixAutoUpdate = false; jrPlane.frustumCulled = false; jrPlane.renderOrder = 7;
   jrShadow = jrShadowMake(); jrShadow.matrixAutoUpdate = false; jrShadow.visible = false; scene.add(jrShadow);
   jrDots = new THREE.Points(new THREE.BufferGeometry(), tripDots(new THREE.PointsMaterial({ size: 2.8, sizeAttenuation: false, transparent: true, depthWrite: false }), 2)); jrDots.frustumCulled = false; jrDots.renderOrder = 6; scene.add(jrDots);
   jrEnds = [0, 1].map((i) => { const m = new THREE.Mesh(new THREE.RingGeometry(0.62, 1, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: i ? 0xffffff : new THREE.Color(...INK), side: THREE.DoubleSide, depthWrite: false })); m.renderOrder = 6; return m; });
@@ -3650,7 +3669,7 @@ function lvDots(P, D) { const n = clamp(Math.round((D || 1000) / 9), 40, 1200), 
 const tripDots = (m, n) => { const u = m.userData.u = { uH: HYU, uE: { value: 0 }, uN: { value: n - 1 }, uStep: { value: 1 }, uRev: { value: 1 }, uGap: { value: new THREE.Vector2(-1, -1) } }; m.onBeforeCompile = (s) => { Object.assign(s.uniforms, u); s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${TRIPG} uniform float uN, uStep, uRev; uniform vec2 uGap;`).replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.y = tripY(transformed.y, float(gl_VertexID) / uN);').replace(/\}\s*$/, 'float lvU = float(gl_VertexID) / uN; if (mod(float(gl_VertexID), uStep) > 0.5 || lvU > uRev || (lvU > uGap.x && lvU < uGap.y)) gl_Position = vec4(2.0, 2.0, 2.0, 1.0); }'); s.fragmentShader = s.fragmentShader.replace('void main() {', 'void main() { vec2 q = gl_PointCoord - 0.5; if (dot(q, q) > 0.25) discard;'); }; return m; };
 function updateLogViz() {
   const on = FV.on && !REC.on && !XR.on, rv = smooth(0.4, 1, FV.reveal), t = on ? fvShownT() : 0, keep = new Set(), size = planeSize() * 1.7;
-  if (!lvPlanes) { lvPlanes = new THREE.InstancedMesh(PM[5].geometry, gloss({ color: 0xffffff }), 48); lvPlanes.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(48 * 3), 3); lvPlanes.frustumCulled = false; casts(lvPlanes); lvPlanes.renderOrder = 7; lvPlanes.count = 0; scene.add(lvPlanes); }
+  if (!lvPlanes) { lvPlanes = new THREE.InstancedMesh(fullPlane(NARROW), livery(THREE), 48); lvPlanes.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(48 * 3), 3); lvPlanes.frustumCulled = false; casts(lvPlanes); lvPlanes.renderOrder = 7; lvPlanes.count = 0; scene.add(lvPlanes); }
   let n = 0; const m = lvPlanes.instanceMatrix.array, col = lvPlanes.instanceColor.array, c3 = new THREE.Color();
   for (const e of LOG.list) {
     if (!e.plan) continue; let v = LV.get(e); keep.add(e); if (v && v.userData.P !== e.plan.pts && on && !isFocus(e)) { scene.remove(v); v.geometry.dispose(); v.material.dispose(); v = null; }
@@ -3679,7 +3698,7 @@ function ownMarks() {
   return out;
 }
 function updateMarks() {
-  if (!mkPlanes) { mkPlanes = new THREE.InstancedMesh(PM[5].geometry, gloss({ color: 0xffffff }), 64); mkPlanes.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(64 * 3), 3); mkPlanes.frustumCulled = false; casts(mkPlanes); mkPlanes.renderOrder = 7; scene.add(mkPlanes);
+  if (!mkPlanes) { mkPlanes = new THREE.InstancedMesh(fullPlane(NARROW), livery(THREE), 64); mkPlanes.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(64 * 3), 3); mkPlanes.frustumCulled = false; casts(mkPlanes); mkPlanes.renderOrder = 7; scene.add(mkPlanes);
     mkRings = new THREE.InstancedMesh(new THREE.RingGeometry(0.8, 1, 40), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, depthTest: false, side: THREE.DoubleSide, forceSinglePass: true }), 64); mkRings.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(64 * 3), 3); mkRings.frustumCulled = false; mkRings.renderOrder = 8; scene.add(mkRings); }
   const on = LIVE.on && LIVE.at == null && !FV.on && !REC.on; let n = 0; if (!on) MARKCS.clear(); // (your flights are marked on the live sky, not on the last day's)
   if (on) {
@@ -3828,6 +3847,7 @@ function jrSeen(row) {
     jrRedraw(); flRender(); if (first && was && FV.on && JR.pts) { fvPlay(false); JR.scrub = null; fvEnter(true); } else if (first && (!FV.on || FV.phase === 'view')) jrFrame();
 }
 setInterval(() => { if (JR.on && !document.hidden) { jrPoll(false); tripLoad(); flStatus(); } }, 5000);
+let awayT = 0; document.addEventListener('visibilitychange', () => { clearTimeout(awayT); if (SOLO) return; if (document.hidden) awayT = setTimeout(() => { net.away = true; if (net.ws) net.ws.close(); }, 30000); else if (net.away) { net.away = false; connect(); } }); // (a page put away leaves the room, and is back when it is looked at)
 document.addEventListener('visibilitychange', () => { if (document.hidden) { paceKeep(); return; } if (LIVE.on) pollLive(); if (JR.on) { jrPoll(false); tripLoad(); flStatus(); } });
 // a phone pans the page up to show a field above its keyboard and can leave it there; with nothing in focus the page goes back
 if (coarse) addEventListener('focusout', () => setTimeout(() => { const a = document.activeElement; if (!a || !/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) scrollTo(0, 0); }, 80));
@@ -4289,7 +4309,7 @@ async function flFromPath() { const m = (Q.has('f') ? '/f/' + Q.get('f') : locat
 $('flLog').addEventListener('click', async (ev) => {
   const b = ev.target.closest('button[data-a]'); if (!b) return; const e = LOG.list[+b.dataset.i]; if (!e) return; fx('press');
   if (b.dataset.a === 't') { const used = Math.max(0, ...LOG.list.map((q) => q.t | 0)); const was = isFocus(e); e.t = ((e.t | 0) + 1) % Math.min(8, used + 2); if (was) JR.t = e.t; LOG.ver++; logSave(); logRender(); if (JR.on) flUrl(); return; }
-  if (b.dataset.a === 'rm') { const was = isFocus(e); logRemove(e); tally('flight removed', { flights: LOG.list.length }); if (!was) { if (JR.on) flUrl(); return; }
+  if (b.dataset.a === 'rm') { const was = isFocus(e); logRemove(e); tally('flight removed', { flights: LOG.list.length }); toast(`${esc(spacedCode(e.code))} removed <button type="button" id="undoFl">Undo</button>`, 6000); $('undoFl').onclick = () => { $('toast').classList.remove('on'); document.body.classList.remove('tst'); const h = OWN.had.get(e); if (h) OWN.had.set(e, { ...h, gone: false }); if (!LOG.list.includes(e)) LOG.list.push(e); LOG.ver++; logSave(); logRender(); tally('flight put back'); }; if (!was) { if (JR.on) flUrl(); return; }
     const now = Date.now(), next = logSorted().filter((q) => q.plan).sort((a, c) => Math.abs(a.plan.t0 - now) - Math.abs(c.plan.t0 - now))[0];
     if (next) VIA = 'the next one'; if (next) flOpen(next.code, next.date, next.o ? { o: next.o, d: next.d, src: 'saved' } : null, { t: next.t, keep: false }); else flClose(); return; }
   if (b.dataset.a === 'go') { flEl('flCode').value = e.code; VIA = 'list'; flOpen(e.code, e.date, e.o ? { o: e.o, d: e.d, src: LOG.shared ? 'shared' : 'saved' } : null, { t: e.t, keep: false }); }
@@ -4322,7 +4342,7 @@ async function aptEnter(code) {
   const q = await Promise.race([got, new Promise((r) => setTimeout(r, 700, 'late'))]); APT.busy = false; if (!APT.on || APT.id !== code) return; if (q === 'late') flyTo(x, -y, zoomFor(13.4), false, true);
   const [m, L] = (q === 'late' ? await got : q) || []; if (!APT.on || APT.id !== code) return;
   if (!m || !L || !Array.isArray(L.rw)) { toast('That airport could not be loaded just now'); aptLeave(); return; }
-  try { APT.M = m.openAirport({ THREE, parent: scene, camera, near: nearX, placeLL, up: (ft) => hy(0.02 + clamp(ft, 0, 45000) / 40000), heroGeometry, paint: ENV ? () => gloss({ color: 0xffffff }) : null, casts, dpr: dotsNow, L, coarse, accent: JR.on ? threadColor(JR.t) : '#ff6b4a', mark: aptMark(), codeOf: csSay,
+  try { APT.M = m.openAirport({ THREE, parent: scene, camera, near: nearX, placeLL, up: (ft) => hy(0.02 + clamp(ft, 0, 45000) / 40000), heroGeometry: () => fullPlane(NARROW), paint: () => livery(THREE), vanGeometry: () => vanGeometry(THREE), painted: () => painted(THREE, matte()), casts, dpr: dotsNow, L, coarse, accent: JR.on ? threadColor(JR.t) : '#ff6b4a', mark: aptMark(), codeOf: csSay,
     lenOf: (t) => { const k = cabType(t), ty = k && CAB ? CAB.types[k] : null; return ty && ty.length_m ? ty.length_m : 0; }, say: aptSay }); }
   catch (e) { trouble('airport', e); toast('That airport could not be drawn on this device'); aptLeave(); return; }
   APT.L = L; APT.x = APT.M.x; APT.z = APT.M.z; joins(APT.M.meshes); if (q !== 'late') flyTo(...aptAim(), false, true);
@@ -4372,16 +4392,22 @@ $('aptShare').onclick = () => { fx('press'); passOn(`${$('aptName').textContent 
 document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('[data-apt]'); if (b) { e.preventDefault(); aptEnter(b.dataset.apt); } });
 
 let XRF = null; // the current XRFrame while immersive
+// a phone left lying for a minute, with only the live traffic going by: every other picture, which spares its battery. A touch, and it is all there again
+const REST = { at: performance.now(), on: false, odd: 0 }; for (const n of ['pointerdown', 'pointermove', 'wheel', 'keydown']) addEventListener(n, () => { REST.at = performance.now(); }, { passive: true, capture: true });
+const restful = (now) => coarse && now - REST.at > 60000 && !fly && !RUN && !FV.on && !REC.on && !CINE.on && !XR.on && !follow && !(OPEN && OPEN.on) && !(TOUR && TOUR.on) && !evsOn() && !(VO.V && VO.V.on);
 function frame(now, xrFrame) {
+  REST.on = restful(now); if (REST.on && (REST.odd ^= 1)) return;
   XRF = xrFrame || null;
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
   if (!innerWidth || !innerHeight || cine) return;
   if (CABIN && document.body.classList.contains('cabin-open')) { last = now; return; } // inside the cabin: the map rests
+  if (VO.V) VO.V.frame(dt, now); LIV.t.value = now / 1000 % 3600; LIV.ppu.value = XR.on ? 1e9 : innerHeight * camera.zoom / (camera.top - camera.bottom); // (propellers turn; a plane near enough shows what it wears)
   terrFrame(dt);
   if (!ready) return; // (nothing to show yet: the shaders are being made, side by side)
   time.playing = net.clock.playing || !!RUN; time.speed = net.clock.speed; tick(dt);
   const pf0 = step(dt, now / 1000), pf1 = performance.now();
-  if (REC.on) recCamera(now); { const v = !REC.on && !evsOn() && (MOV.on.planes || FV.on || !!selLive || selFlight >= 0); for (const P of PM) P.visible = v; if (PF) PF.visible = v; if (trails) trails.visible = v && !(TOUR && TOUR.cam); } // the video: only the journey
+  if (REC.on) recCamera(now); { const v = !REC.on && !evsOn() && (MOV.on.planes || FV.on || !!selLive || selFlight >= 0); for (const P of PM) P.visible = v; for (const P of PMF) if (P) P.visible = v; if (PF) PF.visible = v; if (trails) trails.visible = v && !(TOUR && TOUR.cam); } // the video: only the journey
+  if (EVS.E && EVS.E.covers() && !REC.on && !XR.on) { EVS.E.frame(dt); return; } // (photos over the whole screen: the map rests)
   draw(scene, XR.on ? xrCam : (CINE.on || REC.on) && !cine && cineFrame(now) ? CINE.cam : camera, dt); if (TOUR) TOUR.draw(); NM.frame(camera, dt, { extra: nameExtra, solid: LM.L && G.Z > 10 ? LM.L.boxes : null, keep: nameKeep(), off: XR.on || CINE.on || REC.on || (FV.on && !APT.on) || (OPEN && OPEN.on) || (TOUR && TOUR.cam) }); if (EVS.E) EVS.E.frame(dt); takeStill(); if (REC.on && REC.track && REC.track.requestFrame) REC.track.requestFrame();
   perf.upd += pf1 - pf0; perf.ren += performance.now() - pf1; perf.n++; perf.dt += dt;
 }
@@ -4440,7 +4466,7 @@ load().then(async () => {
     document.documentElement.classList.add('cinema');
     window.__cine = { renderAt(T, nowS, u) { time.T = T; time.playing = true; time.speed = 1350; aimCine(u); step(1 / 30, nowS); G.frame(camera, controls.target, 1 / 30, { flat: true, eye: cineCam }); renderer.render(scene, cineCam); return true; } };
   }
-  window.__g = { FINGERS, groundAt, G, NM, MOV, EX, LM, lmGo, APT, act, LIVE, exTown, exShow, exGuide, TS, CLK, SKYR, showTime, toTime, goLive, moment, openEvent, airAt, levelAt, run: () => RUN, fade: () => XF, sky: () => ({ id: SKYD && SKYD.id, t0: D.t0, T: time.T, live: LIVE.on, at: LIVE.at, room: ROOM, shared: shared(), playing: net.clock.playing, speed: net.clock.speed, planes: act.n, main: act.main, all: act.all, flat: act.flat, pair: LIVE.hpair }),
+  window.__g = { VO, voOpen, voHooks, FINGERS, groundAt, G, NM, MOV, EX, LM, lmGo, APT, act, LIVE, exTown, exShow, exGuide, TS, CLK, SKYR, showTime, toTime, goLive, moment, openEvent, airAt, levelAt, run: () => RUN, fade: () => XF, sky: () => ({ id: SKYD && SKYD.id, t0: D.t0, T: time.T, live: LIVE.on, at: LIVE.at, room: ROOM, shared: shared(), playing: net.clock.playing, speed: net.clock.speed, planes: act.n, main: act.main, all: act.all, flat: act.flat, pair: LIVE.hpair }),
     world: () => ({ film: filmHouse.visible, airports: apList.length, arc: originArc.visible, jet: !!(ME && ME.jet && ME.jet.visible), beam: !!(ME && ME.beam && ME.beam.visible), dataset: SKYD.id, t0: D.t0, calls: renderer.info.render.calls }),
     airport: (code) => { const a = D.airports.findIndex((A) => A[0] === code), i = apIndex.get(a); if (i == null) return null; return { code, traffic: LIVE.on ? (liveTr ? liveTr[i] : 0) : traffic(a, time.T) }; },
     hoverFlight: (k) => { hoverFlight = k; }, filmAt: () => { _c.copy(filmHouse.position).project(camera); return [(_c.x + 1) / 2 * innerWidth, (1 - _c.y) / 2 * innerHeight]; },
@@ -4468,7 +4494,7 @@ load().then(async () => {
     reacting: () => THR.reacting, trailRelease: () => { trail.hold = false; trail.dirty = true; }, wide, unplaceXY, regionOfLL, placeLL,
     model: () => ({ modeled: MODEL, flights: F, t0: D.t0, etoff: ETOFF, zone: ZONE }), ET: (T) => ET(T),
     lineup: (x, z, k = 1) => { LINEUP = x == null ? null : [x, z, k]; },
-    classes: () => { const c = new Array(NCLS).fill(0); for (let i = 0; i < NCLS; i++) c[i] = PM[i].count; return { counts: c, names: CLASS_NAME, rel: Array.from(REL, (v) => +v.toFixed(2)) }; }, typeClass, FCL: () => FCL,
+    classes: () => { const c = new Array(NCLS).fill(0); for (let i = 0; i < NCLS; i++) c[i] = pn[i]; return { counts: c, names: CLASS_NAME, rel: Array.from(REL, (v) => +v.toFixed(2)) }; }, typeClass, FCL: () => FCL,
     get D() { return D; }, time, net, seek, setPlaying, setClock, clockT, selectFlight, selectAirport, flyTo, wide, camera, controls, act, scene, renderer, FL, fling, story: () => ({ STOP_T, LIFT_T, QUIET, LOW }), groundAt, pick, LIVE, setLive, openPop, closePop, me: () => ME, myColor: () => shownColor(), PALETTE,
     streakCount: () => streaks.geometry.drawRange.count, loop: () => LOOP, tour: () => TOUR, open: () => OPEN, pace: () => FIN && { step: FIN.pace.i, share: FIN.k, level: FIN.level } };
   const TOURED = 'grounded.flight2', plainLive = !(['replay', 'at', 'event', 't', 'paused', 'og', 'shot', 'cine', 'd', 'solo', 'qa', 'map', 'apt', 'trip', 'story'].some((k) => Q.has(k))) && HOME_PAGE && !SEE, opens = (plainLive || Q.has('opening')) && !NOGL && !calmMotion;
@@ -4477,7 +4503,7 @@ load().then(async () => {
   // test pages only when they ask for it; and again whenever someone asks (How it works, or ?tour)
   let tourFile = null, tourLoop = null; const tourFree = () => !(FV.on || JR.on || XR.on || APT.on || CINE.on || REC.on || !LIVE.on || LIVE.at != null || G.Z > 5), tourDue = !cine && !NOGL && !Q.has('og') && !Q.has('shot') && !Q.has('paused') && HOME_PAGE && (Q.has('tour') || (!(Q.has('qa') || cameFor) && !store.get(TOURED)));
   const tourLoad = () => (tourFile ||= import('/journey.js').then((m) => { const T = m.default({ THREE, scene, camera, controls, renderer, G, coarse, calm: calmMotion, sun, home: HOME, color: shownColor, pointer: () => ptr, loop: () => LOOP, place: () => PLACE, rise: (k) => { G.rise = k; }, strip: () => TS, planes: () => PF, ground: () => NEARG, trigger, busy: () => !tourFree(), shift: (x) => { if (FIN) FIN.shift(x, 0, 0); },
-    jet: () => { const j = new THREE.Mesh(JET_GEO, gloss({ color: shownColor() })); if (!JET_GEO.attributes.uv) dress(THREE, JET_GEO, 2, true); return j; }, cursor: () => ME || makeCursor('tour', myName, shownColor(), true), takeOver: (c, [x, y], a) => { c.X = c.px = x; c.Y = c.py = y; c.ang = a; c.vx = c.vy = c.bank = c.nose = 0; c.uiWas = ''; c.anim = null; },
+    jet: () => { return new THREE.Mesh(jetGeo(), livery(THREE, { color: shownColor() }, { near: true })); }, cursor: () => ME || makeCursor('tour', myName, shownColor(), true), takeOver: (c, [x, y], a) => { c.X = c.px = x; c.Y = c.py = y; c.ang = a; c.vx = c.vy = c.bank = c.nose = 0; c.uiWas = ''; c.anim = null; },
     names: (i) => { const S = SCHED, f = S && LOOP ? LOOP.flight(i) : -1, n = (a) => (a >= 0 ? S.airports[a][2] || '' : ''), o = f >= 0 ? n(S.o[f]) : '', d = f >= 0 ? n(S.d[f]) : ''; return o && d && o !== d ? [o, d] : null; },
     warm: (sc, to = null) => { if (!FIN) return; const was = renderer.getRenderTarget(); renderer.setRenderTarget(to); const m = renderer.compile(sc, camera); renderer.setRenderTarget(was); FIN.settled(m).then(() => FIN.warm(null, camera)).catch(() => {}); },
     done: (c) => { if (LOOP && tourLoop != null) LOOP.C.off = tourLoop; tourLoop = null; ptr.last = ''; if (c && c !== ME) { c.el.classList.add('off'); dropJet(c); setTimeout(() => { c.el.remove(); c.line.remove(); }, 400); } } }); T.load(); T.ready(); return T; }).catch((e) => { trouble('flight', e); tourFile = null; throw e; }));

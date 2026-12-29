@@ -31,7 +31,7 @@ export default function landmarks({ THREE, G, group, material, coarse = false, r
   let W = null, busy = '', line = [], clock = 0, look = 0, any = false, tired = 0;
   const got = (d) => { const s = by[d.key]; if (busy === d.key) busy = ''; if (!s || s.m) return next(); if (!d.pos) { s.no = true; console.warn('landmark', d.key, d.why); return next(); } s.m = body(d); s.shape = measure(d.pos, d.top, s.ry); s.shape.top = d.top; s.seen = clock; if (L.born) L.born(s.m); next(); };
   // without a worker they are made on the page; and when the shapes' own files did not come through (a tunnel, a lift), a new worker asks again a little later
-  const here = (key) => load().then(([{ MODELS }, { kit }]) => { const k = kit(); try { MODELS[key](k); got({ key, ...k.done() }); } catch (e) { got({ key, why: e.message }); } }, () => { W = null; busy = ''; tired = performance.now() + rest; });
+  const here = (key) => load().then(([{ MODELS }, { piece }]) => { try { got({ key, ...piece(MODELS[key]) }); } catch (e) { got({ key, why: e.message }); } }, () => { W = null; busy = ''; tired = performance.now() + rest; });
   function next() {
     if (busy || !line.length || performance.now() < tired) return; busy = line.shift();
     if (W === null) { try { const w = W = new Worker('/monuments.js', { type: 'module' }); w.onmessage = (e) => got(e.data); w.onerror = (e) => { if (e && e.preventDefault) e.preventDefault(); if (W !== w) return; w.terminate(); W = false; if (busy) here(busy); }; } catch { W = false; } }

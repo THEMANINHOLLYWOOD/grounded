@@ -10,7 +10,7 @@ export const LIB = '/vendor/tl-1.467.13/'; // posthog-js 1.467.13, only the part
 export const HOST = 'grounded.inchipala.com'; // (other sites are counted in the same project: their addresses, $host, tell them apart)
 const LIVE = /^(grounded|air)\.inchipala\.com$/, OFF = 'grounded.tally', GONE = '[…]';
 // where a name, somebody's flights or a booking code can stand: stars in the film, and a tap there is not looked at
-export const PRIVATE = '#res, #me, #you, #people, #cursors, #toast, #caption, #flNote, #flCode, #plHead, #flLog, #plList, #shBox, #grpBox, #panel #who, #say, #sub, #lists, #own, #add, #msg, #list, #note, #tap, #leg, #found, #info, #ask, #tell, #pic, #evQ, #evL, #evB, #evA, #evV, .ph-no-capture';
+export const PRIVATE = '#res, #me, #you, #people, #cursors, #toast, #caption, #flNote, #flCode, #plHead, #flLog, #plList, #shBox, #grpBox, #panel #who, #say, #sub, #lists, #own, #add, #msg, #list, #note, #tap, #leg, #found, #info, #ask, #tell, #pic, #evQ, #evL, #evB, #evA, #evV, #vo, .ph-no-capture';
 
 // ---- a page's kind, and its path without what it names
 const FLIGHT = /^([a-z0-9]{2}|[a-z]{3})\d{1,4}[a-z]{0,2}(-(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\d{1,2}(-[a-z]{3}-[a-z]{3})?)?$/i;

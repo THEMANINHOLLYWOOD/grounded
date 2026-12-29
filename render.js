@@ -125,7 +125,7 @@ export class Finish {
   tick(dt, up = true) {
     const p = this.pace; if (p.locked || !(dt > 0) || dt > 0.25) return; if (p.skip > 0) { p.skip--; return; } if (p.t.push(dt) < 30) return;
     const avg = p.t.sort((a, b) => a - b).slice(0, 26).reduce((a, b) => a + b, 0) / 26, slow = avg > 0.0195, from = p.from; p.t.length = 0; p.from = -1; // (without the four longest: in those, something was being made ready)
-    if (from >= 0 && slow && (from > p.i || avg > p.was * 0.92)) { if (from > p.i) p.up++; else if (++p.no > 1) p.locked = true; this.go(from); p.skip = 240; return; }
+    if (slow && from >= 0 && avg > 0.031 && avg < 0.0355 && Math.abs(avg - p.was) < 0.0012) { p.locked = true; return; } /* (a phone saving its battery shows 30 a second whatever is drawn: stay with the light picture) */ if (from >= 0 && slow && (from > p.i || avg > p.was * 0.92)) { if (from > p.i) p.up++; else if (++p.no > 1) p.locked = true; this.go(from); p.skip = 240; return; }
     if (slow) { p.good = 0; if (p.i < this.steps.length - 1) { p.from = p.i; p.was = avg; this.go(Math.min(this.steps.length - 1, p.i + (avg > 0.028 ? 2 : 1))); } return; }
     p.good = up && avg < 0.0176 ? p.good + 1 : 0; if (p.i > 0 && p.up < 2 && p.good >= 12 << (2 * p.up) && this.calm > 30) { p.from = p.i; p.was = avg; this.go(p.i - 1); }
   }

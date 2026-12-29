@@ -660,3 +660,13 @@ export function chips(ctx) {
   list.push('fastest plane right now'); if (ctx && ctx.land) list.push('show mountains'); if (ctx && ctx.lab) list.push('step inside'); list.push(ctx && ctx.apt ? 'inside LAX' : 'biggest plane in the air', 'Boston to Denver Dec 22 and back Dec 28');
   return list;
 }
+
+// The words of a sentence that name something, for voice mode (say.js): [{ a, b, type: place | date | time | al, say, codes, ymd }], a to b in the
+// text as it was said. A place in the middle of a sentence counts here even without a direction before it
+export function tags(text, ctx) {
+  ctx = ctx || {}; const src = String(text || ''), T = tokenize(src); if (!T.length) return [];
+  const now = Number.isFinite(ctx.now) ? ctx.now : Date.now(), tz = ctx.tz || Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC', X = index(ctx), S = { T, X, ctx, now, tz, spans: [], base: ymdOf(now, tz), baseET: ymdOf(now, 'America/New_York'), shout: false };
+  tagPlaces(S, 2); tagAirlineNames(S); tagDates(S); tagAirlineCodes(S); tagPlaces(S, 1); mergePlaces(S);
+  const low = src.toLowerCase(), at = []; let k = 0; for (const t of T) { const i = low.indexOf(t.w, k); if (i < 0) { at.push([k, k]); continue; } at.push([i, k = i + t.w.length]); } // (accents and apostrophes aside, a word stands where it was said)
+  return S.spans.map((s) => ({ a: at[s.i][0], b: at[s.i + s.n - 1][1], type: s.type, ...(s.type === 'place' ? { codes: s.codes, say: s.label || (X.by.get(s.codes[0]) ? String(X.by.get(s.codes[0])[2] || '').replace(/\s*[(,/].*$/, '') || s.codes[0] : s.codes[0]) } : s.type === 'date' ? { ymd: s.f(S.base) || '', say: s.f(S.base) ? daySay(s.f(S.base), S.base) : '' } : s.type === 'al' ? { al: s.al, num: s.num || '', say: alSay(s.al) } : { say: '' }) })).filter((s) => s.b > s.a).sort((x, y) => x.a - y.a);
+}

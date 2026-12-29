@@ -34,7 +34,7 @@ export function openAirport(o) {
     dots = put(new T.Points(new T.BufferGeometry().setAttribute('position', new T.BufferAttribute(pos, 3)), new T.PointsMaterial({ color: 0xf4623a, size: 1, sizeAttenuation: false, transparent: true, opacity: 0, depthWrite: false })), 8); dots.position.y = 1.6 * U; }
 
   // ---- the aircraft, and the airport's own cars
-  const CAP = 400, VANS = 96, planeG = o.heroGeometry(), vanG = new T.BoxGeometry(1, 0.4, 0.44).translate(0, 0.2, 0), white = () => new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 });
+  const CAP = 400, VANS = 96, planeG = o.heroGeometry(), vanG = o.vanGeometry ? o.vanGeometry() : new T.BoxGeometry(1, 0.4, 0.44).translate(0, 0.2, 0), white = () => (o.painted ? o.painted() : new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.94 }));
   const planes = put(new T.InstancedMesh(planeG, o.paint ? o.paint() : new T.MeshBasicMaterial({ color: 0xffffff, vertexColors: true }), CAP), 0), vans = put(new T.InstancedMesh(vanG, white(), VANS), 0);
   for (const m of [planes, vans]) { m.instanceColor = new T.InstancedBufferAttribute(new Float32Array(m.count * 3).fill(1), 3); m.instanceMatrix.setUsage(T.DynamicDrawUsage); m.count = 0; if (o.casts) o.casts(m); }
   const AC = new Map(), lost = new Set(), cInk = new T.Color(INK), cRest = new T.Color(0x9ea4ad), cMark = new T.Color(o.accent || 0xf4623a), cVan = new T.Color(0xf2b632), C = new T.Color();
