@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
     "@vercel/og": "^0.8.6",
     "@vercel/schedules": "^0.1.0",
     "jsfive": "^0.4.2",

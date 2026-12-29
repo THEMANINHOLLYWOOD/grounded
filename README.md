@@ -92,6 +92,14 @@ The blueprint is drawn by `vendor/blueprint-1` (from the game-dev kit; `/vendor/
 - `POST /api/ride` finds addresses (Photon) and drives (OSRM), both over OpenStreetMap. It is asked with a body so that no address stands in a log. Drives are timed on free roads.
 - The home address goes only to who holds the invite link. The look-only link, the page's own text, its preview and the counting never contain it (`placesFor` in `api/_plan.js`, tested in `test/plan.test.mjs`).
 
+## Trips
+
+The button next to Events. Home stands in the middle; every place lies in its true direction, as far out as a seat there costs (`trips.js`). Pull the ring to say what you want to pay. The days come from the calendar (`cal.js`), which is also under the box in Add a flight.
+
+The fares (`fares.js`, `d/f1/fares.json`) are the US Department of Transportation's Consumer Airfare Report, public domain: the average one-way fare on the cheapest airline for that season, for 317 US cities. They are not today's prices, and the page says so; the ticket links open today's. `node tools/fares.mjs <folder of quarters> <out>` builds the file. `/d/` is cached for a year, so a new file needs a new folder name.
+
+A sentence in the box ("F1 Portugal with 5 friends") goes to `POST /api/dream`: Claude (`claude-opus-5-6`, with web search and the server-side fallback) returns four versions of the trip, shown by `dream.js`. A price is shown only if it came with a page the search really returned; the rest say "See price" and open it. Nothing is booked here. It needs `ANTHROPIC_API_KEY`; without it the page says that planning is not switched on. Limits: 8 plans a day for one address, 120 for everybody (`EACH`, `ALL`). The words typed go to Anthropic, are not kept by Grounded, and never go to PostHog.
+
 ## Names
 
 `/<name>` comes after every other address of the site (the last line of the rewrites in `vercel.json`), so a name can never hide a file or a page; `api/_name.js` refuses the site's own words, airlines, airports and flight numbers, with a reason and a few names that are free. Two kinds share them: a person's page, and an address for one flight or a few that belong together. The second ends 24 hours after the landing and still says how it went; a month after the flight the name is free again. A person's page goes three years after its last change.

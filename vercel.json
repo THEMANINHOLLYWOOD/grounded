@@ -132,6 +132,9 @@
       "includeFiles": "link.html",
       "maxDuration": 30
     },
+    "api/dream.js": {
+      "maxDuration": 300
+    },
     "api/events.js": {
       "maxDuration": 45
     }
