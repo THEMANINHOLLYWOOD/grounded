@@ -17,6 +17,7 @@ export function deck(THREE) {
   const F = put(solid(front), wall, 1.0, 0.0, 0, 0, -PI / 2, 0); F.rotation.order = 'YXZ'; F.rotation.set(-0.30, -PI / 2, 0);
   for (const q of [-1, 1]) { const s = face(-1.6, 0.8, -1.7, 1.1); pane(s, [[-0.62, -0.30], [0.62, -0.32], [0.42, 0.34], [-0.48, 0.36]], 0.08); const m = put(solid(s), wall, 0.30, 0, q * 1.06 - 0.025); void m; }
   put(slab(2.3, 2.6, 0.08, 0.2, 0.03), pale, -0.10, 0.80, 0, PI / 2, 0, PI / 2);
+  put(slab(2.3, 2.8, 0.08, 0.2, 0.03), board, -0.10, -1.22, 0, PI / 2, 0, PI / 2); // the floor
   // over one's head: a small board with its rows of switches
   { const o = new THREE.Group(); o.position.set(0.42, 0.655, 0); o.rotation.set(0, 0, 0.22); group.add(o); const b = new THREE.Mesh(keep(slab(0.5, 0.46, 0.03, 0.04)), board); b.rotation.set(PI / 2, 0, 0); o.add(b); const k = keep(new THREE.CapsuleGeometry(0.009, 0.014, 4, 8)), I = new THREE.InstancedMesh(k, soft, 40), M = new THREE.Matrix4(); for (let i = 0; i < 40; i++) I.setMatrixAt(i, M.makeTranslation(-0.19 + (i % 5) * 0.095, -0.035, -0.17 + ((i / 5) | 0) * 0.0486)); o.add(I); things.push(I); }
   // the hood over the screens, and the board they are set in

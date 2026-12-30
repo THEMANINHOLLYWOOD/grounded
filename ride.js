@@ -47,3 +47,5 @@ export function route({ o, d, secs = null, off = null, on = null, via = null }) 
 export function ruler(T) { const a = 480, b = 660, e = 0.17; if (T < (a + b) * 1.6) return { to: (p) => clamp(p) * T, of: (t) => clamp(t / T) }; return { to: (p) => (p < e ? p / e * a : p > 1 - e ? T - (1 - p) / e * b : mix(a, T - b, (p - e) / (1 - 2 * e))), of: (t) => clamp(t < a ? t / a * e : t > T - b ? 1 - (T - t) / b * e : mix(e, 1 - e, (t - a) / (T - a - b))) }; }
 // how much faster than life it runs by itself: not at all near the ground, eight times at the top
 export const hurry = (up) => 1 + 7 * smooth(500, 9500, up);
+// which of the models an aircraft type is (ICAO designators); what is not known goes by the distance
+export const kindOf = (t) => (!t ? null : /^(A388|B74)/.test(t) ? 'jumbo' : /^(B76|B77|B78|A30[0-9B]|A310|A33|A34|A35|MD1|DC10)/.test(t) ? 'wide' : /^(CRJ|E1[3-9]|E29|E45X|E75|BCS1|F70|F100|RJ|B46|J328)/.test(t) ? 'regional' : /^(AT[4-7]|DH8|SF34|SB20|B190|C208|JS[0-9]|D328|L410)/.test(t) ? 'tprop' : /^(A3|B7|BCS3|MD|A2)/.test(t) ? 'narrow' : null);

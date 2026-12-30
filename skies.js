@@ -152,7 +152,7 @@ export class Skies {
         const o = (this.row * W + i) * 3; for (let c = 0; c < 3; c++) { work[o + c] = L[c] + floor[c] * (1 + 1.6 * (1 - v)) * (1 + 30 * this.moonlit); if (el > 0) this.sums[c] += work[o + c] * se * ce * (2 * v * (PI / 2 + this.dip) / (H - 1)) * (2 * PI / W) / PI; } } }
     if (this.row < H) return; const p = this.map.image.data, half = T.DataUtils.toHalfFloat; for (let i = 0; i < W * H; i++) { for (let c = 0; c < 3; c++) p[i * 4 + c] = half(work[i * 3 + c]); p[i * 4 + 3] = 15360; } this.map.needsUpdate = true; u.dip.value = this.dip; this.A = this.sums.slice(); u.skyLight.value.set(...this.A.map((v) => v * 1.15)); this.row = 0;
     // how wide the eye opens: less than the light falls, so that evening is evening and one still sees at night
-    const e = u.sunLight.value, bright = 0.4 * (e.x + e.y + e.z) / 3 * max(0.12, u.sun.value.y) * 1.7 + (this.A[0] + this.A[1] + this.A[2]) / 3; this.bright = bright; this.expoTo = 1.15 * (0.62 / (bright + 0.0022)) ** 0.7; if (all) u.expo.value = this.expoTo;
+    const e = u.sunLight.value, bright = 0.4 * (e.x + e.y + e.z) / 3 * max(0.12, u.sun.value.y) * 1.7 + (this.A[0] + this.A[1] + this.A[2]) / 3; this.bright = bright; this.expoTo = 1.15 * (0.62 / (bright + (this.night || 0.0035))) ** 0.7; if (all) u.expo.value = this.expoTo;
   }
   get cloudy() { const p = this.grid.image.data; return p[24 * 4] / 255; }
   // dt; drift: how the air has moved under the eye since, metres east and south; go: the same for the ground
