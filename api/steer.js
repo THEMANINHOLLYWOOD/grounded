@@ -13,6 +13,7 @@ Sentences the page knows, with what may change in them:
 "flights from New York to Lisbon on March 3" (one route; the date may be left out), "AA 100 today" (one flight)
 "run through the eruption in Iceland" (an event in the news or in history, step by step)
 "show ships", "show trains", "show rain", "show earthquakes", "show satellites", "hide ships"
+"paraglide in Interlaken", "wingsuit in Kjerag", "go gliding in Omarama", "fly a helicopter over New York", "take off from JFK" (they fly it themselves, over the real ground)
 "zoom in", "zoom out", "show the whole world", "back to live", "pause", "play", "faster", "slower", "next", "back", "close it"
 "events", "layers", "trips", "passport", "my year", "right now"
 
