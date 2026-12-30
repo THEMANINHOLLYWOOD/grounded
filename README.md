@@ -46,6 +46,7 @@ One Mercator map, 128 units around (`geo.js`), with no edge: going round the wor
 | `flat.js`, `year.js`, `marks.js`, `tz.js` | `/2026`: the same land, the lines, the landmarks, the local times |
 | `link.html`, `link.js`, `tell.js`, `chart.js` | the page behind every shared link: the page, its sentences, its map |
 | `late.js` | what a visitor can try there without changing the link: a delay, a copy with more flights (its flights stand in the address, nothing is stored), the calendar file |
+| `holo.js` | The pass in 3D: a thin card with foil whose colours come from light on fine lines (a grating), drawn from the two airports of the flight. A photo added to it is engraved on the phone, kept in that browser (`grounded.photo`) and sent nowhere; it is only in the picture somebody chooses to send. |
 | `glass.js` | liquid glass over the live map: the map's own finished frame, bent and frosted inside every button and sheet, because Safari cannot bend what lies behind an element |
 | `me.js`, `own.js`, `mine.js`, `bell.js` | what a browser keeps of somebody's own flights, the owner's side of their page, flights in time, alerts from a link |
 | `leg.js`, `way.js`, `when.js` | one flight in the app with the flight before and after it, the way a plane flew as a short text, usual times |
