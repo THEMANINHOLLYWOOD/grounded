@@ -106,9 +106,9 @@ export function unpackWorld(w) {
 }
 export function drawLand(g, v, W, H, world, o = {}) {
   const k = o.k || 1, L = lens(v, W, H), z = Math.log2(v.s / k / 4), th = (z < 3.6 ? mix(6, 14, clamp((z - 1) / 2.6)) : 13) * 0.8 * k * Math.cos(v.el), path = world.path(v.s / k * 1.4), h = W / 2 / v.s, a = Math.ceil((v.x - h - HALF) / ROUND), b = Math.floor((v.x + h + HALF) / ROUND);
-  g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); const lay = (dx, dy, color) => { g.fillStyle = color; for (let i = a; i <= b; i++) { g.save(); g.translate(L.cx + (i * ROUND - v.x) * v.s + dx, L.cy + v.y * v.s * L.sn + dy); g.scale(v.s, -v.s * L.sn); g.fill(path); g.restore(); } };
+  g.fillStyle = '#fbf6ea'; g.fillRect(0, 0, W, H); const lay = (dx, dy, color) => { g.fillStyle = color; for (let i = a; i <= b; i++) { g.save(); g.translate(L.cx + (i * ROUND - v.x) * v.s + dx, L.cy + v.y * v.s * L.sn + dy); g.scale(v.s, -v.s * L.sn); g.fill(path); g.restore(); } };
   for (const q of [1.7, 1.25]) lay(th * 0.3 * q, th * q, 'rgba(42,49,64,.028)'); const n = Math.max(2, Math.ceil(th / (2 * k))); for (let i = n; i > 0; i--) lay(0, th * i / n, '#d3cec2'); lay(0, 0, '#f1f0ec');
-  const q = soft(2.4, 3.6, z); if (q > 0.02) { g.globalAlpha *= q; g.strokeStyle = '#fff'; for (let i = a; i <= b; i++) { g.save(); g.translate(L.cx + (i * ROUND - v.x) * v.s, L.cy + v.y * v.s * L.sn); g.scale(v.s, -v.s * L.sn); g.lineWidth = 0.8 * k / v.s; g.stroke(world.states()); g.restore(); } g.globalAlpha /= q; }
+  const q = soft(2.4, 3.6, z); if (q > 0.02) { g.globalAlpha *= q; g.strokeStyle = '#fbf6ea'; for (let i = a; i <= b; i++) { g.save(); g.translate(L.cx + (i * ROUND - v.x) * v.s, L.cy + v.y * v.s * L.sn); g.scale(v.s, -v.s * L.sn); g.lineWidth = 0.8 * k / v.s; g.stroke(world.states()); g.restore(); } g.globalAlpha /= q; }
 }
 
 // ---- lines and planes
@@ -141,7 +141,7 @@ export function drawPlane(g, L, l, t, u = 1, size = 1, a = 1) {
   if (a <= 0) return; const e = clamp(t, 0.0125, 0.9875), low = soft(0, 0.15, Math.min(t, 1 - t)), s = u * size * (0.46 + 0.54 * low), bank = 1 - 0.1 * Math.sin(t * TAU) ** 2;
   for (const dx of turns(L, l)) { const p = spot(L, l, t, dx, u); if (p[0] < -40 * u || p[0] > L.W + 40 * u || p[1] < -40 * u || p[1] > L.H + 40 * u) continue; const A = spot(L, l, e - 0.0125, dx, u), B = spot(L, l, e + 0.0125, dx, u), ang = Math.atan2((B[1] - A[1]) / L.sn, B[0] - A[0]);
     const put = (x, y, k) => { g.save(); g.translate(x, y); g.scale(s * k, s * k * L.sn); g.rotate(ang); g.scale(1, bank); }, hi = low * 4 * u; g.fillStyle = INK; for (const [k, f] of [[1.14, 0.03], [1.04, 0.045], [0.94, 0.06]]) { put(p[2] + hi * 0.7, p[3] + hi, k); g.globalAlpha = a * f; g.fill(plane()); g.restore(); }
-    g.globalAlpha = a; put(p[0], p[1], 1); g.lineJoin = 'round'; g.lineWidth = 3.4; g.strokeStyle = '#fff'; g.stroke(plane()); g.fill(plane()); g.restore(); g.globalAlpha = 1; }
+    g.globalAlpha = a; put(p[0], p[1], 1); g.lineJoin = 'round'; g.lineWidth = 3.4; g.strokeStyle = '#fbf6ea'; g.stroke(plane()); g.fill(plane()); g.restore(); g.globalAlpha = 1; }
 }
 export function spark(g, x, y, k, u = 1, r = 30, sn = 0.8) { if (k <= 0 || k >= 1) return; g.strokeStyle = CORAL; g.globalAlpha = (1 - k) ** 1.6 * 0.6; g.lineWidth = 1.3 * u; g.beginPath(); g.ellipse(x, y, (3 + r * out(k)) * u, (3 + r * out(k)) * u * sn, 0, 0, TAU); g.stroke(); g.globalAlpha = 1; } // a landing: one ring on the land
 
@@ -151,14 +151,14 @@ const PATHS = new Map(), cut = (code) => { const M = mark(code); let A = PATHS.g
 export function drawMark(g, code, x, y, h, k, lean = 0) {
   if (k <= 0.01) return; const A = cut(code), s = h / 66, a = clamp(k * 2); g.save(); g.translate(x, y); g.lineJoin = g.lineCap = 'round';
   g.globalAlpha = a; g.fillStyle = ink(0.075); g.save(); g.scale(s, s); g.transform(1, 0, -0.36 * k, 0.4 * k, 0, 0); g.fill(A.all); g.restore(); g.fillStyle = ink(0.09); g.beginPath(); g.ellipse(1.5 * s, 0.6 * s, 29 * s * Math.min(1, k), 4 * s * k, 0, 0, TAU); g.fill(); // its shadow, on the land behind it
-  g.rotate(lean); g.scale(s * (0.72 + 0.28 * k), s * k); g.strokeStyle = '#fff'; g.lineWidth = 5.4; for (const [, d] of A.art) g.stroke(d);
+  g.rotate(lean); g.scale(s * (0.72 + 0.28 * k), s * k); g.strokeStyle = '#fbf6ea'; g.lineWidth = 5.4; for (const [, d] of A.art) g.stroke(d);
   for (const [c, d] of A.art) if (c === 'l' || c === 'k') { g.strokeStyle = c === 'k' ? HUES.c : HUES.i; g.lineWidth = 1.3; g.stroke(d); } else { g.fillStyle = HUES[c]; g.fill(d); g.strokeStyle = ink(0.28); g.lineWidth = 0.7; g.stroke(d); }
   g.restore(); g.globalAlpha = 1;
 }
 // an airport: a dot lying on the land, a little larger each visit
 const dotR = (n) => Math.min(5, 2.3 + 0.55 * Math.sqrt(n));
 export function drawStop(g, x, y, lit, n, u = 1, a = 1) {
-  const r = dotR(n) * out(lit) * u; if (r <= 0.05 || a <= 0.01) return; g.globalAlpha = a * clamp(lit * 3); g.beginPath(); g.arc(x, y, r, 0, TAU); g.lineWidth = 2.4 * u; g.strokeStyle = '#fff'; g.stroke(); g.fillStyle = INK; g.fill(); g.globalAlpha = 1;
+  const r = dotR(n) * out(lit) * u; if (r <= 0.05 || a <= 0.01) return; g.globalAlpha = a * clamp(lit * 3); g.beginPath(); g.arc(x, y, r, 0, TAU); g.lineWidth = 2.4 * u; g.strokeStyle = '#fbf6ea'; g.stroke(); g.fillStyle = INK; g.fill(); g.globalAlpha = 1;
 }
 const over = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
 // where the lines run in a picture that stands still, in small squares: how many of them lie under a name
@@ -176,7 +176,7 @@ export function drawNames(g, list, box, used, u, dt, still, busy) {
     const free = (i) => { const r = rect(q, S[i][0], S[i][1], w); return r[0] >= box[0] && r[2] <= box[2] && r[1] >= box[1] && r[3] <= box[3] && !used.some((o) => o !== own.get(q) && over(r, o)); }, was = st.slot != null && st.slot >= base && st.slot < base + 3 ? st.slot - base : -1;
     let pick = -1, few = 1e9; for (const i of was < 0 ? [0, 1, 2] : [was, ...[0, 1, 2].filter((k) => k !== was)]) if (free(i)) { const c = busy ? busy(rect(q, S[i][0], S[i][1], w)) : 0; if (c < few) { few = c; pick = i; } if (!few) break; } const at = pick < 0 ? null : base + pick; if (pick >= 0) used.push(rect(q, S[pick][0], S[pick][1], w));
     if (still) { st.slot = at; st.show = at == null ? 0 : 1; } else { if (at !== st.slot && !(st.show > 0.06)) { st.slot = at; st.show = 0; } const wait = at != null && !(st.show > 0.06) && old.some(([o, r]) => o !== q && over(r, rect(q, S[pick][0], S[pick][1], w))); st.show = mix(st.show || 0, at != null && at === st.slot && !wait ? 1 : 0, 1 - Math.exp(-dt * (at === st.slot ? 9 : 24))); }
-    if (st.slot == null) continue; if (at === st.slot) { st.nx = S[pick][0]; st.ny = S[pick][1]; } if (st.show < 0.02) continue; g.globalAlpha = q.a * st.show; g.strokeStyle = 'rgba(255,255,255,.92)'; g.lineWidth = 3.2 * u; g.strokeText(q.name, q.x + st.nx, q.y + st.ny); g.fillStyle = INK; g.fillText(q.name, q.x + st.nx, q.y + st.ny); } g.globalAlpha = 1;
+    if (st.slot == null) continue; if (at === st.slot) { st.nx = S[pick][0]; st.ny = S[pick][1]; } if (st.show < 0.02) continue; g.globalAlpha = q.a * st.show; g.strokeStyle = 'rgba(251,246,234,.92)'; g.lineWidth = 3.2 * u; g.strokeText(q.name, q.x + st.nx, q.y + st.ny); g.fillStyle = INK; g.fillText(q.name, q.x + st.nx, q.y + st.ny); } g.globalAlpha = 1;
 }
 const spring = (p, goal, dt) => { let k = p.k || 0, v = p.kv || 0; for (let n = Math.max(1, Math.ceil(dt / 0.008)), h = dt / n, i = 0; i < n; i++) { v += (112 * (goal - k) - 17 * v) * h; k += v * h; } p.k = Math.max(0, k); p.kv = k < 0 ? 0 : v; }; // up without a jolt, a hair too far, and still
 
@@ -185,7 +185,7 @@ const fits = (g, s, w, px, weight) => { let p = px; do { g.font = `${weight} ${p
 const words = (g, s, x, y, w, px, weight, color) => { fits(g, s, w, px, weight); g.fillStyle = color; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillText(s, x, y); return g.measureText(s).width; };
 const count = (g, s, x, y, w, px, weight, color) => { fits(g, s, w, px, weight); g.fillStyle = color; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; const d = g.measureText('0').width; let q = x; for (const c of s.match(/\d|\D+/g) || []) { const own = g.measureText(c).width, num = /\d/.test(c); g.fillText(c, q + (num ? (d - own) / 2 : 0), y); q += num ? d : own; } return q - x; }; // running numbers: every digit as wide as the next, so nothing trembles
 const label = (g, s, x, y, u, color = ink(0.5)) => { g.font = `500 ${9.5 * u}px ${FONT}`; g.fillStyle = color; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; try { g.letterSpacing = `${2.2 * u}px`; } catch { /* an older browser: plain spacing */ } g.fillText(s, x, y); try { g.letterSpacing = '0px'; } catch { /* same */ } };
-const veil = (s) => { for (let i = 0; i <= 6; i++) { const t = i / 6; s.addColorStop(t, `rgba(255,255,255,${(0.95 * (1 - t * t * (3 - 2 * t))).toFixed(3)})`); } return s; }; // white that ends softly
+const veil = (s) => { for (let i = 0; i <= 6; i++) { const t = i / 6; s.addColorStop(t, `rgba(251,246,234,${(0.95 * (1 - t * t * (3 - 2 * t))).toFixed(3)})`); } return s; }; // white that ends softly
 export function veilTop(g, W, y0, y1) { g.fillStyle = veil(g.createLinearGradient(0, y0, 0, y1)); g.fillRect(0, 0, W, y1); }
 function veils(g, W, H, T, B, u, wide, one) { // the words stand on white that fades out, so nothing on the map ever runs under them
   if (!wide) { veilTop(g, W, T + 88 * u, T + 160 * u); g.fillStyle = veil(g.createLinearGradient(0, B - 62 * u, 0, B - 124 * u)); g.fillRect(0, B - 124 * u, W, H); return; }
@@ -245,7 +245,7 @@ export function paintTap(g, W, H, view, s, clock, o) {
     if (me) own.push({ x: q[0], y: q[1], n: Math.max(1, n), name: d.code, a: 1, hot: d.code === s.at ? 9 : 2, h: 0, st: (d.st ||= {}), d }); else { g.globalAlpha = a * 0.46; g.fillStyle = INK; g.beginPath(); g.arc(q[0], q[1], (i < 60 ? 2.7 : i < 320 ? 2.2 : 1.8) * u, 0, TAU); g.fill(); const b = soft(42 * u, 56 * u, r); if (b > 0.02 || d.tag > 0.02) tags.push([q[0], q[1], d, b * 0.68]); } });
   g.globalAlpha = 1; own.sort((a, b) => a.y - b.y); const at = own.find((q) => q.name === s.at), land = !s.fresh || s.age > 1.5; if (at) { spring(at.st, land ? 1 : 0, o.dt ?? 0.016); at.h = at.st.k > 0.12 ? 60 * u * Math.min(1, at.st.k) : 0; at.up = land ? 60 * u : 0; } for (const q of own) { if (q !== at) q.st.k = q.st.kv = 0; drawStop(g, q.x, q.y, 1, q.n, u, q === at ? 1 - clamp(q.st.k * 3) : 1); }
   if (at && land) spark(g, at.x, at.y, (clock % 2.4) / 2.4, u, 26, L.sn); if (at) drawMark(g, s.at, at.x, at.y, 60 * u, at.st.k);
-  const used = keep.slice(); drawNames(g, own, [4 * u, 4 * u, W - 4 * u, H - 4 * u], used, u, o.dt ?? 0.016, false); g.textAlign = 'left'; g.textBaseline = 'middle'; g.font = `600 ${10.5 * u}px ${FONT}`; const e = 1 - Math.exp(-(o.dt ?? 0.016) * 11); for (const [x, y, d, a] of tags) { const r = [x + 4 * u, y - 7 * u, x + 33 * u, y + 7 * u], ok = a > 0.02 && !used.some((z) => over(z, r)); if (ok) used.push(r); d.tag = mix(d.tag || 0, ok ? a : 0, e); if (d.tag < 0.03) continue; g.globalAlpha = d.tag; g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 3 * u; g.strokeText(d.code, x + 6 * u, y); g.fillStyle = INK; g.fillText(d.code, x + 6 * u, y); } g.globalAlpha = 1;
+  const used = keep.slice(); drawNames(g, own, [4 * u, 4 * u, W - 4 * u, H - 4 * u], used, u, o.dt ?? 0.016, false); g.textAlign = 'left'; g.textBaseline = 'middle'; g.font = `600 ${10.5 * u}px ${FONT}`; const e = 1 - Math.exp(-(o.dt ?? 0.016) * 11); for (const [x, y, d, a] of tags) { const r = [x + 4 * u, y - 7 * u, x + 33 * u, y + 7 * u], ok = a > 0.02 && !used.some((z) => over(z, r)); if (ok) used.push(r); d.tag = mix(d.tag || 0, ok ? a : 0, e); if (d.tag < 0.03) continue; g.globalAlpha = d.tag; g.strokeStyle = 'rgba(251,246,234,.9)'; g.lineWidth = 3 * u; g.strokeText(d.code, x + 6 * u, y); g.fillStyle = INK; g.fillText(d.code, x + 6 * u, y); } g.globalAlpha = 1;
   if (s.fresh) drawPlane(g, L, s.fresh, fly, u, 1.05, 1 - soft(1.6, 1.9, s.age));
   if (o.wide) corner(g, T + 26 * u, 400 * u, 0.4); else veilTop(g, W, T + 46 * u, T + 118 * u); return L; // room for the question
 }
@@ -258,7 +258,7 @@ export async function paperWorld(canvas, { coarse = false } = {}) {
   const [THREE, { studio, balance, paper, Finish }, { default: ground }] = await Promise.all([import('three'), import('./render.js'), import('./ground.js')]);
   const renderer = new THREE.WebGLRenderer({ canvas, context: gl, antialias: true }); renderer.setClearColor(0xffffff, 1); renderer.debug.checkShaderErrors = false; const scene = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 400), target = new THREE.Vector3(), SUN = new THREE.Vector3(-8, 30, 13), sun = new THREE.DirectionalLight(0xffffff, 1); sun.position.copy(SUN); scene.add(sun, sun.target);
   await rest(); const ENV = studio(THREE, renderer); await rest(); const BAL = balance(THREE, renderer, ENV, SUN); scene.environment = ENV; scene.environmentIntensity = BAL.env; sun.intensity = BAL.sun; const PAPER = paper(THREE); await rest();
-  const FIN = new Finish(THREE, renderer, { level: 2, share: (window.devicePixelRatio || 1) > 1 }); FIN.blur = 0; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false; sun.castShadow = true; const SH = sun.shadow; SH.mapSize.setScalar(coarse ? 1024 : 2048); SH.radius = coarse ? 2.2 : 3.2;
+  const FIN = new Finish(THREE, renderer, { level: 2, share: (window.devicePixelRatio || 1) > 1 }); FIN.blur = 0; FIN.paper = [251 / 255, 246 / 255, 234 / 255]; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false; sun.castShadow = true; const SH = sun.shadow; SH.mapSize.setScalar(coarse ? 1024 : 2048); SH.radius = coarse ? 2.2 : 3.2;
   const card = (o = {}) => new THREE.MeshStandardMaterial({ roughness: 0.95, metalness: 0, normalMap: PAPER[0], roughnessMap: PAPER[1], normalScale: new THREE.Vector2(0.34, 0.34), ...o }), G = ground({ THREE, scene, card, BAL, sun, coarse, grain: PAPER[0] }); BAL.done(); await rest(); await G.load(land); await rest();
   let was = '', idle = 0, close = true;
   function place(v, W, H) { const a = W / H, hh = Math.max(7.8, 11.9 / a), z = cam.zoom = v.s * 2 * hh / H, d = 90 / z, x = near(v.x, 0), c = Math.cos(v.el), n = Math.sin(v.el); cam.left = -hh * a; cam.right = hh * a; cam.top = hh; cam.bottom = -hh; cam.near = 1 / z; cam.far = 200 / z;

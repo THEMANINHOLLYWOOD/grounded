@@ -278,7 +278,7 @@ export function buildCabinScene(THREE, L, occ, opts = {}) {
 
 // ───────────────────────────────────────── the overlay
 const CSS = `
-#cabin{--ink:#16191d;--mid:rgba(22,25,29,.66);--muted:rgba(22,25,29,.46);--faint:rgba(22,25,29,.07);--line:rgba(22,25,29,.13);--flame:#f29a1f;--panel:rgba(255,255,255,.95);--shadow:0 1px 2px rgba(20,24,30,.06),0 10px 30px rgba(20,24,30,.09);--ease:cubic-bezier(.2,.9,.25,1.12);
+#cabin{--ink:#33281e;--mid:rgba(52,40,28,.66);--muted:rgba(52,40,28,.46);--faint:rgba(52,40,28,.07);--line:rgba(52,40,28,.13);--flame:#f29a1f;--panel:rgba(255,255,255,.95);--shadow:0 1px 2px rgba(122,92,52,.06),0 10px 30px rgba(122,92,52,.09);--ease:cubic-bezier(.2,.9,.25,1.12);
  --sl:max(16px,env(safe-area-inset-left));--sr:max(16px,env(safe-area-inset-right));--st:max(16px,env(safe-area-inset-top));--sb:max(16px,env(safe-area-inset-bottom));
  position:fixed;inset:0;z-index:80;overflow:hidden;background:#f4f3ef;color:var(--ink);font:400 12px/1.4 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;opacity:0;transition:opacity .4s ease;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;outline:none}
 #cabin.cb-on{opacity:1}#cabin.cb-out{opacity:0;transition-duration:.3s;pointer-events:none}
@@ -302,8 +302,8 @@ const CSS = `
 #cabin .cb-aisle{flex:none;padding:3px 10px;border-radius:11px;background:var(--faint);color:var(--mid);font-size:11px;font-weight:500;line-height:1.45;white-space:nowrap;transition:background .15s,color .15s}#cabin .cb-aisle:hover{background:var(--line);color:var(--ink)}
 #cabin .cb-map{position:relative;height:22px;margin:3px 0 4px;cursor:pointer!important;touch-action:none;border-radius:6px}#cabin .cb-map *{cursor:pointer!important}
 #cabin .cb-segs{position:absolute;left:0;right:0;top:50%;height:6px;margin-top:-3px;display:flex;gap:2px}
-#cabin .cb-segs i{display:block;flex:1 1 0;min-width:3px;height:100%;border-radius:3px;background:rgba(22,25,29,.12)}#cabin .cb-segs i.cb-p{background:rgba(22,25,29,.3)}
-#cabin .cb-dot{position:absolute;left:0;top:50%;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:var(--ink);box-shadow:0 0 0 2.5px #fff,0 1px 4px rgba(20,24,30,.28);pointer-events:none;will-change:transform}
+#cabin .cb-segs i{display:block;flex:1 1 0;min-width:3px;height:100%;border-radius:3px;background:rgba(52,40,28,.12)}#cabin .cb-segs i.cb-p{background:rgba(52,40,28,.3)}
+#cabin .cb-dot{position:absolute;left:0;top:50%;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:var(--ink);box-shadow:0 0 0 2.5px #fff,0 1px 4px rgba(122,92,52,.28);pointer-events:none;will-change:transform}
 #cabin .cb-load{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;font-size:12px;line-height:1.4;font-variant-numeric:tabular-nums}
 #cabin .cb-pill{padding:2px 7px;border-radius:9px;background:var(--faint);color:var(--mid);font-size:9.5px;font-weight:600;line-height:1.35;letter-spacing:.14em;text-transform:uppercase}
 #cabin .cb-note{margin-top:6px;color:var(--muted);font-size:10.5px;line-height:1.45;overflow-wrap:break-word;text-wrap:pretty}#cabin .cb-note:empty{display:none}

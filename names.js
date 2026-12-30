@@ -31,7 +31,7 @@ export default function names({ canvas, G, coarse = false, reduce = false }) {
   function sprite(k, s) {
     const m = size(k, s); let q = SP.get(m.id); if (q) { SP.delete(m.id); SP.set(m.id, q); return q; } const [, , col, , sp] = ST[k] || ST.town, c = document.createElement('canvas'), x = c.getContext('2d');
     c.width = Math.ceil(m.w * dpr); c.height = Math.ceil(m.h * dpr); x.setTransform(dpr, 0, 0, dpr, 0, 0); set(x, k); x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round';
-    m.lines.forEach((l, i) => { const y = m.h / 2 + (i - (m.lines.length - 1) / 2) * m.lh + 0.5, X = m.w / 2 + sp / 2; x.strokeStyle = 'rgba(255,255,255,.86)'; x.lineWidth = 3.2; x.strokeText(l, X, y); x.fillStyle = `rgb(${col})`; x.fillText(l, X, y); });
+    m.lines.forEach((l, i) => { const y = m.h / 2 + (i - (m.lines.length - 1) / 2) * m.lh + 0.5, X = m.w / 2 + sp / 2; x.strokeStyle = 'rgba(251,246,234,.86)'; x.lineWidth = 3.2; x.strokeText(l, X, y); x.fillStyle = `rgb(${col})`; x.fillText(l, X, y); });
     q = { c, w: m.w, h: m.h }; if (SP.size >= 600) { let n = 100; for (const key of SP.keys()) { if (!n--) break; SP.delete(key); } } SP.set(m.id, q); return q; // (the ones not used for longest go first)
   }
   const put = (o, x, y, z) => { const w = M[3] * x + M[7] * y + M[11] * z + M[15]; o.sx = ((M[0] * x + M[4] * y + M[8] * z + M[12]) / w * 0.5 + 0.5) * W; o.sy = (0.5 - (M[1] * x + M[5] * y + M[9] * z + M[13]) / w * 0.5) * H; return w > 0; };
@@ -102,7 +102,7 @@ export default function names({ canvas, G, coarse = false, reduce = false }) {
     for (const l of on) if (Math.abs(l.want - l.a) > 0.004) { busy = true; l.a += (l.want - l.a) * (reduce ? 1 : 1 - Math.exp(-dt * (l.want ? 7 : 11))); if (Math.abs(l.want - l.a) < 0.01) l.a = l.want; }
     if (!busy && drawn) return; drawn = true; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, canvas.width, canvas.height);
     for (const l of on) { if (l.a < 0.01) continue; if (l.i1) lie(l); else if (l.line) lay(l); else { put(l, G.near(l.x), l.y, l.z); } const q = l.q; g.globalAlpha = l.a * l.al;
-      if (l.dot) { g.beginPath(); g.arc(l.sx * dpr, l.sy * dpr, l.dot * dpr, 0, 6.2832); g.lineWidth = 2 * dpr; g.strokeStyle = 'rgba(255,255,255,.9)'; g.stroke(); g.fillStyle = 'rgb(22,25,29)'; g.fill(); }
+      if (l.dot) { g.beginPath(); g.arc(l.sx * dpr, l.sy * dpr, l.dot * dpr, 0, 6.2832); g.lineWidth = 2 * dpr; g.strokeStyle = 'rgba(251,246,234,.9)'; g.stroke(); g.fillStyle = 'rgb(22,25,29)'; g.fill(); }
       if (l.rot) { const c = Math.cos(l.rot) , s = Math.sin(l.rot); g.setTransform(c, s, -s, c, l.sx * dpr, l.sy * dpr); g.drawImage(q.c, -q.c.width / 2, -q.c.height / 2); g.setTransform(1, 0, 0, 1, 0, 0); }
       else { const x = l.sx * dpr - q.c.width / 2, y = (l.sy + l.dy) * dpr - q.c.height / 2; g.drawImage(q.c, moved ? x : Math.round(x), moved ? y : Math.round(y)); } }
     g.globalAlpha = 1;
