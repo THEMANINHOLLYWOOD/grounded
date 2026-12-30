@@ -45,6 +45,9 @@ One Mercator map, 128 units around (`geo.js`), with no edge: going round the wor
 | `atlas.js`, `opener.js`, `off.js` | the big files, opened off the page's own thread |
 | `flat.js`, `year.js`, `marks.js`, `tz.js` | `/2026`: the same land, the lines, the landmarks, the local times |
 | `link.html`, `link.js`, `tell.js`, `chart.js` | the page behind every shared link: the page, its sentences, its map |
+| `late.js` | what a visitor can try there without changing the link: a delay, a copy with more flights (its flights stand in the address, nothing is stored), the calendar file |
+| `holo.js` | The pass in 3D: a thin card with foil whose colours come from light on fine lines (a grating), drawn from the two airports of the flight. A photo added to it is engraved on the phone, kept in that browser (`grounded.photo`) and sent nowhere; it is only in the picture somebody chooses to send. |
+| `glass.js` | liquid glass over the live map: the map's own finished frame, bent and frosted inside every button and sheet, because Safari cannot bend what lies behind an element |
 | `me.js`, `own.js`, `mine.js`, `bell.js` | what a browser keeps of somebody's own flights, the owner's side of their page, flights in time, alerts from a link |
 | `leg.js`, `way.js`, `when.js` | one flight in the app with the flight before and after it, the way a plane flew as a short text, usual times |
 | `render.js` | light and finish, see below |
@@ -85,7 +88,9 @@ The blueprint is drawn by `vendor/blueprint-1` (from the game-dev kit; `/vendor/
 
 ## The flight card
 
-`slip.js` draws one flight as a small card (places, times, how far along, and terminal, gate and bags when the airline status feed is on). It opens from Share in the app and from Card on a shared flight page, goes out as a link or a picture, and is the preview picture of `/f/...` links (`api/og.js`). A `~` stands before every time that is worked out rather than reported.
+`slip.js` draws one flight as a small card (places, times, how far along, and terminal, gate and bags when the airline status feed is on). It opens from Share in the app and from Pass on a shared flight page, goes out as a link or a picture, and is the preview picture of `/f/...` links (`api/og.js`). A `~` stands before every time that is worked out rather than reported.
+
+On a shared page the card is a pass: a tap turns it over to the stamp of the country it lands in, and it can go into the calendar (`/api/info?do=trip&ics=1`), onto the Home Screen, or into one's own flights. An iPhone sends a page's alerts only from the Home Screen, so there the bell leads to that.
 
 ## Flying it yourself
 The Fly button (or "paraglide in Interlaken", "fly a helicopter over New York", "take off from JFK"; Fly it on a live plane's card; Take off here on an airport's; `/?fly=para@46.70,7.82`). `launch.js` is the picker on the map, `fly.js` the flight itself, with its own renderer, loaded when it starts.

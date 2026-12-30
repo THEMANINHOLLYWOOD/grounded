@@ -21,7 +21,7 @@ const CSS = `
 #shBox { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--faint); font-size: 11.5px; line-height: 1.45; color: var(--mid); }
 #shBox p { margin: 8px 0 0; }
 #shBox .seg { display: inline-flex; gap: 2px; margin-top: 8px; padding: 2px; border-radius: 12px; background: var(--faint); }
-#shBox .seg button { padding: 3px 10px; border-radius: 10px; font-size: 11px; font-weight: 600; color: var(--mid); } #shBox .seg button.on { background: #fffcf4; color: var(--ink); box-shadow: 0 1px 2px rgba(122,92,52,.12); }
+#shBox .seg button { padding: 3px 10px; border-radius: 10px; font-size: 11px; font-weight: 600; color: var(--mid); } #shBox .seg button.on { background: #ffffff; color: var(--ink); box-shadow: 0 1px 2px rgba(29,31,35,.12); }
 #shBox .two { display: flex; gap: 7px; margin-top: 10px; } #shBox .two .ink { margin-top: 0; flex: 1; text-align: center; } #shBox .two .ink.alt { background: none; color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
 :is(#shBox, #grpBox) .ink { display: inline-block; margin-top: 10px; padding: 6px 14px; border-radius: 14px; background: var(--hot, #f0633f); color: #fff; font-weight: 600; } :is(#shBox, #grpBox) .ink[disabled] { opacity: .5; pointer-events: none; }
 :is(#shBox, #grpBox) .lnk { color: var(--ink); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
@@ -35,7 +35,7 @@ body.fv #flight.sh.gt:not(.more) :is(.flHead, #flStatus) { display: none; }
 body.fv #flight.sh:not(.more) :is(#flLine, #flFacts, #flRide, #flDelay, #flAlert) { display: none; }
 .shRow { display: flex; align-items: flex-start; gap: 10px; margin-top: 11px; } .shRow > div { flex: 1; min-width: 0; } .shRow b { display: block; color: var(--ink); font-weight: 600; } .shRow small { display: block; font-size: 10.5px; color: var(--muted); }
 .shSw { flex: none; position: relative; width: 30px; height: 18px; margin-top: 1px; border-radius: 9px; background: var(--line); transition: background .15s ease; }
-.shSw::after { content: ''; position: absolute; left: 2px; top: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fffcf4; box-shadow: 0 1px 2px rgba(122,92,52,.25); transition: transform .2s var(--ease); }
+.shSw::after { content: ''; position: absolute; left: 2px; top: 2px; width: 14px; height: 14px; border-radius: 50%; background: #ffffff; box-shadow: 0 1px 2px rgba(29,31,35,.25); transition: transform .2s var(--ease); }
 .shSw[aria-checked="true"] { background: var(--go); } .shSw[aria-checked="true"]::after { transform: translateX(12px); }
 .shFoot { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 12px; }
 #shMsg { margin-top: 9px; color: var(--ink); overflow-wrap: anywhere; }
