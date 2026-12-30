@@ -83,6 +83,16 @@ The button beside Explore. **Now** is the news of the last week by theme (confli
 Menu, Your plane (or say "paint the wings navy", "blueprint"). `paint.js` is the plane as data: the kind, six colours outside and five in the cabin, one code of 67 signs, kept in this browser (`grounded.plane`). `hangar.js` is the screen: turn it, touch a part, touch a colour; Inside is the cabin of a real aircraft of that kind (`cabin.js`, `cabinTones`). The painted plane flies your own flight on the map, its cabin colours are in that flight's cabin, and it stands on your page (`pl` in the page's record). `/?plane=<code>` shows somebody a plane without changing theirs until they say so.
 The blueprint is drawn by `vendor/blueprint-1` (from the game-dev kit; `/vendor/` is cached for a year, so a changed kit needs a new folder name). Measures are of a 1:200 model whose length is that of the real aircraft; width and height are the model's own. What the graphics chip needs for the drawing and the cabin is compiled ahead, or the first tap would freeze.
 
+## Flying it yourself
+The Fly button (or "paraglide in Interlaken", "fly a helicopter over New York", "take off from JFK"; Fly it on a live plane's card; Take off here on an airport's; `/?fly=para@46.70,7.82`). `launch.js` is the picker on the map, `fly.js` the flight itself, with its own renderer, loaded when it starts.
+
+- `aero.js`: how things fly, without a picture: lift, drag, power, thin air, stall, wheels, flare, and the pilot who holds a course or lands. Twelve things to fly: eight kinds of plane, a glider, a paraglider, a wingsuit and its parachute. `test/aero.test.mjs` measures glide angles, take-off runs and landings against the real ones.
+- `skyland.js` (a worker): the real ground in tiles, heights and a painted picture from the open map, runways made even with their real numbers, lakes made level, houses and woods near by, and where a cliff falls away.
+- `flyers.js`: the people, the canopies and the glider.
+- `launch.json`: `[name, lat, lon, kind, facing]`, 4,400 real places (kind 0 paragliders, 1 a cliff, 2 out of a plane, 3 gliders), made by `tools/launch.mjs` from OpenStreetMap; the first 26 rows are by hand.
+
+Wind and cloud are today's (Open-Meteo). Simplified against a full simulator: no systems, no air traffic control, no gusts of a storm, no damage; flaps and wheels look after themselves.
+
 ## A group trip
 
 `/trip` asks for a name and makes the trip. After that there is one page for it, `/t/<key>`, for those who add to it and for those who look (`crew.js` on top of `link.js`; what goes where is thought out in `outing.js`, without a page or a network, so `test/outing.test.mjs` covers it).
