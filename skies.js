@@ -18,8 +18,10 @@ export const SKY = `
   uniform sampler2D skyMap; uniform vec3 sun, sunLight, skyLight, moonDir, hazeR; uniform float hazeM, up, dip, night, expo, time;
   vec3 skyAt(vec3 d) { float el = asin(clamp(d.y, -1.0, 1.0)), v = sqrt(clamp((el + dip) / (1.5708 + dip), 0.0, 1.0)); vec2 a = d.xz / max(length(d.xz), 1e-5), b = sun.xz / max(length(sun.xz), 1e-5); return texture2D(skyMap, vec2(acos(clamp(dot(a, b), -1.0, 1.0)) / 3.14159265 * 0.96875 + 0.015625, v * 0.96875 + 0.015625)).rgb; }
   float along(float y, float d, float H) { float a = exp(-max(up, 0.0) / H), b = exp(-max(up + y, 0.0) / H); return abs(y) < 1.0 ? d * a : d * (a - b) * H / y; }
-  vec3 through(vec3 p) { float d = length(p); return exp(-hazeR * along(p.y, d, 8000.0) - hazeM * along(p.y, d, 1300.0)); }
-  vec3 air(vec3 c, vec3 p) { vec3 t = through(p); return c * t + skyAt(normalize(vec3(p.x, max(p.y, 0.0) + 0.006 * length(p), p.z))) * (1.0 - t); }`;
+  // (the ground bends away: the air is as thick as the height over the ground there says. And from high up the eye sees through the blue, as it does out of a real window)
+  vec3 through(vec3 p) { float d = length(p), y = p.y + dot(p.xz, p.xz) / 12742000.0, k = mix(1.0, 0.34, smoothstep(1500.0, 8000.0, up)); return exp(-hazeR * k * along(y, d, 8000.0) - hazeM * along(y, d, 1300.0)); }
+  // far off, the land goes over into just that sky it ends at, which from high up lies under the level of the eye
+  vec3 air(vec3 c, vec3 p) { vec3 t = through(p); float d = length(p), far = smoothstep(0.25, 0.95, d / max(dip * 6371000.0, 20000.0)), e = mix(0.006, 0.003 - dip, far); vec3 a = skyAt(normalize(vec3(p.xz, 0.0).xzy + vec3(0.0, max(p.y, d * e), 0.0))); a = mix(a, vec3(dot(a, vec3(0.30, 0.55, 0.15))) * mix(0.62, 1.0, far), 0.45 * (1.0 - far) * smoothstep(1500.0, 8000.0, up)) * mix(1.0, mix(0.72, 1.0, far), smoothstep(1500.0, 8000.0, up)); return c * t * mix(1.0, 1.22, smoothstep(3000.0, 9000.0, up)) + a * (1.0 - t); }`;
 // where the clouds are: `at` in metres along the ground, from the forecast's grid and one pattern in which every value is as common as every other
 export const COVER = `
   uniform sampler2D lace, grid; uniform vec4 cloudAt, layer; uniform vec2 gridAt;

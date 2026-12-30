@@ -34,7 +34,7 @@ export function photos(keep) {
   }
   return async function shot(d) {
     const fine = d.px > 256 ? 1 : 0, can = d.z >= SHARP ? lands(d.z, d.x, d.y) : [], most = can.length ? Math.max(...can.map((c) => c.max)) : 0;
-    const [base, sharp] = await Promise.all([lay(d, Math.min(S2MAX, d.z + fine), (z, x, y) => S(S2(z, x, y), S2(z, x, y))).catch(() => null), can.length ? lay(d, Math.min(most, d.z + fine), (z, x, y) => L(z + '/' + x + '/' + y, z, x, y)).catch(() => null) : null]);
+    const [base, sharp] = await Promise.all([lay(d, Math.min(S2MAX, d.z + (can.length ? 0 : fine)) /* under a sharper one it only gives the colours */, (z, x, y) => S(S2(z, x, y), S2(z, x, y))).catch(() => null), can.length ? lay(d, Math.min(most, d.z + fine), (z, x, y) => L(z + '/' + x + '/' + y, z, x, y)).catch(() => null) : null]);
     return base || sharp ? { base, sharp } : null;
   };
 }
