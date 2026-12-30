@@ -24,7 +24,7 @@ const small = () => new OffscreenCanvas(8, 8).getContext('2d', { willReadFrequen
 function blank(b) { peek ||= small(); peek.drawImage(b, 0, 0, 8, 8); const p = peek.getImageData(0, 0, 8, 8).data; for (let i = 0; i < 256; i += 4) if (p[i] < 250 || p[i + 1] < 250 || p[i + 2] < 250) return false; return true; }
 async function get(url) { const r = await fetch(url, { signal: AbortSignal.timeout(9000) }); if (r.status === 404 || r.status === 400 || r.status === 204) return null; if (!r.ok) throw new Error('photo ' + r.status); const b = await createImageBitmap(await r.blob()); return blank(b) ? null : b; }
 export function photos(keep) {
-  const S = keep(60, (u) => get(u)), L = keep(60, async (k, z, x, y) => { for (const c of lands(z, x, y)) { try { const b = await get(c.url(z, x, y)); if (b) return b; } catch { /* the next */ } } return null; });
+  const S = keep(60, (u) => get(u)), L = keep(60, async (z, x, y) => { for (const c of lands(z, x, y)) { try { const b = await get(c.url(z, x, y)); if (b) return b; } catch { /* the next */ } } return null; });
   // the pictures of zoom z that make up d, laid into a picture of its size
   async function lay(d, z, from) {
     const up = z - d.z, c = new OffscreenCanvas(d.px, d.px), g = c.getContext('2d', { willReadFrequently: true }); let any = 0; g.imageSmoothingQuality = 'high';
@@ -34,7 +34,7 @@ export function photos(keep) {
   }
   return async function shot(d) {
     const fine = d.px > 256 ? 1 : 0, can = d.z >= SHARP ? lands(d.z, d.x, d.y) : [], most = can.length ? Math.max(...can.map((c) => c.max)) : 0;
-    const [base, sharp] = await Promise.all([lay(d, Math.min(S2MAX, d.z + fine), (z, x, y) => S(S2(z, x, y))).catch(() => null), can.length ? lay(d, Math.min(most, d.z + fine), (z, x, y) => L(z + '/' + x + '/' + y, z, x, y)).catch(() => null) : null]);
+    const [base, sharp] = await Promise.all([lay(d, Math.min(S2MAX, d.z + fine), (z, x, y) => S(S2(z, x, y), S2(z, x, y))).catch(() => null), can.length ? lay(d, Math.min(most, d.z + fine), (z, x, y) => L(z + '/' + x + '/' + y, z, x, y)).catch(() => null) : null]);
     return base || sharp ? { base, sharp } : null;
   };
 }

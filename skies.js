@@ -65,7 +65,7 @@ const PASS = 'varying vec2 vS; void main() { vS = position.xy * 0.5 + 0.5; gl_Po
 export class Skies {
   // noise: 64 x 64 x 64 x 4 numbers out of the worker (heaps, and three sizes of puffs), or null as long as it is not there
   constructor(THREE, renderer, { low = false } = {}) {
-    Object.assign(this, { THREE, renderer, low, scale: low ? 0.34 : 0.5, steps: low ? 46 : 80, fine: 1, turn: 0, was: null, row: 0, base: 1500, top: 2400, haze: 2e-5, rough: null });
+    Object.assign(this, { THREE, renderer, low, scale: low ? 0.34 : 0.5, steps: low ? 60 : 104, fine: 1, turn: 0, was: null, row: 0, base: 1500, top: 2400, haze: 2e-5, rough: null });
     const half = (w, h, d) => { const t = new THREE.DataTexture(new Uint16Array(w * h * 4), w, h, THREE.RGBAFormat, THREE.HalfFloatType); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t; };
     this.map = half(W, H); this.lace = laceTexture(low ? 2 : 6); this.grid = new THREE.DataTexture(new Uint8Array(7 * 7 * 4), 7, 7, THREE.RGBAFormat); this.grid.minFilter = this.grid.magFilter = THREE.LinearFilter; this.grid.needsUpdate = true;
     const n = new THREE.Data3DTexture(new Uint8Array(4).fill(128), 1, 1, 1); n.format = THREE.RGBAFormat; n.wrapS = n.wrapT = n.wrapR = THREE.RepeatWrapping; n.minFilter = THREE.LinearMipmapLinearFilter; n.magFilter = THREE.LinearFilter; n.needsUpdate = true; this.noise = n;
@@ -77,13 +77,13 @@ export class Skies {
     this.cu = { depth: { value: null }, noise: { value: n }, before: { value: null }, beforeD: { value: null }, inv: { value: new T.Matrix4() }, prev: { value: new T.Matrix4() }, moved: v3(), near: f(1), farP: f(1e5), turn: f(0), keepIt: f(0), eye: v3(), px: { value: new T.Vector2() } };
     this.cloudMat = mat(`uniform sampler2D depth, before, beforeD; uniform sampler3D noise; uniform mat4 inv, prev; uniform vec3 moved, eye; uniform float near, farP, turn, keepIt; uniform vec2 px; varying vec2 vS; layout(location = 1) out highp vec4 outD;
       ${SKY}${COVER}${hash}
-      float grain = 0.0; vec4 nz(vec3 q, float s) { return textureLod(noise, q, max(0.0, grain - s)); }
+      float grain = 0.0, open = 0.0; vec4 nz(vec3 q, float s) { return textureLod(noise, q, max(0.0, grain - s)); }
       float remap(float v, float a, float b) { return (v - a) / (b - a); }
       // how thick it is: p.y over the sea, p.xz from the eye
       float cloud(vec3 p, bool fine) {
-        vec4 f = forecast(p.xz); vec2 g = p.xz + cloudAt.xy; float d = 0.0;
-        if (p.y > layer.x && p.y < layer.y && f.r > 0.01) { float h = (p.y - layer.x) / (layer.y - layer.x), cv = share(patchy(g), f.r); if (cv > 0.0) { float grad = smoothstep(0.0, 0.10, h) * smoothstep(1.0, 0.18 + 0.55 * cv, h); vec3 q = vec3(g.x, p.y, g.y); vec4 n = nz(q / vec3(3900.0, 2300.0, 3900.0), 5.9); d = clamp(remap((n.r * 0.72 + n.g * 0.28) * grad, 1.0 - cv * 0.82, 1.0), 0.0, 1.0); if (fine && d > 0.0) { vec4 e = nz(q / 640.0 + 0.3, 3.3); float er = mix(e.b, 1.0 - e.b, clamp(h * 4.0, 0.0, 1.0)); d = clamp(d - er * 0.34 * (1.0 - d), 0.0, 1.0); } d *= 1.0 + 0.8 * f.a; } }
-        else if (p.y > layer.z && p.y < layer.z + 650.0 && f.g > 0.02) { float h = (p.y - layer.z) / 650.0; vec2 a = p.xz + cloudAt.zw; float v = patchy(a.yx * 0.7 + 5000.0) * 0.55 + texture2D(lace, a / 5200.0).r * 0.45, cv = share(v, f.g); if (cv > 0.0) { vec4 n = nz(vec3(a.x, p.y, a.y) / vec3(1500.0, 1100.0, 1500.0), 4.5); d = 0.38 * clamp(cv * sin(3.14159 * h) - n.g * 0.55 * (1.0 - 0.6 * cv), 0.0, 1.0); } }
+        vec4 f = forecast(p.xz); vec2 g = p.xz + cloudAt.xy; float d = 0.0; if (fine) open = 1.0;
+        if (p.y > layer.x && p.y < layer.y && f.r > 0.01) { float h = (p.y - layer.x) / (layer.y - layer.x), cv = share(patchy(g), f.r); if (cv > 0.0) { if (fine) open = 0.0; float grad = smoothstep(0.0, 0.10, h) * smoothstep(0.30 + 0.75 * cv, 0.10 + 0.45 * cv, h); vec3 q = vec3(g.x, p.y, g.y); vec4 n = nz(q / vec3(3900.0, 2300.0, 3900.0), 5.9); d = clamp(remap((n.r * 0.72 + n.g * 0.28) * grad, 1.0 - cv * 0.68, 1.0), 0.0, 1.0); if (fine && d > 0.0) { vec4 e = nz(q / 640.0 + 0.3, 3.3); float er = mix(e.b, 1.0 - e.b, clamp(h * 4.0, 0.0, 1.0)); d = clamp(d - er * 0.34 * (1.0 - d), 0.0, 1.0); } d *= 1.0 + 0.8 * f.a; } }
+        else if (p.y > layer.z && p.y < layer.z + 650.0 && f.g > 0.02) { float h = (p.y - layer.z) / 650.0; vec2 a = p.xz + cloudAt.zw; float v = patchy(a.yx * 0.7 + 5000.0) * 0.55 + texture2D(lace, a / 5200.0).r * 0.45, cv = share(v, f.g); if (cv > 0.0) { if (fine) open = 0.0; vec4 n = nz(vec3(a.x, p.y, a.y) / vec3(1500.0, 1100.0, 1500.0), 4.5); d = 0.38 * clamp(cv * sin(3.14159 * h) - n.g * 0.55 * (1.0 - 0.6 * cv), 0.0, 1.0); } }
         return d;
       }
       float hg(float m, float g) { return (1.0 - g * g) / pow(1.0 + g * g - 2.0 * g * m, 1.5) * 0.25; }
@@ -98,24 +98,26 @@ export class Skies {
         float lo = layer.x, hi = max(layer.y, layer.z + 650.0), t = 0.0, end = min(lies, 1.1e5);
         // (the Earth falls away under a ray: y = y0 + t dy + t^2 / 2R)
         if (y0 < lo) t = d.y > 0.0 || y0 > 0.0 ? (-d.y + sqrt(max(d.y * d.y + 2.0 * (lo - y0) / 6371000.0, 0.0))) * 6371000.0 : 1e9; if (y0 > hi) { float q = d.y * d.y - 2.0 * (y0 - hi) / 6371000.0; t = d.y < 0.0 && q > 0.0 ? (-d.y - sqrt(q)) * 6371000.0 : 1e9; }
-        float grow = ${low ? '0.075' : '0.052'}; t += jit * max(${low ? '45.0' : '28.0'}, t * grow);
+        float grow = ${low ? '0.046' : '0.030'}; t += jit * max(${low ? '45.0' : '28.0'}, t * grow); float leap = 0.0; int calm = 0;
         for (int i = 0; i < ${this.steps}; i++) {
           if (t > end || tr < 0.012) break; float dt = max(${low ? '45.0' : '28.0'}, t * grow), y = y0 + t * d.y + t * t / 12742000.0; if ((y > hi && d.y > 0.0) || (y < lo && d.y < 0.0)) break;
           if (y > layer.y && y < layer.z && abs(d.y) > 0.01) { float jump = (d.y > 0.0 ? layer.z - y : y - layer.y) / abs(d.y); if (jump > dt * 1.5) { t += jump; continue; } }
-          grain = log2(t * 0.0030 + 0.001); vec3 p = vec3(d.x * t + eye.x, y, d.z * t + eye.z); float den = cloud(p, t < 16000.0);
+          grain = log2(t * 0.0030 + 0.001); vec3 p = vec3(d.x * t + eye.x, y, d.z * t + eye.z); float den = cloud(p, true);
+          // (a stride has come down inside a cloud: back, and on in short steps, or its edge would lie in rows)
+          if (open < 0.5 && leap > 0.0) { t -= leap; leap = 0.0; calm = 4; continue; } if (calm > 0) { calm--; open = 0.0; }
           if (den > 0.002) { float od = 0.0, l = ${low ? '90.0' : '60.0'}; vec3 q = p; for (int k = 0; k < ${low ? 3 : 4}; k++) { q += sun * l; od += cloud(q, false) * l; l *= 1.9; } od *= 0.042; float ex = den * 0.042, h = clamp((y - layer.x) / (layer.y - layer.x), 0.0, 1.0);
             float ms = exp(-od) * ph * 2.1 + exp(-od * 0.30) * phM * 1.35 + exp(-od * 0.08) * 0.10, pow1 = 1.0 - exp(-den * 7.0); vec3 L = sunLight * 1.75 * ms * mix(0.45, 1.0, pow1) + amb * (0.55 + 0.75 * h) * mix(1.0, 0.75, den) + sunLight * 0.05; vec3 wh = through(d * t); L = L * wh + skyAt(normalize(vec3(d.x, max(d.y, 0.006), d.z))) * (1.0 - wh);
             float s = exp(-ex * dt), w = tr * (1.0 - s); col += L * w; mean += t * w; sum += w; tr *= s; }
-          t += dt;
+          leap = dt * 2.0 * open; t += dt + leap;
         }
         if (il > 0.0 && y0 <= layer.w) { col += tr * ic * il; tr *= 1.0 - il; }
         float dist = sum > 0.01 ? mean / sum : 3e4; vec4 now = vec4(col, tr);
-        if (keepIt > 0.0) { vec4 c = prev * vec4(eye + d * dist + moved, 1.0); vec2 s = c.xy / c.w * 0.5 + 0.5; if (c.w > 0.0 && s.x > 0.0 && s.x < 1.0 && s.y > 0.0 && s.y < 1.0) { vec4 o = texture2D(before, s); float od = texture2D(beforeD, s).r; float same = 1.0 - smoothstep(0.1, 0.5, abs(od - min(lies, 1.1e5) ) / max(min(od, min(lies, 1.1e5)), 1.0)); now = mix(now, o, keepIt * same); } }
-        if (any(isnan(now))) now = vec4(0.0, 0.0, 0.0, 1.0); gl_FragColor = now; outD = vec4(min(lies, 1.1e5), 0.0, 0.0, 1.0);
+        if (keepIt > 0.0) { vec4 c = prev * vec4(eye + d * dist + moved, 1.0); vec2 s = c.xy / c.w * 0.5 + 0.5; if (c.w > 0.0 && s.x > 0.0 && s.x < 1.0 && s.y > 0.0 && s.y < 1.0) { vec4 o = texture2D(before, s); float od = texture2D(beforeD, s).r; float ld = min(lies, 6.0e4), same = 1.0 - smoothstep(0.1, 0.5, abs(od - ld) / max(min(od, ld), 1.0)); now = mix(now, o, keepIt * same); } }
+        if (any(isnan(now))) now = vec4(0.0, 0.0, 0.0, 1.0); gl_FragColor = now; outD = vec4(min(lies, 6.0e4), 0.0, 0.0, 1.0); /* (a half float ends at 65504) */
       }`, this.cu);
     this.cloudMat.glslVersion = null;
     this.pu = { pic: { value: null }, clouds: { value: null }, inv: this.cu.inv, eye: this.cu.eye };
-    this.post = mat(`uniform sampler2D pic, clouds; uniform vec3 eye; varying vec2 vS; ${SKY}${TONE}${hash} void main() { vec4 c = texture2D(clouds, vS); vec3 p = texture2D(pic, vS).rgb * c.a + c.rgb; vec3 o = shown(p); gl_FragColor = vec4(o + (dice(gl_FragCoord.xy) - 0.5) / 255.0, 1.0); }`, this.pu);
+    this.post = mat(`uniform sampler2D pic, clouds; uniform vec3 eye; varying vec2 vS; ${SKY}${TONE}${hash} void main() { vec2 q = 0.75 / vec2(textureSize(clouds, 0)); vec4 c = 0.28 * texture2D(clouds, vS) + 0.18 * (texture2D(clouds, vS + vec2(q.x, 0.4 * q.y)) + texture2D(clouds, vS - vec2(q.x, 0.4 * q.y)) + texture2D(clouds, vS + vec2(-0.4 * q.x, q.y)) + texture2D(clouds, vS - vec2(-0.4 * q.x, q.y))); vec3 p = texture2D(pic, vS).rgb * c.a + c.rgb; vec3 o = shown(p); gl_FragColor = vec4(o + (dice(gl_FragCoord.xy) - 0.5) / 255.0, 1.0); }`, this.pu);
     this.dome = new T.Mesh(tri, new T.ShaderMaterial({ depthTest: true, depthWrite: false, uniforms: { ...this.U, inv: this.cu.inv, eye: this.cu.eye }, vertexShader: 'varying vec2 vS; void main() { vS = position.xy; gl_Position = vec4(position.xy, 0.9999999, 1.0); }', fragmentShader: `uniform mat4 inv; uniform vec3 eye; varying vec2 vS; ${SKY}${hash}
       void main() { vec4 a = inv * vec4(vS, 1.0, 1.0); vec3 d = normalize(a.xyz / a.w - eye); vec3 c = skyAt(d); float mu = dot(d, sun); c += sunLight * (pow(max(mu, 0.0), 900.0) * 0.5 + smoothstep(0.99994, 0.99997, mu) * 14.0) * step(-dip, d.y);
         if (night > 0.0 && d.y > -dip) { vec3 q = d * 190.0, f = floor(q); float s = dice(f.xy + f.z * 57.0); if (s > 0.985) { vec3 r = fract(q) - 0.5; float w = max(length(fwidth(q)), 0.12); c += night * 0.022 * pow((s - 0.985) / 0.015, 4.0) * smoothstep(w, 0.0, length(r)) * smoothstep(-dip, 0.25, d.y); } float m = dot(d, moonDir); c += night * vec3(0.5, 0.52, 0.55) * (smoothstep(0.99996, 0.99998, m) * 0.6 + pow(max(m, 0.0), 700.0) * 0.012); }
@@ -128,7 +130,7 @@ export class Skies {
   }
   puffs(data) { const n = this.noise; n.dispose(); n.image = { data, width: 64, height: 64, depth: 64 }; n.generateMipmaps = true; n.needsUpdate = true; }
   // the weather: where = metres of the grid's middle from the eye (east, south); cells = 7 x 7 of [low, middle, high, rain] 0..1, 28.6 km apart
-  weather({ cells, base, thick: tall = 900, see = 40000, rain = 0 }) { const p = this.grid.image.data; for (let i = 0; i < 49; i++) for (let k = 0; k < 4; k++) p[i * 4 + k] = 255 * clamp(cells[i][k]); this.grid.needsUpdate = true; this.U.gridAt.value.set(0, 0); this.base = base; this.top = base + tall; this.U.layer.value.set(base, base + tall, max(4200, base + tall + 500), max(9800, base + tall + 2500)); this.haze = clamp(3.0 / clamp(see, 2500, 90000), 2.2e-5, 1.2e-3); this.U.rain.value = rain; this.was = null; }
+  weather({ cells, base, thick: tall = 900, see = 40000, rain = 0 }) { const p = this.grid.image.data; for (let i = 0; i < 49; i++) for (let k = 0; k < 4; k++) p[i * 4 + k] = 255 * clamp(cells[i][k]); this.grid.needsUpdate = true; this.U.gridAt.value.set(0, 0); this.base = base; this.top = base + tall; this.U.layer.value.set(base, base + tall, max(4200, base + tall + 500), max(9800, base + tall + 2500)); this.haze = clamp(3.0 / clamp(see, 14000, 90000), 2.2e-5, 1.2e-3); this.U.rain.value = rain; this.was = null; }
   // the sea of a wind (metres a second; way: where it blows to, east and south) and of the swell that is running
   blow({ wind = 5, way = [1, 0], swell = 0.6, period = 9, from = null }) {
     const l = Math.hypot(...way) || 1, a = atan2(way[1], way[0]), old = this.sea, s = seaOf({ wind: clamp(wind, 1.2, 24), fetch: 90000, depth: 60, swell: clamp(swell, 0, 6), swellLength: clamp(1.56 * period * period, 30, 260), swellWay: from === null ? 0.5 : from - a, seed: 7 }); this.U.seaWay.value.set(way[0] / l, way[1] / l); this.U.seaHigh.value = s.stands;
@@ -148,7 +150,7 @@ export class Skies {
         const o = (this.row * W + i) * 3; for (let c = 0; c < 3; c++) { work[o + c] = L[c] + floor[c] * (1 + 1.6 * (1 - v)) * (1 + 30 * this.moonlit); if (el > 0) this.sums[c] += work[o + c] * se * ce * (2 * v * (PI / 2 + this.dip) / (H - 1)) * (2 * PI / W) / PI; } } }
     if (this.row < H) return; const p = this.map.image.data, half = T.DataUtils.toHalfFloat; for (let i = 0; i < W * H; i++) { for (let c = 0; c < 3; c++) p[i * 4 + c] = half(work[i * 3 + c]); p[i * 4 + 3] = 15360; } this.map.needsUpdate = true; u.dip.value = this.dip; this.A = this.sums.slice(); u.skyLight.value.set(...this.A.map((v) => v * 1.15)); this.row = 0;
     // how wide the eye opens: less than the light falls, so that evening is evening and one still sees at night
-    const e = u.sunLight.value, bright = 0.4 * (e.x + e.y + e.z) / 3 * max(0.12, u.sun.value.y) * 1.7 + (this.A[0] + this.A[1] + this.A[2]) / 3; this.bright = bright; this.expoTo = 1.15 * (0.62 / (bright + 0.0022)) ** 0.78; if (all) u.expo.value = this.expoTo;
+    const e = u.sunLight.value, bright = 0.4 * (e.x + e.y + e.z) / 3 * max(0.12, u.sun.value.y) * 1.7 + (this.A[0] + this.A[1] + this.A[2]) / 3; this.bright = bright; this.expoTo = 1.15 * (0.62 / (bright + 0.0022)) ** 0.7; if (all) u.expo.value = this.expoTo;
   }
   get cloudy() { const p = this.grid.image.data; return p[24 * 4] / 255; }
   // dt; drift: how the air has moved under the eye since, metres east and south; go: the same for the ground

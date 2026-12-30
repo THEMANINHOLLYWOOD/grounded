@@ -63,13 +63,14 @@ const FOAM = (count) => `
 // The moment between two ticks, as whoever draws the water reads it.
 const LAY = `
   uniform sampler2D one0, two0, one1, two1, foam0, foam1; uniform float between, foamed; uniform int layer, n;
-  layout(location = 0) out vec4 form; layout(location = 1) out vec4 slope;
+  layout(location = 0) out vec4 made; uniform int which;
   void main() {
     ivec2 p = ivec2( gl_FragCoord.xy ) + ivec2( layer * n, 0 );
     vec4 a = mix( texelFetch( one0, p, 0 ), texelFetch( one1, p, 0 ), between ) / ${SCALE}.0, b = mix( texelFetch( two0, p, 0 ), texelFetch( two1, p, 0 ), between ) / ${SCALE}.0;
     // (the slopes of the surface as it is drawn, not as it lay before it was pushed together)
     vec2 g = 1.0 + b.zw; float folded = max( g.x * g.y - a.w * a.w, 0.3 ); vec2 s = clamp( vec2( g.y * b.x - a.w * b.y, g.x * b.y - a.w * b.x ) / folded, - 1.4, 1.4 );
-    form = vec4( a.xyz, mix( texelFetch( foam0, p, 0 ).r, texelFetch( foam1, p, 0 ).r, foamed ) ); slope = vec4( s, s * s );
+    vec4 form = vec4( a.xyz, mix( texelFetch( foam0, p, 0 ).r, texelFetch( foam1, p, 0 ).r, foamed ) ); vec4 slope = vec4( s, s * s );
+    made = which == 0 ? form : slope;
   }`;
 
 export const CORNERS = new THREE.BufferGeometry(); CORNERS.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
@@ -91,9 +92,9 @@ export class Waves {
     this.work = [0, 1].map(() => new THREE.WebGLRenderTarget(wide, n, { ...exact, count: 2 }));
     this.states = [0, 1, 2].map(() => ({ at: -1, to: new THREE.WebGLRenderTarget(wide, n, { ...exact, count: 2 }) })); // (two ticks, and one to spare for the foam)
     this.foams = [0, 1].map(() => ({ at: -1, to: new THREE.WebGLRenderTarget(wide, n, exact) }));
-    const out = (this.out = new THREE.WebGLArrayRenderTarget(n, n, count * Math.max(1, this.kept), { type: THREE.HalfFloatType, depthBuffer: false, count: 2 }));
-    out.textures[1] = out.texture.clone(); out.textures[1].isRenderTargetTexture = true;
-    for (const t of out.textures) Object.assign(t, { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, magFilter: THREE.LinearFilter, minFilter: THREE.LinearMipmapLinearFilter, generateMipmaps: true, mipmapsAutoUpdate: false, anisotropy: sharp });
+    // (one picture for the shape and one for the slopes: three.js r170 does not fasten two at once to a layered target)
+    this.outs = [0, 1].map(() => new THREE.WebGLArrayRenderTarget(n, n, count * Math.max(1, this.kept), { type: THREE.HalfFloatType, depthBuffer: false })); const out = { textures: this.outs.map((o) => o.texture) };
+    for (const t of out.textures) Object.assign(t, { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, magFilter: THREE.LinearFilter, minFilter: THREE.LinearMipmapLinearFilter, generateMipmaps: true, anisotropy: sharp });
 
     const sizes = list.map((s) => s.L), N = { value: n }, share = whiteShare(sea.sea.wind) * foam;
     // (each square breaks by itself, and hardly any of it is ripples too small to: what is white is shared out among the rest)
@@ -102,7 +103,7 @@ export class Waves {
     this.steps = []; for (const down of [false, true]) for (let span = 1; span < n;) { const by = n / span >= 4 ? 4 : 2; span *= by; this.steps.push({ by, span, down }); }
     this.by = Object.fromEntries([...new Set(this.steps.map((s) => s.by))].map((by) => [by, pass({ from: { value: null }, also: { value: null }, n: N, span: { value: 1 }, down: { value: false } }, STEP(by))]));
     this.froth = pass({ one: { value: null }, two: { value: null }, before: { value: null }, breaks: { value: breaks }, fresh: { value: 1 }, beat: { value: 1 / foams }, n: N }, FOAM(count));
-    this.lay = pass({ one0: { value: null }, two0: { value: null }, one1: { value: null }, two1: { value: null }, foam0: { value: null }, foam1: { value: null }, between: { value: 0 }, foamed: { value: 0 }, layer: { value: 0 }, n: N }, LAY);
+    this.lay = pass({ one0: { value: null }, two0: { value: null }, one1: { value: null }, two1: { value: null }, foam0: { value: null }, foam1: { value: null }, between: { value: 0 }, foamed: { value: 0 }, layer: { value: 0 }, which: { value: 0 }, n: N }, LAY);
     this.scene = new THREE.Scene(); this.scene.matrixWorldAutoUpdate = false; this.quad = new THREE.Mesh(CORNERS, this.turn); this.quad.frustumCulled = false; this.scene.add(this.quad); this.eye = new THREE.Camera();
     this.passes = 0; this.now = -1; this.materials = [this.turn, ...Object.values(this.by), this.froth, this.lay];
     // what a shader needs to read them (WAVES_GLSL)
@@ -148,7 +149,7 @@ export class Waves {
     const a = this.#state(renderer, k); a.used = ++this.uses; const b = this.#state(renderer, (k + 1) % all, a); b.used = ++this.uses;
     const u = this.lay.uniforms; u.one0.value = a.to.textures[0]; u.two0.value = a.to.textures[1]; u.one1.value = b.to.textures[0]; u.two1.value = b.to.textures[1]; u.between.value = f - Math.floor(f);
     u.foam0.value = older.to.texture; u.foam1.value = newer.to.texture; u.foamed.value = g - j;
-    for (let layer = 0; layer < this.count; layer++) { u.layer.value = layer; this.lay.uniformsNeedUpdate = true; for (const p of this.out.textures) p.mipmapsAutoUpdate = last && layer === this.count - 1; this.#draw(renderer, this.lay, this.out, first + layer * step); }
+    for (let which = 0; which < 2; which++) for (let layer = 0; layer < this.count; layer++) { u.layer.value = layer; u.which.value = which; this.lay.uniformsNeedUpdate = true; this.outs[which].texture.generateMipmaps = last && layer === this.count - 1; this.#draw(renderer, this.lay, this.outs[which], first + layer * step); }
   }
   // The water of the moment `t` (seconds, any number of them).
   update(renderer, t) {
@@ -162,7 +163,7 @@ export class Waves {
   }
   #workshop() { return [...this.given, ...this.work, ...this.states.map((s) => s.to), ...this.foams.map((f) => f.to)]; }
   dispose() {
-    for (const t of [...this.#workshop(), this.out, ...this.out.textures]) t.dispose();
+    for (const t of [...this.#workshop(), ...this.outs]) t.dispose();
     for (const m of this.materials) m.dispose();
   }
 }
