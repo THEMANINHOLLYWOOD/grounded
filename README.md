@@ -111,6 +111,10 @@ The fares (`fares.js`, `d/f1/fares.json`) are the US Department of Transportatio
 
 A sentence in the box ("F1 Portugal with 5 friends") goes to `POST /api/dream`: Claude (`claude-opus-5-6`, with web search and the server-side fallback) returns four versions of the trip, shown by `dream.js`. A price is shown only if it came with a page the search really returned; the rest say "See price" and open it. Nothing is booked here. It needs `ANTHROPIC_API_KEY`; without it the page says that planning is not switched on. Limits: 8 plans a day for one address, 120 for everybody (`EACH`, `ALL`). The words typed go to Anthropic, are not kept by Grounded, and never go to PostHog.
 
+## Voice
+
+One bar (`voice.js`): the microphone, the words, what was done and, on a day in the past, that day's time line. The browser turns speech into words; `say.js` reads them on the device. A sentence it cannot read goes as text to `POST /api/steer`: Claude answers with up to four sentences `say.js` understands and up to five places, and the page carries them out. 40 a day per address, 800 in all.
+
 ## Names
 
 `/<name>` comes after every other address of the site (the last line of the rewrites in `vercel.json`), so a name can never hide a file or a page; `api/_name.js` refuses the site's own words, airlines, airports and flight numbers, with a reason and a few names that are free. Two kinds share them: a person's page, and an address for one flight or a few that belong together. The second ends 24 hours after the landing and still says how it went; a month after the flight the name is free again. A person's page goes three years after its last change.
