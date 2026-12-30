@@ -83,6 +83,10 @@ The button beside Explore. **Now** is the news of the last week by theme (confli
 Menu, Your plane (or say "paint the wings navy", "blueprint"). `paint.js` is the plane as data: the kind, six colours outside and five in the cabin, one code of 67 signs, kept in this browser (`grounded.plane`). `hangar.js` is the screen: turn it, touch a part, touch a colour; Inside is the cabin of a real aircraft of that kind (`cabin.js`, `cabinTones`). The painted plane flies your own flight on the map, its cabin colours are in that flight's cabin, and it stands on your page (`pl` in the page's record). `/?plane=<code>` shows somebody a plane without changing theirs until they say so.
 The blueprint is drawn by `vendor/blueprint-1` (from the game-dev kit; `/vendor/` is cached for a year, so a changed kit needs a new folder name). Measures are of a 1:200 model whose length is that of the real aircraft; width and height are the model's own. What the graphics chip needs for the drawing and the cabin is compiled ahead, or the first tap would freeze.
 
+## The flight card
+
+`slip.js` draws one flight as a small card (places, times, how far along, and terminal, gate and bags when the airline status feed is on). It opens from Share in the app and from Card on a shared flight page, goes out as a link or a picture, and is the preview picture of `/f/...` links (`api/og.js`). A `~` stands before every time that is worked out rather than reported.
+
 ## Flying it yourself
 The Fly button (or "paraglide in Interlaken", "fly a helicopter over New York", "take off from JFK"; Fly it on a live plane's card; Take off here on an airport's; `/?fly=para@46.70,7.82`). `launch.js` is the picker on the map, `fly.js` the flight itself, with its own renderer, loaded when it starts.
 

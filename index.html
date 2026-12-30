@@ -4339,7 +4339,7 @@ flEl('flNow').onclick = () => { JR.scrub = null; flStatus(); };
 $('fvOthers').onclick = () => { fvShowOthers(!FV.others); fx('press'); };
 $('fvNow').onclick = () => { JR.scrub = null; fvPlay(false); fx('press'); };
 $('fvExit').onclick = () => { flClose(); fx('press'); };
-flEl('flShare').onclick = () => (PLN.sheet ? PLN.sheet() : shareFlight());
+flEl('flShare').onclick = () => { if (PLN.card && PLN.card()) return; if (PLN.sheet) PLN.sheet(); else shareFlight(); };
 flEl('flObj').onclick = () => { if (downloadOBJ()) tally('saved', { what: 'model', of: 'flight' }); };
 flEl('flPng').onclick = async () => { const b = await stillPNG(); if (b) { download(b, `${JR.f.code}-${JR.date}.png`); tally('saved', { what: 'picture', of: 'flight' }); } };
 flEl('flVid').onclick = async () => { flEl('flVid').textContent = 'recording…'; const b = await recordLoop(9000); flEl('flVid').textContent = 'video'; if (b && b.size) { download(b, `${JR.f.code}-${JR.date}.${b.type.includes('mp4') ? 'mp4' : 'webm'}`); tally('saved', { what: 'video', of: 'flight' }); } };
@@ -4389,7 +4389,9 @@ $('flLog').addEventListener('click', async (ev) => {
   if (b.dataset.a === 'go') { flEl('flCode').value = e.code; VIA = 'list'; flOpen(e.code, e.date, e.o ? { o: e.o, d: e.d, src: LOG.shared ? 'shared' : 'saved' } : null, { t: e.t, keep: false }); }
 });
 // live links, shared plans and alerts live in their own file; if it does not load, sharing falls back to the plain link
-const shReady = import('/share.js').then((m) => m.default({ $, esc, store, LOG, JR, FV, SH: PLN, OWN, flLink, flTitle, toast, coarse, threadColor, flOpen, flToggle, flUrl, entryResolve, logLoad, logRender, spacedCode, fmtSpan, shareFlight, offMin })).catch((e) => { trouble('share', e); });
+const shReady = import('/share.js').then((m) => m.default({ $, esc, store, LOG, JR, FV, SH: PLN, OWN, flLink, flTitle, toast, coarse, threadColor, flOpen, flToggle, flUrl, entryResolve, logLoad, logRender, spacedCode, fmtSpan, shareFlight, offMin, cardFacts })).catch((e) => { trouble('share', e); });
+// what the flight's card is made of (slip.js): the live answer, or for a flight known only from the recordings or the lists its route and usual times
+function cardFacts() { const r = JR.route; if (!JR.on || !JR.f) return null; return { T: JR.T && JR.rec < 0 ? JR.T : r && r.o && r.d ? { code: JR.f.code, date: JR.date, o: r.o, d: r.d, st: JR.date < todayISO() ? 'past' : 'ahead', usual: JR.noTime || !JR.t0 ? null : { t0: JR.t0, t1: JR.t1 } } : null, L: statLeg() }; }
 // coming back with one of your flights in the air: the map opens on right now, where it is
 function autoLive() {
   if (JR.on || ['replay', 'at', 'event', 't', 'paused', 'og', 'cine', 'shot', 'd'].some((k) => Q.has(k)) || (Q.has('qa') && !Q.has('autolive'))) return;

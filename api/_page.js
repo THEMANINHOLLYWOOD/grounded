@@ -31,4 +31,4 @@ export const flightSaid = (f, r, date, from = null) => ({ title: `${spaced(f.cod
 // the route of a flight in one of these lists, as rows of its airports name them: the one it flew, once that is known
 export const routeIn = (q, ap) => { const [o, d] = goes(q).map((c) => { const a = ap[c]; return a ? { code: a[0], name: a[1], city: a[2] } : c ? { code: c, name: c, city: '' } : null; }); return o && d ? { o, d } : null; };
 // (from: it left from there on a route no list has, so the picture names none)
-export const flightPic = (f, r, date, from = null) => `/api/og?code=${encodeURIComponent(f.code)}${date ? '&date=' + date : ''}${r && /^[A-Z0-9]{3}$/.test(r.o.code) && /^[A-Z0-9]{3}$/.test(r.d.code) ? `&r=${r.o.code}-${r.d.code}` : from ? '&r=none' : ''}`;
+export const flightPic = (f, r, date, from = null) => `/api/og?code=${encodeURIComponent(f.code)}${date ? '&date=' + date : ''}${r && /^[A-Z0-9]{3}$/.test(r.o.code) && /^[A-Z0-9]{3}$/.test(r.d.code) ? `&r=${r.o.code}-${r.d.code}` : from ? '&r=none' : ''}&c=2`;

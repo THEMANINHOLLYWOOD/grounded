@@ -107,7 +107,7 @@ export function unpackWorld(w) {
 export function drawLand(g, v, W, H, world, o = {}) {
   const k = o.k || 1, L = lens(v, W, H), z = Math.log2(v.s / k / 4), th = (z < 3.6 ? mix(6, 14, clamp((z - 1) / 2.6)) : 13) * 0.8 * k * Math.cos(v.el), path = world.path(v.s / k * 1.4), h = W / 2 / v.s, a = Math.ceil((v.x - h - HALF) / ROUND), b = Math.floor((v.x + h + HALF) / ROUND);
   g.fillStyle = '#fbf6ea'; g.fillRect(0, 0, W, H); const lay = (dx, dy, color) => { g.fillStyle = color; for (let i = a; i <= b; i++) { g.save(); g.translate(L.cx + (i * ROUND - v.x) * v.s + dx, L.cy + v.y * v.s * L.sn + dy); g.scale(v.s, -v.s * L.sn); g.fill(path); g.restore(); } };
-  for (const q of [1.7, 1.25]) lay(th * 0.3 * q, th * q, 'rgba(42,49,64,.028)'); const n = Math.max(2, Math.ceil(th / (2 * k))); for (let i = n; i > 0; i--) lay(0, th * i / n, '#d3cec2'); lay(0, 0, '#f1f0ec');
+  for (const q of [1.7, 1.25]) lay(th * 0.3 * q, th * q, 'rgba(122,92,52,.045)'); const n = Math.max(2, Math.ceil(th / (2 * k))); for (let i = n; i > 0; i--) lay(0, th * i / n, '#dccdab'); lay(0, 0, '#f5ead2');
   const q = soft(2.4, 3.6, z); if (q > 0.02) { g.globalAlpha *= q; g.strokeStyle = '#fbf6ea'; for (let i = a; i <= b; i++) { g.save(); g.translate(L.cx + (i * ROUND - v.x) * v.s, L.cy + v.y * v.s * L.sn); g.scale(v.s, -v.s * L.sn); g.lineWidth = 0.8 * k / v.s; g.stroke(world.states()); g.restore(); } g.globalAlpha /= q; }
 }
 

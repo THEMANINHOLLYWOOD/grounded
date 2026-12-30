@@ -17,7 +17,7 @@ const attr = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&
 const h = (style, ...children) => ({ type: 'div', props: { style: { display: 'flex', ...style }, children: children.length === 1 ? children[0] : children } });
 function card(Y) {
   const n = Y.legs.length, grey = 'rgba(22,25,29,.58)';
-  return h({ width: 1200, height: 630, background: '#fff', position: 'relative', color: '#16191d' }, paperImg(paper(Y)),
+  return h({ width: 1200, height: 630, background: '#fbf6ea', position: 'relative', color: '#16191d' }, paperImg(paper(Y)),
     h({ flexDirection: 'column', justifyContent: 'space-between', width: 460, padding: '64px 0 56px 64px' }, h({ flexDirection: 'column' }, h({ fontSize: 22, letterSpacing: 6, color: grey }, `GROUNDED ${YEAR}`), h({ fontSize: n ? 150 : 76, lineHeight: 1, marginTop: 30, letterSpacing: -4 }, n ? String(n) : 'Your year in the air'), n ? h({ fontSize: 44, marginTop: 4 }, plural(n, 'flight')) : ''),
       h({ flexDirection: 'column', fontSize: 28 }, n ? h({}, `${num(Y.mi)} miles`) : '', n ? h({ color: grey, marginTop: 6 }, `${Y.cities} ${plural(Y.cities, 'city', 'cities')}${Y.countries > 1 ? `, ${Y.countries} countries` : ''}`) : '', h({ fontSize: 20, marginTop: 22, color: grey }, `grounded.inchipala.com/${YEAR}`))));
 }

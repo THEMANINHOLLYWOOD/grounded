@@ -256,6 +256,10 @@ export default function init(G) {
     if (send) { try { await navigator.share({ title, url }); sent(one ? 'flight' : 'page', 'sent'); return; } catch (e) { if (e && e.name === 'AbortError') return; if (fresh) { hint('It is yours. Tap Share to send it.'); return; } } } // (some phones let a page open the share sheet only right after the tap)
     const ok2 = (await copying) || (await copy(url)); sent(one ? 'flight' : 'page', ok2 ? 'copied' : 'shown'); hint(ok2 ? 'Copied.' : url);
   }
+  // what Share opens first: the flight as a card (slip.js), with its link and its picture to send. The sheet, with the link's name and the rest, is behind its dots
+  let SL = null; setTimeout(() => { import('./slip.js').then((m) => { SL = m; }, () => {}); }, 1200); const slipNow = () => { const x = G.cardFacts && G.cardFacts(); return SL && x && x.T ? SL.facts(x.T, x.L) : null; };
+  SH.card = () => { if (P.on || P.open || !slipNow()) return false; bigSlip(); return true; };
+  const bigSlip = () => SL.open({ get: slipNow, more: () => { if (!P.open) SH.sheet(); }, tally: count, share: async () => { const url = location.origin + G.flLink().path, title = G.flTitle(); if (G.coarse && navigator.share) { try { await navigator.share({ title, url }); sent('flight', 'sent'); return 'sent'; } catch (e) { if (e && e.name === 'AbortError') return ''; } } const ok = await copy(url); sent('flight', ok ? 'copied' : 'shown'); return ok ? 'copied' : ''; } });
   function drawSheet() {
     box.hidden = !P.open; panel.classList.toggle('sh', P.open); if (!P.open) { box.innerHTML = ''; return; }
     const keepMsg = $('shMsg') ? $('shMsg').textContent : '', typing = document.activeElement && document.activeElement.id === 'shIn'; let h = '';
