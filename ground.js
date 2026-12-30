@@ -20,7 +20,7 @@ const WET = [[1, 0.5], [3, 0.9], [5, 1.4], [8, 1.7], [11, 2.1], [14, 3], [17, 5]
 const FROM = [7, 0, 2.6, 12.4, 9, 14.4, 13.8, 12.2, 10.6, 9.4, 7.6, 6.2, 4.9, 12, 9.4, 7.5, 12, 13], OVER = 1; // (fades in over one zoom)
 const FAR = [0, '#ffffff', '#ffffff', '#c9d0d8', '#cfccc3', '#e2dfd5', '#ffffff', '#fbfaf7', '#f9f7f2', '#ddd9cf', '#dad6cb', '#d6d1c5', '#cfc9bb', '#e2dfd6', '#d3d0c7', '#b9cbd8', '#c3c7cd', '#e9e6de'], CLOSE = [0, '#ffffff', '#ffffff', '#b7c3d0', '#b5b2a9', '#e6e2d7', '#ffffff', '#ffffff', '#ffffff', '#ffffff', '#ffffff', '#ffffff', '#ffffff', '#dedbd2', '#d0cdc4', '#a9c0d0', '#aeb4bc', '#f4f2ec'], EDGE = '#dccdab';
 
-export default function ground({ THREE, scene, card, BAL, sun, coarse = false, grain = null, LAND = '#f8f2e5', SIDE = '#f5ead2', url = '/d/w1/world.json', workers = coarse ? 1 : 2 }) {
+export default function ground({ THREE, scene, card, BAL, sun, coarse = false, grain = null, LAND = '#f7f7f6', SIDE = '#f5ead2', url = '/d/w1/world.json', workers = coarse ? 1 : 2 }) {
   const G = { rise: 1, river: 0, lake: 0, flow: 0.45, org: new THREE.Vector3(), Z: 0, pxu: 1, th: 0.3, close: false, shown: [], data: null, x: 0, y: 0, ready: false, kmu: 230 }, root = new THREE.Group(), far = new THREE.Group(), nearG = new THREE.Group(); root.add(far, nearG); scene.add(root); nearG.visible = false; G.group = root;
   G.near = (x) => near(x, G.x);
   const C = (h) => new THREE.Color(h), tint = new THREE.Color();

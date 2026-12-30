@@ -16,7 +16,8 @@
 //   do=longest             the flights over the US that have probably been in the air longest (an estimate, said as one)
 // Never passed on: the registered owner (`ownOp`, `registered_owner`: often a bank trust, sometimes a private person), crew, passengers.
 import { parseCode, routes, airport, icaoOf, kmBetween } from './_flight.js';
-import { send, allow } from './_kv.js';
+import { send, allow, origin } from './_kv.js';
+import { ics } from '../late.js';
 import { liveCs, liveHex, adsbdb, photo, trace, faa, metars, holdFiWhile, nearest } from './_src.js';
 import { snapshot, walking } from './live.js';
 import { histOn, index as histIndex, snapshot as histSnap, flown } from './_hist.js';
@@ -88,6 +89,7 @@ async function tail(q, res) {
 const KEPT = new Set(); // asked about here already
 async function one(q, res, req) {
   const T = await trip({ code: q.get('code'), date: q.get('date'), r: q.get('r') || '' }); if (!T) return bad(res, 'a flight number, and the day it leaves: code=UA1880&date=2026-12-25');
+  if (q.get('ics')) { const c = ics(T, `${origin(req)}/f/${T.code}/${T.date}${T.o && T.d ? `?r=${T.o.code}-${T.d.code}` : ''}`); if (!c) return bad(res, 'its times are not known'); res.statusCode = 200; res.setHeader('content-type', 'text/calendar; charset=utf-8'); res.setHeader('content-disposition', `inline; filename="${T.code}.ics"`); res.setHeader('cache-control', 'public, max-age=60'); res.setHeader('x-robots-tag', 'noindex'); return res.end(c); }
   // whoever asked will want to know what it did once it is over: it is looked at then, and kept
   const id = `${T.code}|${T.date}`; if (T.o && T.d && T.st !== 'down' && T.st !== 'past' && T.st !== 'lost' && !KEPT.has(id)) { if (KEPT.size > 4000) KEPT.clear(); KEPT.add(id); if (await allow(req, 'keep', 80, 3600)) await remember([{ code: T.code, date: T.date, o: T.o.code, d: T.d.code }]).catch(() => 0); }
   const near = T.usual ? Math.abs(T.t - T.usual.t0) < 5 * 3600000 : true, s = T.st === 'air' || T.st === 'inbound' ? 12 : T.st === 'gate' || T.st === 'quiet' ? 20 : T.st === 'down' ? (T.t - (T.on || T.off || 0) > 26 * 3600000 ? 86400 : 60) : T.st === 'past' ? 3600 : near ? 40 : 300;

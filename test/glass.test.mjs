@@ -1,0 +1,10 @@
+// The liquid glass over the live map (glass.js), without a screen: which pieces are drawn, how round and how strong.
+//   node test/glass.test.mjs
+import assert from 'node:assert/strict'; import fs from 'node:fs'; import { measure } from '../glass.js'; const ok = (m) => console.log('ok  ' + m);
+globalThis.document = { body: { nodeType: 1 } };
+const el = (x, y, w, h, css = {}, o = {}) => ({ nodeType: 1, offsetWidth: o.ow || w, childElementCount: 1, textContent: 'x', parentElement: document.body, css: { opacity: 1, visibility: 'visible', display: 'block', borderTopLeftRadius: '20px', ...css }, getBoundingClientRect: () => ({ left: x, top: y, right: x + w, bottom: y + h, width: w, height: h }), ...o }), st = (e) => e.css, m = (...L) => measure(L, 390, 844, st);
+const a = el(10, 10, 100, 44); assert.deepEqual(m(a).map(({ e, ...r }) => r), [{ x: 10, y: 10, w: 100, h: 44, r: 20, a: 1, big: 0 }]); assert.equal(m(el(8, 500, 374, 300))[0].big, 1); ok('a button and a sheet, each where it is');
+assert.equal(m(el(0, 0, 60, 40, { borderTopLeftRadius: '99px' }))[0].r, 20); assert.equal(m(el(0, 0, 40, 40, { borderTopLeftRadius: '50%' }))[0].r, 20); assert.equal(m(el(0, 0, 50, 50, { borderTopLeftRadius: '20px' }, { ow: 100 }))[0].r, 10); ok('never rounder than half its size, and pressed small its corners shrink with it');
+assert.equal(m(el(0, 0, 40, 40, { opacity: 0 }), el(0, 0, 40, 40, { visibility: 'hidden' }), el(400, 0, 40, 40), el(0, 0, 2, 2), el(0, 0, 40, 40, {}, { childElementCount: 0, textContent: '' })).length, 0); const dim = el(0, 0, 90, 90, { opacity: '.5' }); assert.equal(m(el(0, 0, 40, 40, { opacity: '.5' }, { parentElement: dim }))[0].a, 0.25); ok('nothing for what is hidden, empty or off the screen; it fades with what holds it');
+const cream = /#fbf6ea|#e2d1b4|250, ?242, ?226|251, ?246, ?234/i; for (const f of fs.readdirSync(new URL('..', import.meta.url)).filter((f) => /\.(js|html|webmanifest)$/.test(f))) assert.ok(!cream.test(fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8')), f + ' still has the old cream'); ok('no cream is left in any page');
+console.log('\nall good');

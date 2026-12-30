@@ -3,7 +3,7 @@
 import { clamp, mix, soft, ease, INK, CORAL, WINGS, bend, lens, tilt, look, fit, seat, rig, run, turns, gap, unpackWorld, drawLand, drawStop, drawNames, net, paperWorld } from './flat.js';
 import { W as ROUND, near, placeLL } from './geo.js';
 import { fillWay } from './way.js';
-const RAD = Math.PI / 180, ink = (a) => `rgba(52,40,28,${a})`;
+const RAD = Math.PI / 180, ink = (a) => `rgba(29,31,35,${a})`;
 
 // points [lat, lon, 1 when nobody heard the plane on the stretch before it] -> a line on the map, shaped like the flights of flat.js, but flat on the land
 export function track(P) {

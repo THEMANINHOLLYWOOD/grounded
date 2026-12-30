@@ -10,7 +10,7 @@
 <title>Your grounded 2026</title>
 <meta name="description" content="Every flight you took in 2026 on one map. Type them in plain words or drop in your boarding passes. Read on your device.">
 <link rel="icon" href="/icon-192.png"><link rel="apple-touch-icon" href="/icon-180.png">
-<meta name="theme-color" content="#fbf6ea"><meta name="apple-mobile-web-app-title" content="Grounded">
+<meta name="theme-color" content="#f6f7f8"><meta name="apple-mobile-web-app-title" content="Grounded">
 <meta property="og:title" content="Your grounded 2026">
 <meta property="og:description" content="Every flight you took in 2026 on one map. Type them in plain words or drop in your boarding passes.">
 <meta property="og:image" content="https://grounded.inchipala.com/api/year?img=">
@@ -21,10 +21,10 @@
 <script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.min.js"}}</script>
 <link rel="preload" as="fetch" crossorigin="anonymous" href="/world.json"><link rel="modulepreload" href="/flat.js"><link rel="modulepreload" href="/geo.js"><link rel="modulepreload" href="/marks.js"><link rel="modulepreload" href="/year.js">
 <style>
-  :root { --ink: #33281e; --mid: rgba(52,40,28,.68); --muted: rgba(52,40,28,.56); --faint: rgba(140,98,44,.1); --line: rgba(52,40,28,.13); --stop: #c93d21; --c: #ff6b4a; --panel: linear-gradient(180deg, #fffdf7, #faf2e2); --shadow: 0 1px 2px rgba(122,92,52,.06), 0 10px 34px rgba(122,92,52,.11);
+  :root { --ink: #1d1f23; --mid: rgba(29,31,35,.68); --muted: rgba(29,31,35,.56); --faint: rgba(29,31,35,.1); --line: rgba(29,31,35,.13); --stop: #c93d21; --c: #ff6b4a; --panel: rgba(255,255,255,.66); --shadow: inset 0 1px .5px rgba(255,255,255,.95), inset 0 -1px .5px rgba(255,255,255,.7), 0 0 0 .5px rgba(29,31,35,.10), 0 4px 16px rgba(29,31,35,.06); --blur: blur(18px) saturate(1.7);
     --st: max(14px, env(safe-area-inset-top, 0px)); --sb: max(14px, env(safe-area-inset-bottom, 0px)); --sl: max(14px, env(safe-area-inset-left, 0px)); --sr: max(14px, env(safe-area-inset-right, 0px)); --spring: cubic-bezier(.2,.8,.2,1); --kb: 0px; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; background: #fffcf4; color: var(--ink); font: 400 15px/1.45 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%; }
+  html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; background: #f6f7f8; color: var(--ink); font: 400 15px/1.45 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%; }
   button { all: unset; box-sizing: border-box; cursor: pointer; font: inherit; color: inherit; touch-action: manipulation; user-select: none; -webkit-user-select: none; } [hidden] { display: none !important; }
   button:focus-visible, a:focus-visible, .box:focus-within { outline: 2px solid var(--ink); outline-offset: 2px; } .box:focus-within { outline-width: 1.5px; outline-offset: 0; }
   canvas { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; }
@@ -35,7 +35,7 @@
   /* one sheet at the bottom, where a thumb is. It rises with the keyboard */
   .low { position: fixed; z-index: 4; left: var(--sl); right: var(--sr); bottom: calc(var(--sb) + var(--kb)); max-width: 440px; margin: 0 auto; transition: opacity .28s ease, transform .55s var(--spring), bottom .22s ease, visibility 0s; }
   .low.off { opacity: 0; transform: translateY(26px); pointer-events: none; visibility: hidden; transition: opacity .2s ease, transform .4s ease, visibility 0s .4s; } #title.off { opacity: 0; transform: translateY(-12px); }
-  .card { background: var(--panel); border-radius: 24px; box-shadow: var(--shadow); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+  .card { background: var(--panel); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); border-radius: 24px; box-shadow: var(--shadow); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
   #add { display: flex; flex-direction: column; max-height: calc(100dvh - var(--st) - var(--sb) - var(--kb) - 20px); padding: 8px; }
   #list { list-style: none; margin: 0 0 6px; padding: 0 6px; overflow-y: auto; overscroll-behavior: contain; min-height: 0; max-height: 42dvh; } #list:empty { display: none; }
   #list li + li { border-top: 1px solid var(--faint); }
@@ -52,7 +52,7 @@
   #bar { display: flex; gap: 6px; padding: 6px; border-radius: 30px; } #bar .pill { flex: 1 1 0; min-height: 48px; border-radius: 24px; padding: 0 10px; }
   #bar { flex-wrap: wrap; } #when { flex: 1 0 100%; display: block; height: 30px; margin: 0; padding: 0 12px; background: none; -webkit-appearance: none; appearance: none; --p: 0%; cursor: pointer; touch-action: none; }
   #when::-webkit-slider-runnable-track { height: 3px; border-radius: 2px; background: linear-gradient(90deg, var(--c) var(--p), var(--line) var(--p)); } #when::-moz-range-track { height: 3px; border-radius: 2px; background: var(--line); } #when::-moz-range-progress { height: 3px; border-radius: 2px; background: var(--c); }
-  #when::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; margin-top: -7.5px; border-radius: 50%; background: #fffcf4; border: 0; box-shadow: 0 0 0 1px var(--line), 0 2px 6px rgba(122,92,52,.18); } #when::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: #fffcf4; border: 0; box-shadow: 0 0 0 1px var(--line), 0 2px 6px rgba(122,92,52,.18); }
+  #when::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; margin-top: -7.5px; border-radius: 50%; background: #f6f7f8; border: 0; box-shadow: 0 0 0 1px var(--line), 0 2px 6px rgba(29,31,35,.18); } #when::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: #f6f7f8; border: 0; box-shadow: 0 0 0 1px var(--line), 0 2px 6px rgba(29,31,35,.18); }
   #home.off { opacity: 0; visibility: hidden; pointer-events: none; }
   /* a city or a flight you touched */
   #info { bottom: calc(var(--sb) + 104px); display: flex; align-items: center; gap: 10px; padding: 10px 6px 10px 16px; border-radius: 22px; } #info > div { flex: 1; min-width: 0; } #info b { display: block; font-weight: 600; font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #info span { display: block; color: var(--mid); font-size: 13px; line-height: 1.35; } #info .x { position: static; flex: none; margin-left: -6px; } #info .pill { flex: none; }
@@ -67,11 +67,11 @@
   .scrim { position: fixed; inset: 0; z-index: 6; background: rgba(255,255,255,.55); transition: opacity .3s, visibility 0s; } .scrim.off { opacity: 0; visibility: hidden; transition: opacity .25s, visibility 0s .25s; }
   .sheet { z-index: 7; padding: 18px 18px 14px; max-height: calc(100dvh - var(--st) - var(--sb) - 10px); overflow-y: auto; overscroll-behavior: contain; } .sheet h2 { margin: 0 44px 4px 0; font-weight: 600; font-size: 18px; letter-spacing: -.01em; } .sheet > p { margin: 0 0 8px; color: var(--mid); font-size: 14px; }
   .x { position: absolute; right: 8px; top: 8px; width: 44px; height: 44px; display: grid; place-items: center; color: var(--muted); }
-  #from dl { margin: 6px 0 0; } #from dt { padding-top: 12px; border-top: 1px solid var(--faint); font-weight: 600; font-size: 14.5px; } #from dd { margin: 2px 0 12px; color: var(--mid); font-size: 13.5px; line-height: 1.45; } #from .acts { position: sticky; bottom: -14px; margin: 0 -18px -14px; padding: 10px 18px 14px; background: #fffcf4; }
-  #pic { display: block; height: min(46dvh, 400px); aspect-ratio: 9 / 16; margin: 10px auto 14px; border-radius: 16px; box-shadow: 0 0 0 1px var(--faint), 0 8px 26px rgba(122,92,52,.1); background: #fffcf4; } #share .acts { flex-wrap: wrap; } #share .wide { flex-basis: 100%; }
-  #kinds { display: flex; width: max-content; margin: 8px auto 0; padding: 3px; border-radius: 21px; background: var(--faint); } #kinds button { min-height: 38px; padding: 0 18px; border-radius: 19px; color: var(--mid); font-size: 14px; } #kinds button[aria-pressed=true] { background: #fffcf4; color: var(--ink); font-weight: 600; }
+  #from dl { margin: 6px 0 0; } #from dt { padding-top: 12px; border-top: 1px solid var(--faint); font-weight: 600; font-size: 14.5px; } #from dd { margin: 2px 0 12px; color: var(--mid); font-size: 13.5px; line-height: 1.45; } #from .acts { position: sticky; bottom: -14px; margin: 0 -18px -14px; padding: 10px 18px 14px; background: #f6f7f8; }
+  #pic { display: block; height: min(46dvh, 400px); aspect-ratio: 9 / 16; margin: 10px auto 14px; border-radius: 16px; box-shadow: 0 0 0 1px var(--faint), 0 8px 26px rgba(29,31,35,.1); background: #f6f7f8; } #share .acts { flex-wrap: wrap; } #share .wide { flex-basis: 100%; }
+  #kinds { display: flex; width: max-content; margin: 8px auto 0; padding: 3px; border-radius: 21px; background: var(--faint); } #kinds button { min-height: 38px; padding: 0 18px; border-radius: 19px; color: var(--mid); font-size: 14px; } #kinds button[aria-pressed=true] { background: #f6f7f8; color: var(--ink); font-weight: 600; }
   @media (max-width: 400px) { #bar .pill { padding: 0 4px; font-size: 13.5px; } }
-  #drop { position: fixed; inset: 12px; z-index: 9; display: grid; place-items: center; border-radius: 24px; border: 1.5px dashed var(--line); background: rgba(255,252,244,.86); font-weight: 300; font-size: 24px; opacity: 0; pointer-events: none; transition: opacity .18s; } #drop.on { opacity: 1; }
+  #drop { position: fixed; inset: 12px; z-index: 9; display: grid; place-items: center; border-radius: 24px; border: 1.5px dashed var(--line); background: rgba(246,247,248,.86); font-weight: 300; font-size: 24px; opacity: 0; pointer-events: none; transition: opacity .18s; } #drop.on { opacity: 1; }
   @media (max-height: 600px) { #title { top: calc(var(--st) + 24px); } h1 { font-size: 30px; } #title p { margin-top: 6px; font-size: 14px; } }
   @media (max-width: 359px) { .acts { gap: 4px; } .acts .pill { font-size: 13px; padding: 0 6px; } h1 { font-size: 28px; } #title { top: calc(var(--st) + 34px); } }
   body.typing #title p { display: none; }
